@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+chromadb
+requests
+pydantic
+httpx
+python-dotenv
+PyYAML

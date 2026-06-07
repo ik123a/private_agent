@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#161b22">
+    <meta name="description" content="A private, self-hosted AI workspace with agent capabilities">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Private Agent">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='bg-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%230f172a'/><stop offset='100%25' stop-color='%231e1b4b'/></linearGradient><linearGradient id='shield-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23818cf8'/><stop offset='100%25' stop-color='%23c084fc'/></linearGradient><linearGradient id='accent-grad' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%2338bdf8'/><stop offset='100%25' stop-color='%2306b6d4'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23bg-grad)'/><path d='M16 5.5 C19 6.5 23.5 7.5 26 7.5 C26 15.5 21 21.5 16 26.5 C11 21.5 6 15.5 6 7.5 C8.5 7.5 13 6.5 16 5.5 Z' fill='url(%23shield-grad)'/><path d='M16 7.5 C18.5 8.5 22 9.5 24 9.5 C24 15.5 20 20.5 16 24.5 C12 20.5 8 15.5 8 9.5 C10 9.5 13.5 8.5 16 7.5 Z' fill='%230f172a'/><path d='M16 10.5 L20.5 19.5 H18 L16 15 L14 L19.5 H11.5 Z' fill='url(%23accent-grad)'/><circle cx='16' cy='12.5' r='1.5' fill='%2338bdf8'/></svg>">
+    <title>Private Agent Workspace</title>
+    <script>
+    window.API_BASE = (window.location.protocol === 'file:' || !window.location.port) 
+        ? 'http://127.0.0.1:8002' 
+        : '';
+    window.onerror = function(message, source, lineno, colno, error) {
+        console.error("FRONTEND ERROR:", message, "at", source, ":", lineno);
+        fetch(window.API_BASE + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'FRONTEND_ERROR: ' + message + ' at ' + source + ':' + lineno, model: 'nvidia/llama-3.1-8b' })
+        }).catch(err => {});
+    };
+    window.addEventListener('unhandledrejection', function(event) {
+        fetch(window.API_BASE + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: 'FRONTEND_REJECTION: ' + event.reason, model: 'nvidia/llama-3.1-8b' })
+        }).catch(err => {});
+    });
+    </script>
+    <link rel="stylesheet" href="style.css?v=29">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- GFM Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-shield-halved"></i> Private Agent
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
+                    <i class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
+                </div>
+                <div class="nav-item" data-tab="compare" onclick="switchTab('compare')">
+                    <i class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
+                </div>
+                <div class="nav-item" data-tab="documents" onclick="switchTab('documents')">
+                    <i class="fa-solid fa-file-lines"></i> <span>Documents</span>
+                </div>
+                <div class="nav-item" data-tab="notes-tasks" onclick="switchTab('notes-tasks')">
+                    <i class="fa-solid fa-clipboard-list"></i> <span>Notes & Tasks</span>
+                </div>
+                <div class="nav-item" data-tab="memory-skills" onclick="switchTab('memory-skills')">
+                    <i class="fa-solid fa-brain"></i> <span>Memory & Skills</span>
+                </div>
+            </nav>
+
+            <!-- Chat History Panel (only visible when in Chat Tab) -->
+            <div class="chat-history-container" id="chatHistorySection">
+                <div class="history-header">Conversations</div>
+                <div class="new-chat-btn" onclick="newChat()">
+                    <i class="fa-solid fa-plus"></i> New Chat
+                </div>
+                <div class="chat-history" id="chatHistoryList">
+                    <div class="history-item active">Current Conversation</div>
+                </div>
+            </div>
+
+            <div class="sidebar-footers">
+                <div class="sidebar-footer" onclick="toggleTheme()">
+                    <i class="fa-solid fa-moon"></i> <span>Toggle Theme</span>
+                </div>
+                <div class="sidebar-footer" onclick="toggleSettings()">
+                    <i class="fa-solid fa-gear"></i> <span>Settings</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="main-content">
+            
+            <!-- 1. CHAT WORKSPACE -->
+            <section id="chatView" class="workspace-view active">
+                <header class="top-nav">
+                    <h2>Chat & Agent</h2>
+                </header>
+                
+                <div class="chat-scroll-area" id="messages">
+                    <div class="message agent-message">
+                        <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
+                        <div class="message-content">
+                            <div class="message-wrapper">
+                                Hello! I am your private, self-healing agent. How can I help you today?
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-container">
+                    <div class="input-box">
+                        <div class="input-box-header">
+                            <span class="active-model-indicator" onclick="toggleModelDropdown(event)"><span class="indicator-dot"></span> <span id="headerModelName">llama-3.1-8b</span> <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i></span>
+                        </div>
+                        
+                        <!-- Attachments List Container -->
+                        <div id="attachmentsContainer" class="attachments-container" style="display: none;"></div>
+                        
+                        <!-- Custom Model Selection Dropdown Popup -->
+                        <div id="modelDropdown" class="model-dropdown-popup" style="display: none;" onclick="event.stopPropagation()">
+                            <div class="dropdown-search-row">
+                                <input type="text" id="modelSearchInput" placeholder="Search models..." oninput="filterModels()">
+                                <button class="add-model-btn" title="Add model"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <div class="dropdown-list-container">
+                                <div class="dropdown-section">
+                                    <div class="section-title">Recent</div>
+                                    <div id="recentModelsList" class="model-items-list"></div>
+                                </div>
+                                <div class="dropdown-section">
+                                    <div class="section-title">Favorites</div>
+                                    <div id="favoriteModelsList" class="model-items-list"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <textarea id="userInput" placeholder="Message Private Agent..." rows="1"></textarea>
+                        <div class="input-toolbar">
+                            <div class="toolbar-left">
+                                <div class="tool-dropdown-container">
+                                    <button class="tool-btn" id="expandInputBtn" title="Tools menu">
+                                        <i class="fa-solid fa-chevron-up"></i>
+                                        <span class="btn-dot"></span>
+                                    </button>
+                                    
+                                    <!-- Tools Dropdown Menu -->
+                                    <div id="toolsDropdown" class="tools-dropdown-menu" style="display: none;">
+                                        <div class="tools-dropdown-item" onclick="triggerFileAttachment(event)">
+                                            <i class="fa-solid fa-paperclip"></i>
+                                            <span>Attach files</span>
+                                        </div>
+                                        <div class="tools-dropdown-item" onclick="triggerWorkspaceSelection(event)">
+                                            <i class="fa-regular fa-folder"></i>
+                                            <span>Workspace</span>
+                                            <span class="item-dot"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="file" id="fileAttachmentPicker" multiple style="display: none;" onchange="handleFileAttachments(event)">
+                                <input type="file" id="workspacePicker" webkitdirectory directory style="display: none;" onchange="handleWorkspaceSelection(event)">
+
+                                <button class="tool-btn" id="deepResearchToggle" onclick="toggleDeepResearch()" title="Deep Research"><i class="fa-solid fa-atom"></i></button>
+                                <button class="tool-btn" id="webSearchToggle" onclick="toggleWebSearch()" title="Web Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+                                <button class="tool-btn" id="terminalToggle" onclick="toggleTerminalMode()" title="Terminal Mode"><i class="fa-solid fa-terminal"></i></button>
+                                <button class="tool-btn text-btn" id="promptEngineerToggle" onclick="togglePromptEngineer()" title="Prompt Engineer">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Prompt Engineer</span>
+                                </button>
+                                <button class="tool-btn text-btn" id="autoApproveToggle" onclick="toggleAutoApprove()" title="Auto Approve Commands">
+                                    <i class="fa-solid fa-circle-check"></i> <span>Auto Approve</span>
+                                </button>
+                                <div class="folder-tag" id="folderTag">
+                                    <i class="fa-regular fa-folder"></i> <span>private_agent</span>
+                                    <button class="clear-folder-btn" onclick="clearFolderTag()">&times;</button>
+                                </div>
+                            </div>
+                            <div class="toolbar-right">
+                                <div class="mode-pill-selector">
+                                    <button class="mode-btn active" id="agentModeBtn" onclick="setMode('agent')">Agent</button>
+                                    <button class="mode-btn" id="chatModeBtn" onclick="setMode('chat')">Chat</button>
+                                </div>
+                                <button class="plus-btn" id="sendBtn" onclick="sendMessage()"><i class="fa-solid fa-plus" id="sendIcon"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="footer-text">
+                        Private Agent can make mistakes. Consider verifying important information.
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. MODEL COMPARE WORKSPACE -->
+            <section id="compareView" class="workspace-view">
+                <header class="top-nav">
+                    <h2>A/B Model Compare</h2>
+                </header>
+                <div class="compare-container">
+                    <div class="compare-controls">
+                        <div class="model-selects">
+                            <div>
+                                <label>Model A</label>
+                                <select id="compareModelA" class="compare-badge"></select>
+                            </div>
+                            <div>
+                                <label>Model B</label>
+                                <select id="compareModelB" class="compare-badge"></select>
+                            </div>
+                            <div class="blind-toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="compareBlindMode" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                                <span>Blind Testing (Hides model names)</span>
+                            </div>
+                            <div class="synthesis-toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="compareSynthesisMode">
+                                    <span class="slider round"></span>
+                                </label>
+                                <span>AI Synthesis (Third model judges)</span>
+                            </div>
+                        </div>
+                        <div class="compare-prompt-box">
+                            <textarea id="comparePrompt" placeholder="Enter a prompt to compare model responses side-by-side..."></textarea>
+                            <button class="primary-btn" onclick="runComparison()"><i class="fa-solid fa-bolt"></i> Run Comparison</button>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Response Grid -->
+                    <div class="compare-grid" id="compareGrid" style="display: none;">
+                        <div class="compare-pane">
+                            <div class="pane-header-badge" id="compareHeaderA">Model A</div>
+                            <div class="compare-response-bubble" id="compareResponseA">
+                                Thinking...
+                            </div>
+                        </div>
+                        <div class="compare-pane">
+                            <div class="pane-header-badge" id="compareHeaderB">Model B</div>
+                            <div class="compare-response-bubble" id="compareResponseB">
+                                Thinking...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Voting Banner -->
+                    <div class="voting-banner" id="votingBanner" style="display: none;">
+                        <h3>Which model gave the better response?</h3>
+                        <div class="vote-buttons">
+                            <button class="vote-btn" onclick="submitVote('left')"><i class="fa-solid fa-arrow-left"></i> Model A was Better</button>
+                            <button class="vote-btn" onclick="submitVote('tie')"><i class="fa-solid fa-equals"></i> It's a Tie</button>
+                            <button class="vote-btn" onclick="submitVote('right')">Model B was Better <i class="fa-solid fa-arrow-right"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- AI Synthesis Result -->
+                    <div class="synthesis-result" id="synthesisResult" style="display: none;">
+                        <div class="synthesis-header">
+                            <i class="fa-solid fa-brain"></i>
+                            <h3>AI Synthesis</h3>
+                            <button class="icon-btn" onclick="hideSynthesis()" title="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div class="synthesis-content" id="synthesisContent">
+                            <div class="synthesis-thinking">
+                                <i class="fa-solid fa-spinner fa-spin"></i> Analyzing responses...
+                            </div>
+                        </div>
+                        <div class="synthesis-actions">
+                            <button class="secondary-btn" onclick="exportComparison()"><i class="fa-solid fa-download"></i> Export</button>
+                            <button class="secondary-btn" onclick="askFollowUp()"><i class="fa-solid fa-comment"></i> Ask Follow-up</button>
+                        </div>
+                    </div>
+
+                    <!-- Revealed Banner -->
+                    <div class="revealed-banner" id="revealedBanner" style="display: none;">
+                        <h3 id="revealedText">Revealed!</h3>
+                        <p>Model A: <strong id="revealedNameA"></strong> | Model B: <strong id="revealedNameB"></strong></p>
+                        <button class="secondary-btn" onclick="resetComparison()">Compare Again</button>
+                    </div>
+
+                    <!-- Compare History List -->
+                    <div class="history-list-section">
+                        <h3>Comparison Logs</h3>
+                        <div class="compare-history-list" id="compareHistoryList">
+                            <!-- Votes history -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. DOCUMENTS WORKSPACE -->
+            <section id="documentsView" class="workspace-view">
+                <header class="top-nav">
+                    <h2>Workspace Documents</h2>
+                    <div class="tab-bar" id="docTabsBar">
+                        <div class="tab active" data-tab="docs">
+                            <i class="fa-solid fa-file-lines"></i>
+                            <span>Files</span>
+                        </div>
+                        <div class="tab" data-tab="sessions">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span>Sessions</span>
+                        </div>
+                        <div class="tab" data-tab="research">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            <span>Research</span>
+                        </div>
+                    </div>
+                </header>
+                
+                <!-- Documents Tab Panel -->
+                <div class="tab-panel active" id="docsTabPanel">
+                    <div class="view-split">
+                        <!-- File Explorer Left Column -->
+                        <div class="view-list-pane">
+                            <div class="pane-header">
+                                <span>Documents Library</span>
+                                <button class="icon-btn-add" onclick="createNewDocument()"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <div class="list-items" id="docsList">
+                                <!-- Files list -->
+                            </div>
+                        </div>
+                        <!-- Editor and AI Right Column -->
+                        <div class="view-detail-pane editor-split">
+                            <!-- Document Tabs -->
+                            <div class="doc-tabs-container">
+                                <div class="doc-tabs" id="docTabs">
+                                    <div class="doc-tab active" data-doc-id="current">
+                                        <span class="doc-tab-title">Untitled</span>
+                                        <button class="doc-tab-close" onclick="closeDocTab(event, 'current')"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                </div>
+                                <div class="doc-tabs-actions">
+                                    <button class="icon-btn" onclick="addDocTab()" title="New Tab"><i class="fa-solid fa-plus"></i></button>
+                                </div>
+                            </div>
+                            <div class="editor-pane">
+                                <input type="text" id="docTitle" placeholder="Untitled Document">
+                                <textarea id="docEditor" placeholder="Start typing here...\"></textarea>
+                                <div class="editor-footer">
+                                    <button class="primary-btn" onclick="saveDocument()"><i class="fa-regular fa-floppy-disk"></i> Save</button>
+                                    <button class="secondary-btn" onclick="duplicateDocument()"><i class="fa-regular fa-copy"></i> Duplicate</button>
+                                    <button class="danger-btn" id="deleteDocBtn" onclick="deleteDocument()"><i class="fa-regular fa-trash-can"></i></button>
+                                </div>
+                            </div>
+                            <div class="ai-assist-sidebar">
+                                <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI Document Assist</h3>
+                                <p>Ask the agent to rewrite, improve, format, or analyze the current document.</p>
+                                <textarea id="aiEditInstruction" placeholder="Instruction (e.g. Rewrite professionally, summarize, format as email)"></textarea>
+                                <button class="primary-btn" onclick="applyAiDocumentEdit()"><i class="fa-solid fa-play"></i> Apply AI Edit</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sessions Tab Panel -->
+                <div class="tab-panel" id="sessionsTabPanel">
+                    <div class="sessions-workspace">
+                        <div class="sessions-header">
+                            <div class="sessions-search-bar">
+                                <i class="fa-solid fa-search"></i>
+                                <input type="text" id="sessionSearchInput" placeholder="Search sessions by topic, date, or content..." oninput="searchSessions()">
+                                <button class="icon-btn" onclick="clearSessionSearch()" title="Clear"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                            <div class="sessions-filters">
+                                <select id="sessionDateFilter" onchange="filterSessions()">
+                                    <option value="all">All Time</option>
+                                    <option value="today">Today</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                </select>
+                                <select id="sessionModelFilter" onchange="filterSessions()">
+                                    <option value="all">All Models</option>
+                                    <option value="nvidia">NVIDIA</option>
+                                    <option value="openai">OpenAI</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="sessions-grid" id="sessionsGrid">
+                            <!-- Sessions cards -->
+                        </div>
+                        <div class="sessions-detail" id="sessionDetail" style="display: none;">
+                            <div class="session-detail-header">
+                                <button class="icon-btn" onclick="closeSessionDetail()"><i class="fa-solid fa-arrow-left"></i></button>
+                                <h3 id="sessionDetailTitle">Session Details</h3>
+                                <div class="session-detail-actions">
+                                    <button class="secondary-btn" onclick="continueSession()"><i class="fa-solid fa-play"></i> Continue</button>
+                                    <button class="secondary-btn" onclick="exportSession()"><i class="fa-solid fa-download"></i> Export</button>
+                                    <button class="danger-btn" onclick="deleteSession()"><i class="fa-regular fa-trash-can"></i></button>
+                                </div>
+                            </div>
+                            <div class="session-messages" id="sessionMessages">
+                                <!-- Messages for selected session -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Research Tab Panel -->
+                <div class="tab-panel" id="researchTabPanel">
+                    <div class="research-workspace">
+                        <div class="research-sidebar">
+                            <div class="research-sidebar-header">
+                                <h3><i class="fa-solid fa-magnifying-glass"></i> Research Projects</h3>
+                                <button class="icon-btn-add" onclick="startNewResearch()"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <div class="research-list" id="researchList">
+                                <!-- Research projects list -->
+                            </div>
+                        </div>
+                        <div class="research-main">
+                            <div class="research-start-panel" id="researchStartPanel">
+                                <div class="research-empty-state">
+                                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                    <h3>Deep Research</h3>
+                                    <p>Conduct comprehensive research on complex topics with AI-powered investigation, source gathering, and analysis.</p>
+                                    <div class="research-query-box">
+                                        <input type="text" id="researchQueryInput" placeholder="What would you like to research?">
+                                        <select id="researchDepth">
+                                            <option value="quick">Quick (2-3 sources)</option>
+                                            <option value="standard" selected>Standard (5-8 sources)</option>
+                                            <option value="deep">Deep (10+ sources)</option>
+                                        </select>
+                                        <button class="primary-btn" onclick="startResearch()"><i class="fa-solid fa-rocket"></i> Start Research</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="research-active-panel" id="researchActivePanel" style="display: none;">
+                                <div class="research-status-header">
+                                    <h3 id="researchTitle">Research in Progress</h3>
+                                    <div class="research-progress-bar">
+                                        <div class="research-progress-fill" id="researchProgressFill"></div>
+                                    </div>
+                                    <span id="researchStatusText">Initializing...</span>
+                                </div>
+                                <div class="research-steps" id="researchSteps">
+                                    <!-- Research step indicators -->
+                                </div>
+                                <div class="research-logs" id="researchLogs">
+                                    <!-- Live research logs -->
+                                </div>
+                            </div>
+                            <div class="research-report-panel" id="researchReportPanel" style="display: none;">
+                                <div class="report-header">
+                                    <div class="report-meta">
+                                        <h2 id="reportTitle">Research Report</h2>
+                                        <p id="reportDate"></p>
+                                    </div>
+                                    <div class="report-actions">
+                                        <button class="secondary-btn" onclick="exportReport('md')"><i class="fa-solid fa-file-markdown"></i> Export MD</button>
+                                        <button class="secondary-btn" onclick="exportReport('pdf')"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+                                        <button class="secondary-btn" onclick="shareReport()"><i class="fa-solid fa-share"></i> Share</button>
+                                    </div>
+                                </div>
+                                <div class="report-tabs">
+                                    <button class="report-tab active" onclick="showReportSection('summary')">Summary</button>
+                                    <button class="report-tab" onclick="showReportSection('findings')">Findings</button>
+                                    <button class="report-tab" onclick="showReportSection('sources')">Sources</button>
+                                    <button class="report-tab" onclick="showReportSection('timeline')">Timeline</button>
+                                </div>
+                                <div class="report-content" id="reportContent">
+                                    <!-- Report content based on selected section -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. NOTES & TASKS WORKSPACE -->
+            <section id="notesTasksView" class="workspace-view">
+                <header class="top-nav">
+                    <h2>Notes & Tasks Dashboard</h2>
+                </header>
+                <div class="dashboard-split">
+                    <!-- Sticky Notes Grid Board -->
+                    <div class="dashboard-pane">
+                        <div class="pane-title-row">
+                            <h3><i class="fa-solid fa-sticky-note"></i> Sticky Notes</h3>
+                        </div>
+                        
+                        <div class="note-composer">
+                            <input type="text" id="noteTitle" placeholder="Note Title...">
+                            <textarea id="noteContent" placeholder="Take a note..."></textarea>
+                            <div class="composer-actions">
+                                <div class="color-picker">
+                                    <div class="color-dot yellow active" onclick="selectNoteColor('#fef08a', this)"></div>
+                                    <div class="color-dot pink" onclick="selectNoteColor('#fbcfe8', this)"></div>
+                                    <div class="color-dot blue" onclick="selectNoteColor('#bfdbfe', this)"></div>
+                                    <div class="color-dot green" onclick="selectNoteColor('#bbf7d0', this)"></div>
+                                </div>
+                                <button class="primary-btn" onclick="addNote()"><i class="fa-solid fa-plus"></i> Save Note</button>
+                            </div>
+                        </div>
+
+                        <div class="notes-grid" id="notesGrid">
+                            <!-- Notes grid -->
+                        </div>
+                    </div>
+
+                    <!-- Agent Tasks Checklist -->
+                    <div class="dashboard-pane border-left">
+                        <div class="pane-title-row">
+                            <h3><i class="fa-solid fa-check-double"></i> Agent Tasks</h3>
+                        </div>
+
+                        <div class="task-composer">
+                            <input type="text" id="taskInput" placeholder="Add a new task for the agent...">
+                            <div class="task-composer-actions">
+                                <select id="taskPriority" class="compare-badge">
+                                    <option value="low">Low Priority</option>
+                                    <option value="medium" selected>Medium Priority</option>
+                                    <option value="high">High Priority</option>
+                                </select>
+                                <button class="primary-btn" onclick="addTask()"><i class="fa-solid fa-plus"></i> Add</button>
+                            </div>
+                        </div>
+
+                        <div class="tasks-list" id="tasksList">
+                            <!-- Tasks checklist -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. MEMORY & SKILLS WORKSPACE -->
+            <section id="memorySkillsView" class="workspace-view brain-workspace">
+                <header class="top-nav">
+                    <h2><i class="fa-solid fa-brain"></i> Memories & Skills</h2>
+                </header>
+                <div class="brain-window">
+
+                    <!-- Brain Tab Headers -->
+                    <div class="brain-tabs">
+                        <div class="brain-tab active" data-brain-tab="memories" onclick="switchBrainTab('memories')">
+                            <i class="fa-regular fa-lightbulb"></i> Memories <span class="tab-count-badge" id="brainMemoriesCount">0</span>
+                        </div>
+                        <div class="brain-tab" data-brain-tab="skills" onclick="switchBrainTab('skills')">
+                            <i class="fa-solid fa-bolt"></i> Skills <span class="tab-count-badge" id="brainSkillsCount">0</span>
+                        </div>
+                        <div class="brain-tab" data-brain-tab="add" onclick="switchBrainTab('add')">
+                            <i class="fa-solid fa-plus"></i> Add
+                        </div>
+                        <div class="brain-tab" data-brain-tab="settings" onclick="switchBrainTab('settings')">
+                            <i class="fa-solid fa-gear"></i> Settings
+                        </div>
+                    </div>
+
+                    <!-- Brain Window Body -->
+                    <div class="brain-window-body">
+                        <!-- Panel A: Memories -->
+                        <div class="brain-tab-panel active" id="brainMemoriesPanel">
+                            <div class="panel-toggle-row">
+                                <span class="panel-sub-title">Memories <span class="panel-sub-count" id="memoriesSubCount">0 memories</span></span>
+                                <label class="switch">
+                                    <input type="checkbox" id="memoriesEnabledToggle" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div class="panel-desc">Long-term facts the AI remembers across chats — recall, edit, or curate.</div>
+                            
+                            <div class="search-filter-row">
+                                <select id="memorySortSelect" class="styled-select" onchange="loadMemories()">
+                                    <option value="newest">Newest</option>
+                                    <option value="oldest">Oldest</option>
+                                </select>
+                                <button class="select-btn-action">Select</button>
+                                <button class="tidy-btn-action" onclick="tidyMemories()"><i class="fa-solid fa-sparkles"></i> Tidy</button>
+                            </div>
+                            <div class="search-bar-container">
+                                <i class="fa-solid fa-search search-icon"></i>
+                                <input type="text" id="memorySearchInput" placeholder="Search memories..." oninput="filterMemories()">
+                            </div>
+                            <div class="scrollable-content-area" id="brainMemoriesListContainer">
+                                <!-- Memories list or Empty state -->
+                            </div>
+                        </div>
+
+                        <!-- Panel B: Skills -->
+                        <div class="brain-tab-panel" id="brainSkillsPanel">
+                            <div class="panel-toggle-row">
+                                <span class="panel-sub-title">Skills <span class="panel-sub-count" id="skillsSubCount">0 skills</span></span>
+                                <label class="switch">
+                                    <input type="checkbox" id="skillsEnabledToggle" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                            <div class="panel-desc">Reusable procedures the AI can call via /skill — sort by confidence to surface the proven ones.</div>
+                            
+                            <div class="search-filter-row">
+                                <select id="skillsCategorySelect" class="styled-select" onchange="filterSkills()">
+                                    <option value="all">All skills</option>
+                                    <option value="published">Published</option>
+                                    <option value="draft">Drafts</option>
+                                </select>
+                                <button class="select-btn-action">Select</button>
+                                <button class="audit-btn-action" onclick="auditAllSkills()"><i class="fa-solid fa-sparkles"></i> Audit all</button>
+                            </div>
+                            <div class="search-bar-container">
+                                <i class="fa-solid fa-search search-icon"></i>
+                                <input type="text" id="skillsSearchInput" placeholder="Search skills..." oninput="filterSkills()">
+                            </div>
+                            <div class="scrollable-content-area" id="brainSkillsListContainer">
+                                <!-- Skills list cards -->
+                            </div>
+                        </div>
+
+                        <!-- Panel C: Add -->
+                        <div class="brain-tab-panel" id="brainAddPanel">
+                            <!-- Add Memory Card -->
+                            <div class="add-card">
+                                <div class="add-card-header">
+                                    <div class="add-card-title"><i class="fa-regular fa-lightbulb"></i> Add Memory</div>
+                                    <div class="add-card-actions">
+                                        <button class="add-card-btn" onclick="triggerMemoryImport()"><i class="fa-solid fa-upload"></i> Import</button>
+                                        <button class="add-card-btn" onclick="triggerMemoryExport()"><i class="fa-solid fa-download"></i> Export</button>
+                                    </div>
+                                </div>
+                                <div class="add-card-desc">Import a .txt, .md, .pdf, .csv, .log, .json, .py, .js, or .html file — the AI reads it and suggests candidate memories you can approve.</div>
+                                <div class="add-card-form-row">
+                                    <input type="text" id="manualMemoryInput" placeholder="Add a memory — e.g. 'I prefer concise replies'" onkeydown="handleManualMemoryKeydown(event)">
+                                    <input type="file" id="memoryImportFileInput" accept=".json,.txt,.md,.csv,.log,.pdf" style="display: none;" onchange="handleMemoryImportFile(event)">
+                                </div>
+                            </div>
+
+                            <!-- Add Skill Card -->
+                            <div class="add-card">
+                                <div class="add-card-header">
+                                    <div class="add-card-title"><i class="fa-solid fa-bolt"></i> Add Skill</div>
+                                </div>
+                                <div class="add-card-desc">Create a skill by hand — title, what it solves, and an approach.</div>
+                                <div class="add-card-form">
+                                    <div class="form-group">
+                                        <input type="text" id="manualSkillTitle" placeholder="Title — short name, e.g. “build-vllm-wheel”">
+                                    </div>
+                                    <div class="form-group">
+                                        <input type="text" id="manualSkillWhen" placeholder="When to use — what problem does this skill solve?">
+                                    </div>
+                                    <div class="form-group">
+                                        <textarea id="manualSkillHow" placeholder="How — the approach, steps, commands, or rules to follow" rows="4"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <input type="text" id="manualSkillTags" placeholder="Tags — comma-separated, e.g. python, build, vllm">
+                                    </div>
+                                    <button class="add-skill-submit-btn" onclick="submitManualSkill()">Add Skill</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel D: Settings -->
+                        <div class="brain-tab-panel" id="brainSettingsPanel">
+                            <div class="settings-card">
+                                <div class="settings-item-row">
+                                    <div class="settings-item-info">
+                                        <div class="settings-item-title">Auto-extract memories</div>
+                                        <div class="settings-item-desc">Automatically extract memories from conversations.</div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="settingAutoExtractMemories" checked>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-item-row">
+                                    <div class="settings-item-info">
+                                        <div class="settings-item-title">Auto-extract skills</div>
+                                        <div class="settings-item-desc">Automatically draft reusable skills from your workflows. Audit all can publish passing skills using the threshold below.</div>
+                                        <div class="settings-item-subdesc">The library can grow; cleanup retires weak/duplicate skills only after review.</div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="settingAutoExtractSkills" checked>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-item-row">
+                                    <div class="settings-item-info">
+                                        <div class="settings-item-title">Inject Skills</div>
+                                        <div class="settings-item-desc">Controls how many relevant published or approved skills are added to each agent request.</div>
+                                        <div class="settings-item-subdesc">Set to 0 to disable skill injection.</div>
+                                    </div>
+                                    <div class="settings-item-input-container">
+                                        <span class="input-prefix-label">Max skills per request</span>
+                                        <input type="number" id="settingMaxSkillsPerRequest" value="10" min="0" max="100">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-card">
+                                <div class="settings-item-row">
+                                    <div class="settings-item-info">
+                                        <div class="settings-item-title">Auto-approve skills</div>
+                                        <div class="settings-item-desc">Audit all publishes passing, necessary skills at or above this confidence. Off = keep audit results as drafts unless manually approved.</div>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="settingAutoApproveSkills" checked>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                                <div class="settings-slider-container">
+                                    <div class="slider-labels">
+                                        <span>Minimum confidence</span>
+                                        <span id="settingConfidenceLabel">≥ 85%</span>
+                                    </div>
+                                    <input type="range" id="settingMinConfidence" min="0" max="100" value="85" oninput="updateConfidenceLabel(this.value)">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-content settings-modal">
+            <div class="modal-header">
+                <h2>Customizations</h2>
+                <button class="close-btn" onclick="toggleSettings()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">Configure default behaviors, skills, and MCP servers. <a href="#">Learn more</a>.</p>
+                
+                <!-- Theme Section -->
+                <div class="theme-section">
+                    <h3 class="collapsible" onclick="toggleThemeEditor()">
+                        <i class="fa-solid fa-chevron-down" id="themeChevron"></i> 
+                        <i class="fa-solid fa-palette"></i> Theme
+                    </h3>
+                    <div class="theme-editor" id="themeEditor" style="display: none;">
+                        <div class="theme-presets">
+                            <h4>Quick Presets</h4>
+                            <div class="preset-grid">
+                                <button class="preset-btn active" data-theme="dark" onclick="applyPresetTheme('dark')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);"></div>
+                                    <span>Dark</span>
+                                </button>
+                                <button class="preset-btn" data-theme="light" onclick="applyPresetTheme('light')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);"></div>
+                                    <span>Light</span>
+                                </button>
+                                <button class="preset-btn" data-theme="blue" onclick="applyPresetTheme('blue')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%);"></div>
+                                    <span>Ocean</span>
+                                </button>
+                                <button class="preset-btn" data-theme="green" onclick="applyPresetTheme('green')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1a0d 0%, #1a2e1a 100%);"></div>
+                                    <span>Forest</span>
+                                </button>
+                                <button class="preset-btn" data-theme="purple" onclick="applyPresetTheme('purple')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #1a0d2e 0%, #2d1b4e 100%);"></div>
+                                    <span>Purple</span>
+                                </button>
+                                <button class="preset-btn" data-theme="sunset" onclick="applyPresetTheme('sunset')">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #2d1b0d 0%, #4e2d1a 100%);"></div>
+                                    <span>Sunset</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="theme-colors">
+                            <h4>Custom Colors</h4>
+                            <div class="color-row">
+                                <label>Background</label>
+                                <input type="color" id="themeBg" value="#0d1117" onchange="updateCustomTheme()">
+                                <span id="themeBgHex">#0d1117</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Panel</label>
+                                <input type="color" id="themePanel" value="#161b22" onchange="updateCustomTheme()">
+                                <span id="themePanelHex">#161b22</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Text</label>
+                                <input type="color" id="themeText" value="#c9d1d9" onchange="updateCustomTheme()">
+                                <span id="themeTextHex">#c9d1d9</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Accent</label>
+                                <input type="color" id="themeAccent" value="#58a6ff" onchange="updateCustomTheme()">
+                                <span id="themeAccentHex">#58a6ff</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Border</label>
+                                <input type="color" id="themeBorder" value="#30363d" onchange="updateCustomTheme()">
+                                <span id="themeBorderHex">#30363d</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Success</label>
+                                <input type="color" id="themeSuccess" value="#3fb950" onchange="updateCustomTheme()">
+                                <span id="themeSuccessHex">#3fb950</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Warning</label>
+                                <input type="color" id="themeWarning" value="#d29922" onchange="updateCustomTheme()">
+                                <span id="themeWarningHex">#d29922</span>
+                            </div>
+                            <div class="color-row">
+                                <label>Error</label>
+                                <input type="color" id="themeError" value="#f85149" onchange="updateCustomTheme()">
+                                <span id="themeErrorHex">#f85149</span>
+                            </div>
+                        </div>
+                        
+                        <div class="theme-actions">
+                            <button class="secondary-btn" onclick="exportTheme()"><i class="fa-solid fa-download"></i> Export</button>
+                            <label class="secondary-btn file-input-label">
+                                <i class="fa-solid fa-upload"></i> Import
+                                <input type="file" accept=".json" onchange="importTheme(event)" style="display: none;">
+                            </label>
+                            <button class="danger-btn" onclick="resetTheme()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="token-usage">
+                    <h3>Token Usage</h3>
+                    <div class="token-usage-bar" style="width: 25%"></div>
+                </div>
+                <div class="skills-section">
+                    <h3 class="collapsible" onclick="toggleSkillsList()">
+                        <i class="fa-solid fa-chevron-down" id="skillsChevron"></i> 
+                        Skills (<span id="skillsCount">0</span>)
+                    </h3>
+                    <div class="skills-list" id="skillsList">
+                        <!-- Skills injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=28"></script>
+    <!-- Service Worker Registration for PWA -->
+    <script>
+    // Prevent browser PWA install prompt
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+    });
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', async () => {
+            try {
+                const reg = await navigator.serviceWorker.register('/sw.js');
+                console.log('[App] Service Worker registered:', reg.scope);
+                
+                // Check for updates
+                reg.addEventListener('updatefound', () => {
+                    const worker = reg.installing;
+                    worker.addEventListener('statechange', () => {
+                        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                            // New content available, prompt user to refresh
+                            showUpdateToast();
+                        }
+                    });
+                });
+            } catch (err) {
+                console.warn('[App] Service Worker registration failed:', err);
+            }
+        });
+        
+        // Handle messages from service worker
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data === 'skipWaiting') {
+                window.location.reload();
+            }
+        });
+
+        // Automatically reload when service worker updates and takes control
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!refreshing) {
+                refreshing = true;
+                window.location.reload();
+            }
+        });
+    }
+    
+    function showUpdateToast() {
+        const toast = document.createElement('div');
+        toast.className = 'update-toast';
+        toast.innerHTML = '<i class="fa-solid fa-sync"></i> New version available! <button onclick="window.location.reload()">Refresh</button>';
+        toast.onclick = () => window.location.reload();
+        document.body.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 100);
+    }
+    </script>
+
+    <!-- Prompt Templates Modal -->
+    <div id="promptModal" class="modal-overlay" onclick="closePromptTemplates()">
+        <div class="modal-content prompt-modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Prompt Templates</h2>
+                <button class="close-btn" onclick="closePromptTemplates()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-desc">Select a template to inject into your message input.</p>
+                <div class="prompt-templates-list">
+                    <div class="prompt-template-card" onclick="selectPromptTemplate('code')">
+                        <div class="template-title"><i class="fa-solid fa-code"></i> Write Code</div>
+                        <div class="template-description">Write clean, optimized, and commented code for a specific feature.</div>
+                    </div>
+                    <div class="prompt-template-card" onclick="selectPromptTemplate('debug')">
+                        <div class="template-title"><i class="fa-solid fa-bug-slash"></i> Debug & Fix</div>
+                        <div class="template-description">Analyze an error trace or bug description and propose a complete fix.</div>
+                    </div>
+                    <div class="prompt-template-card" onclick="selectPromptTemplate('refactor')">
+                        <div class="template-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Refactor</div>
+                        <div class="template-description">Improve readability, structure, and design patterns of existing code.</div>
+                    </div>
+                    <div class="prompt-template-card" onclick="selectPromptTemplate('explain')">
+                        <div class="template-title"><i class="fa-solid fa-graduation-cap"></i> Explain Concept</div>
+                        <div class="template-description">Explain a complex technical concept in clear, simple terms with examples.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
