@@ -2939,7 +2939,7 @@ window.toggleThemeEditor = function() {
     }
 };
 
-window.applyPresetTheme = function(presetName) {
+function applyPresetTheme(presetName) {
     const theme = PRESET_THEMES[presetName];
     if (!theme) return;
     
@@ -2966,7 +2966,8 @@ window.applyPresetTheme = function(presetName) {
         document.body.classList.add('dark-theme');
         localStorage.setItem('theme', 'dark');
     }
-};
+}
+window.applyPresetTheme = applyPresetTheme;
 
 window.updateCustomTheme = function() {
     const theme = {
