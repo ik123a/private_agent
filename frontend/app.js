@@ -100,6 +100,10 @@ window.clearFolderTag = function() {
     if (folderTag) {
         folderTag.style.display = 'none';
     }
+    const detailsWorkspacePath = document.getElementById('detailsWorkspacePath');
+    if (detailsWorkspacePath) {
+        detailsWorkspacePath.innerText = 'No folder selected';
+    }
 };
 
 window.setMode = function(mode) {
@@ -291,6 +295,12 @@ window.handleWorkspaceSelection = function(event) {
         folderTag.style.display = 'inline-flex';
     }
     
+    // Update details panel
+    const detailsWorkspacePath = document.getElementById('detailsWorkspacePath');
+    if (detailsWorkspacePath) {
+        detailsWorkspacePath.innerText = relativePath.substring(0, relativePath.lastIndexOf('/')) || folderName;
+    }
+    
     // Reset picker
     event.target.value = '';
 };
@@ -335,6 +345,21 @@ function hideToolsDropdown() {
     if (toolsDropdown) toolsDropdown.style.display = 'none';
 }
 
+const metaLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M6.897 4h-.024l-.031 2.615h.022c1.715 0 3.046 1.357 5.94 6.246l.175.297.012.02 1.62-2.438-.012-.019a48.763 48.763 0 00-1.098-1.716 28.01 28.01 0 00-1.175-1.629C10.413 4.932 8.812 4 6.896 4z" fill="url(#meta_gradient-a)" /> <path d="M6.873 4C4.95 4.01 3.247 5.258 2.02 7.17a4.352 4.352 0 00-.01.017l2.254 1.231.011-.017c.718-1.083 1.61-1.774 2.568-1.785h.021L6.896 4h-.023z" fill="url(#meta_gradient-b)" /> <path d="M2.019 7.17l-.011.017C1.2 8.447.598 9.995.274 11.664l-.005.022 2.534.6.004-.022c.27-1.467.786-2.828 1.456-3.845l.011-.017L2.02 7.17z" fill="url(#meta_gradient-c)" /> <path d="M2.807 12.264l-2.533-.6-.005.022c-.177.918-.267 1.851-.269 2.786v.023l2.598.233v-.023a12.591 12.591 0 01.21-2.44z" fill="url(#meta_gradient-d)" /> <path d="M2.677 15.537a5.462 5.462 0 01-.079-.813v-.022L0 14.468v.024a8.89 8.89 0 00.146 1.652l2.535-.585a4.106 4.106 0 01-.004-.022z" fill="url(#meta_gradient-e)" /> <path d="M3.27 16.89c-.284-.31-.484-.756-.589-1.328l-.004-.021-2.535.585.004.021c.192 1.01.568 1.85 1.106 2.487l.014.017 2.018-1.745a2.106 2.106 0 01-.015-.016z" fill="url(#meta_gradient-f)" /> <path d="M10.78 9.654c-1.528 2.35-2.454 3.825-2.454 3.825-2.035 3.2-2.739 3.917-3.871 3.917a1.545 1.545 0 01-1.186-.508l-2.017 1.744.014.017C2.01 19.518 3.058 20 4.356 20c1.963 0 3.374-.928 5.884-5.33l1.766-3.13a41.283 41.283 0 00-1.227-1.886z" fill="#0082FB" /> <path d="M13.502 5.946l-.016.016c-.4.43-.786.908-1.16 1.416.378.483.768 1.024 1.175 1.63.48-.743.928-1.345 1.367-1.807l.016-.016-1.382-1.24z" fill="url(#meta_gradient-g)" /> <path d="M20.918 5.713C19.853 4.633 18.583 4 17.225 4c-1.432 0-2.637.787-3.723 1.944l-.016.016 1.382 1.24.016-.017c.715-.747 1.408-1.12 2.176-1.12.826 0 1.6.39 2.27 1.075l.015.016 1.589-1.425-.016-.016z" fill="#0082FB" /> <path d="M23.998 14.125c-.06-3.467-1.27-6.566-3.064-8.396l-.016-.016-1.588 1.424.015.016c1.35 1.392 2.277 3.98 2.361 6.971v.023h2.292v-.022z" fill="url(#meta_gradient-h)" /> <path d="M23.998 14.15v-.023h-2.292v.022c.004.14.006.282.006.424 0 .815-.121 1.474-.368 1.95l-.011.022 1.708 1.782.013-.02c.62-.96.946-2.293.946-3.91 0-.083 0-.165-.002-.247z" fill="url(#meta_gradient-i)" /> <path d="M21.344 16.52l-.011.02c-.214.402-.519.67-.917.787l.778 2.462a3.493 3.493 0 00.438-.182 3.558 3.558 0 001.366-1.218l.044-.065.012-.02-1.71-1.784z" fill="url(#meta_gradient-j)" /> <path d="M19.92 17.393c-.262 0-.492-.039-.718-.14l-.798 2.522c.449.153.927.222 1.46.222.492 0 .943-.073 1.352-.215l-.78-2.462c-.167.05-.341.075-.517.073z" fill="url(#meta_gradient-k)" /> <path d="M18.323 16.534l-.014-.017-1.836 1.914.016.017c.637.682 1.246 1.105 1.937 1.337l.797-2.52c-.291-.125-.573-.353-.9-.731z" fill="url(#meta_gradient-l)" /> <path d="M18.309 16.515c-.55-.642-1.232-1.712-2.303-3.44l-1.396-2.336-.011-.02-1.62 2.438.012.02.989 1.668c.959 1.61 1.74 2.774 2.493 3.585l.016.016 1.834-1.914a2.353 2.353 0 01-.014-.017z" fill="url(#meta_gradient-m)" /> <defs> <linearGradient id="meta_gradient-a" x1="75.897%" x2="26.312%" y1="89.199%" y2="12.194%"> <stop offset=".06%" stopColor="#0867DF" /> <stop offset="45.39%" stopColor="#0668E1" /> <stop offset="85.91%" stopColor="#0064E0" /> </linearGradient> <linearGradient id="meta_gradient-b" x1="21.67%" x2="97.068%" y1="75.874%" y2="23.985%"> <stop offset="13.23%" stopColor="#0064DF" /> <stop offset="99.88%" stopColor="#0064E0" /> </linearGradient> <linearGradient id="meta_gradient-c" x1="38.263%" x2="60.895%" y1="89.127%" y2="16.131%"> <stop offset="1.47%" stopColor="#0072EC" /> <stop offset="68.81%" stopColor="#0064DF" /> </linearGradient> <linearGradient id="meta_gradient-d" x1="47.032%" x2="52.15%" y1="90.19%" y2="15.745%"> <stop offset="7.31%" stopColor="#007CF6" /> <stop offset="99.43%" stopColor="#0072EC" /> </linearGradient> <linearGradient id="meta_gradient-e" x1="52.155%" x2="47.591%" y1="58.301%" y2="37.004%"> <stop offset="7.31%" stopColor="#007FF9" /> <stop offset="100%" stopColor="#007CF6" /> </linearGradient> <linearGradient id="meta_gradient-f" x1="37.689%" x2="61.961%" y1="12.502%" y2="63.624%"> <stop offset="7.31%" stopColor="#007FF9" /> <stop offset="100%" stopColor="#0082FB" /> </linearGradient> <linearGradient id="meta_gradient-g" x1="34.808%" x2="62.313%" y1="68.859%" y2="23.174%"> <stop offset="27.99%" stopColor="#007FF8" /> <stop offset="91.41%" stopColor="#0082FB" /> </linearGradient> <linearGradient id="meta_gradient-h" x1="43.762%" x2="57.602%" y1="6.235%" y2="98.514%"> <stop offset="0%" stopColor="#0082FB" /> <stop offset="99.95%" stopColor="#0081FA" /> </linearGradient> <linearGradient id="meta_gradient-i" x1="60.055%" x2="39.88%" y1="4.661%" y2="69.077%"> <stop offset="6.19%" stopColor="#0081FA" /> <stop offset="100%" stopColor="#0080F9" /> </linearGradient> <linearGradient id="meta_gradient-j" x1="30.282%" x2="61.081%" y1="59.32%" y2="33.244%"> <stop offset="0%" stopColor="#027AF3" /> <stop offset="100%" stopColor="#0080F9" /> </linearGradient> <linearGradient id="meta_gradient-k" x1="20.433%" x2="82.112%" y1="50.001%" y2="50.001%"> <stop offset="0%" stopColor="#0377EF" /> <stop offset="99.94%" stopColor="#0279F1" /> </linearGradient> <linearGradient id="meta_gradient-l" x1="40.303%" x2="72.394%" y1="35.298%" y2="57.811%"> <stop offset=".19%" stopColor="#0471E9" /> <stop offset="100%" stopColor="#0377EF" /> </linearGradient> <linearGradient id="meta_gradient-m" x1="32.254%" x2="68.003%" y1="19.719%" y2="84.908%"> <stop offset="27.65%" stopColor="#0867DF" /> <stop offset="100%" stopColor="#0471E9" /> </linearGradient> </defs> </svg>`;
+const googleLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-a)" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-b)" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-c)" /> <defs> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-a" x1="7" x2="11" y1="15.5" y2="12"> <stop stopColor="#08B962" /> <stop offset="1" stopColor="#08B962" stopOpacity="0" /> </linearGradient> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-b" x1="8" x2="11.5" y1="5.5" y2="11"> <stop stopColor="#F94543" /> <stop offset="1" stopColor="#F94543" stopOpacity="0" /> </linearGradient> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-c" x1="3.5" x2="17.5" y1="13.5" y2="12" > <stop stopColor="#FABC12" /> <stop offset=".46" stopColor="#FABC12" stopOpacity="0" /> </linearGradient> </defs> </svg>`;
+const nvidiaLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z" fill="#74B71B" fill-rule="nonzero" /> </svg>`;
+const openaiLogo = `<?xml version="1.0" encoding="UTF-8"?><svg id="logosandtypes_com" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs><style>.cls-1{fill:none;}</style></defs><g id="Layer_3"><path id="Layer_3-2" class="cls-1" d="M0,0H150V150H0V0Z"/></g><path d="M132.17,62.55c3.02-9.09,1.97-19.04-2.87-27.3-7.28-12.67-21.91-19.19-36.19-16.12-12.45-13.85-33.77-14.98-47.62-2.53-4.4,3.95-7.67,8.99-9.51,14.61-9.38,1.92-17.48,7.8-22.23,16.12-7.36,12.65-5.69,28.61,4.13,39.46-3.03,9.09-1.99,19.04,2.84,27.3,7.29,12.67,21.93,19.19,36.22,16.12,6.36,7.16,15.49,11.23,25.07,11.18,14.64,.01,27.62-9.44,32.09-23.38,9.38-1.93,17.48-7.8,22.23-16.12,7.27-12.63,5.59-28.5-4.16-39.33Zm-50.16,70.1c-5.85,0-11.51-2.04-15.99-5.79l.79-.45,26.57-15.34c1.35-.79,2.17-2.23,2.18-3.79v-37.46l11.23,6.5c.11,.06,.19,.16,.21,.29v31.04c-.03,13.79-11.2,24.96-24.99,24.99Zm-53.71-22.94c-2.93-5.06-3.98-10.99-2.97-16.76l.79,.47,26.59,15.34c1.34,.79,3,.79,4.34,0l32.49-18.73v12.97c0,.14-.07,.26-.18,.34l-26.91,15.52c-11.96,6.89-27.24,2.79-34.14-9.15Zm-7-57.87c2.95-5.09,7.61-8.98,13.15-10.97v31.57c-.02,1.55,.81,2.99,2.16,3.76l32.33,18.65-11.23,6.5c-.12,.07-.27,.07-.39,0l-26.86-15.49c-11.93-6.92-16.03-22.18-9.15-34.14v.13Zm92.28,21.44l-32.43-18.83,11.21-6.47c.12-.07,.27-.07,.39,0l26.86,15.52c11.95,6.9,16.05,22.18,9.15,34.13-2.9,5.03-7.47,8.9-12.92,10.93v-31.57c-.05-1.55-.91-2.96-2.26-3.71Zm11.18-16.81l-.79-.47-26.54-15.47c-1.35-.79-3.02-.79-4.37,0l-32.46,18.73v-12.97c-.01-.13,.05-.27,.16-.34l26.86-15.49c11.97-6.9,27.27-2.78,34.16,9.19,2.91,5.06,3.97,10.97,2.98,16.72v.11Zm-70.29,22.99l-11.23-6.47c-.11-.07-.19-.18-.21-.32v-30.96c.02-13.82,11.23-25,25.05-24.98,5.83,0,11.48,2.05,15.96,5.78l-.79,.45-26.57,15.34c-1.35,.79-2.17,2.23-2.18,3.79l-.03,37.38Zm6.1-13.15l14.47-8.34,14.49,8.34v16.68l-14.44,8.34-14.49-8.34-.03-16.68Z"/></svg>`;
+const deepseekLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z" fill="#4D6BFE" /> </svg>`;
+const mistralLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M3.428 3.4h3.429v3.428H3.428V3.4zm13.714 0h3.43v3.428h-3.43V3.4z" fill="gold" /> <path d="M3.428 6.828h6.857v3.429H3.429V6.828zm10.286 0h6.857v3.429h-6.857V6.828z" fill="#FFAF00" /> <path d="M3.428 10.258h17.144v3.428H3.428v-3.428z" fill="#FF8205" /> <path d="M3.428 13.686h3.429v3.428H3.428v-3.428zm6.858 0h3.429v3.428h-3.429v-3.428zm6.856 0h3.43v3.428h-3.43v-3.428z" fill="#FA500F" /> <path d="M0 17.114h10.286v3.429H0v-3.429zm13.714 0H24v3.429H13.714v-3.429z" fill="#E10500" /> </svg>`;
+const microsoftLogo = `<svg viewBox="0 0 23 23" width="16" height="16"><rect x="0" y="0" width="11" height="11" fill="#F25022"/><rect x="12" y="0" width="11" height="11" fill="#7FBA00"/><rect x="0" y="12" width="11" height="11" fill="#00A4EF"/><rect x="12" y="12" width="11" height="11" fill="#FFB900"/></svg>`;
+const anthropicLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero" /> </svg>`;
+const bytedanceLogo = `<svg viewBox="0 0 24 24" width="16" height="16"><g fill-rule="evenodd"><rect x="3" y="6" width="3.2" height="12" rx="1.6" fill="#3D5AFE" /><rect x="13.4" y="6" width="3.2" height="12" rx="1.6" fill="#3D5AFE" /><rect x="8.2" y="3" width="3.2" height="18" rx="1.6" fill="#00E676" /><rect x="18.6" y="9" width="3.2" height="9" rx="1.6" fill="#00E676" /></g></svg>`;
+const databricksLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#FF3621"><path d="M12 3L2 19h5l5-9 5 9h5L12 3zm0 5.5l2.5 4.5h-5l2.5-4.5z"/></svg>`;
+const ollamaLogo = `<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z" /> </svg>`;
+const groqLogo = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="groq logo" role="img" width="24" height="24" fill="none" class="fill-foreground"><path fill="#F55036" d="M24 12c0 6.627-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0s12 5.373 12 12Z"></path><path fill="#fff" d="M12.002 6a4.118 4.118 0 0 0-4.118 4.108 4.118 4.118 0 0 0 4.118 4.109h1.354v-1.541h-1.354a2.574 2.574 0 0 1-2.574-2.568 2.574 2.574 0 0 1 2.574-2.568c1.42 0 2.58 1.152 2.58 2.568v3.784a2.58 2.58 0 0 1-2.555 2.567 2.558 2.558 0 0 1-1.791-.752l-1.092 1.09a4.095 4.095 0 0 0 2.855 1.202l.028.001h.029a4.118 4.118 0 0 0 4.061-4.09l.002-3.903A4.119 4.119 0 0 0 12.002 6Z"></path></svg>`;
+const grokLogo = `<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" /> </svg>`;
+const cohereLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path clip-rule="evenodd" d="M8.128 14.099c.592 0 1.77-.033 3.398-.703 1.897-.781 5.672-2.2 8.395-3.656 1.905-1.018 2.74-2.366 2.74-4.18A4.56 4.56 0 0018.1 1H7.549A6.55 6.55 0 001 7.55c0 3.617 2.745 6.549 7.128 6.549z" fill="#39594D" fill-rule="evenodd" /> <path clip-rule="evenodd" d="M9.912 18.61a4.387 4.387 0 012.705-4.052l3.323-1.38c3.361-1.394 7.06 1.076 7.06 4.715a5.104 5.104 0 01-5.105 5.104l-3.597-.001a4.386 4.386 0 01-4.386-4.387z" fill="#D18EE2" fill-rule="evenodd" /> <path d="M4.776 14.962A3.775 3.775 0 001 18.738v.489a3.776 3.776 0 007.551 0v-.49a3.775 3.775 0 00-3.775-3.775z" fill="#FF7759" /> </svg>`;
+
 function getProviderFromModel(modelId) {
     const m = (modelId || '').toLowerCase();
     if (window.availableModels && window.availableModels.length > 0) {
@@ -343,6 +368,10 @@ function getProviderFromModel(modelId) {
             return found.provider.toLowerCase();
         }
     }
+    if (m.includes('ollama')) return 'ollama';
+    if (m.includes('groq')) return 'groq';
+    if (m.includes('grok') || m.includes('xai')) return 'grok';
+    if (m.includes('cohere')) return 'cohere';
     if (m.includes('llama') || m.includes('meta')) return 'meta';
     if (m.includes('gemma') || m.includes('google')) return 'google';
     if (m.includes('gpt') || m.includes('openai')) return 'openai';
@@ -374,6 +403,12 @@ function getProviderColor(provider) {
     if (p.includes('mistral')) return '#FF5722';
     if (p.includes('microsoft')) return '#00A4EF';
     if (p.includes('anthropic') || p.includes('claude')) return '#CC9966';
+    if (p.includes('bytedance')) return '#00E676';
+    if (p.includes('databricks')) return '#FF3621';
+    if (p.includes('ollama')) return '#ECECF1';
+    if (p.includes('groq')) return '#F55036';
+    if (p.includes('grok') || p.includes('xai')) return '#FFFFFF';
+    if (p.includes('cohere')) return '#0c8464';
     if (p.includes('user') || p.includes('you')) return '#38bdf8';
     
     // Deterministic fallback color
@@ -387,23 +422,27 @@ function getProviderColor(provider) {
 
 function getHeaderLogo(provider) {
     const p = (provider || 'unknown').toLowerCase().trim();
-    if (p.includes('meta')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#0668E1"><path d="M16.5 6c-1.2 0-2.4.6-3.2 1.6C12.5 6.6 11.3 6 10.1 6 7.3 6 5 8.3 5 11.1c0 3.3 3.3 6.9 7 6.9s7-3.6 7-6.9C19 8.3 16.7 6 16.5 6zm-6.4 8.7c-1.8 0-3.1-1.3-3.1-3.1s1.3-3.1 3.1-3.1 3.1 1.3 3.1 3.1-1.3 3.1-3.1 3.1zm6.4 0c-1.8 0-3.1-1.3-3.1-3.1s1.3-3.1 3.1-3.1 3.1 1.3 3.1 3.1-1.3 3.1-3.1 3.1z"/></svg>`;
-    if (p.includes('google') || p.includes('gemma')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#38bdf8"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>`;
-    if (p.includes('nvidia') || p.includes('nv-')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#76B900"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16.5c-3.04 0-5.5-2.46-5.5-5.5s2.46-5.5 5.5-5.5 5.5 2.46 5.5 5.5-2.46 5.5-5.5 5.5zm0-9c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5z"/></svg>`;
-    if (p.includes('openai') || p.includes('gpt')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#10a37f"><path d="M21.7 10.3c-.2-.6-.6-1.1-1.1-1.4-.2-.1-.5-.2-.8-.2h-.4c-.1-.4-.2-.7-.4-1.1-.3-.6-.8-1-1.4-1.3-.4-.2-.8-.3-1.3-.3h-.3v-.4c0-.7-.3-1.3-.7-1.8-.6-.6-1.3-.9-2.1-.9-.5 0-1 .1-1.4.3-.2.1-.4.2-.6.4l-.3.3v-.4c0-.7-.3-1.3-.7-1.8-.6-.6-1.3-.9-2.1-.9-.8 0-1.5.3-2.1.9-.4.4-.6.9-.7 1.5v.3H5.2c-.5 0-1 .1-1.4.3-.6.3-1 .8-1.3 1.4-.2.4-.3.8-.3 1.3v.3h-.4c-.7 0-1.3.3-1.8.7-.6.6-.9 1.3-.9 2.1 0 .5.1 1 .3 1.4.1.2.2.4.4.6l.3.3v.4c0 .7.3 1.3.7 1.8.6.6 1.3.9 2.1.9.5 0 1-.1 1.4-.3.2-.1.4-.2.6-.4l.3-.3v.4c0 .7.3 1.3.7 1.8.6.6 1.3.9 2.1.9.8 0 1.5-.3 2.1-.9.4-.4.6-.9.7-1.5v-.3h.4c.5 0 1-.1 1.4-.3.6-.3 1-.8 1.3-1.4.2-.4.3-.8.3-1.3v-.3h.4c.7 0-1.3-.3-1.8-.7-.6-.6-.9-1.3-.9-2.1-.1-.6-.2-1.1-.4-1.5zm-8.8 8.4l-3.2-1.8v-3.7l3.2 1.8v3.7zm-1.1-6.1L8.6 10.8V7.2l3.2 1.8v3.6zm5.3.6l-3.2 1.8-3.2-1.8V9.6l3.2-1.8 3.2 1.8v3.6zm1.1-2.5l-3.2-1.8 3.2-1.8v3.6zm-5.3-6.1L9.7 6.4v3.6L6.5 8.2V4.6l3.2 1.8zm-5.3 6.1l-3.2-1.8v-3.7l3.2-1.8v7.3zm-3.2 1.9l3.2-1.8v3.7l-3.2 1.8v-3.7z"/></svg>`;
-    if (p.includes('deepseek')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#3D5AFE"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>`;
-    if (p.includes('mistral')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#FF5722"><path d="M12 3L2 12h5v9h10v-9h5L12 3z"/></svg>`;
-    if (p.includes('microsoft')) return `<svg viewBox="0 0 23 23" width="16" height="16"><rect x="0" y="0" width="11" height="11" fill="#F25022"/><rect x="12" y="0" width="11" height="11" fill="#7FBA00"/><rect x="0" y="12" width="11" height="11" fill="#00A4EF"/><rect x="12" y="12" width="11" height="11" fill="#FFB900"/></svg>`;
-    if (p.includes('anthropic') || p.includes('claude')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#CC9966"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2 14h-4v-2h4v2zm0-4h-4V7h4v5z"/></svg>`;
-    if (p.includes('bytedance')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#8b949e"><circle cx="12" cy="12" r="10" stroke="#8b949e" stroke-width="2" fill="none"/><rect x="7" y="10" width="2" height="4" fill="#8b949e"/><rect x="11" y="8" width="2" height="8" fill="#8b949e"/><rect x="15" y="9" width="2" height="6" fill="#8b949e"/></svg>`;
-    if (p.includes('databricks')) return `<svg viewBox="0 0 24 24" width="16" height="16" fill="#8b949e"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5zm0 3.3L17.2 8 12 11.2 6.8 8 12 5.3zm-6 4.7l5 3.1v5.6l-5-3.1v-5.6zm12 8.7l-5 3.1v-5.6l5-3.1v5.6z" fill="#8b949e"/></svg>`;
+    if (p.includes('meta')) return metaLogo;
+    if (p.includes('google') || p.includes('gemma')) return googleLogo;
+    if (p.includes('nvidia') || p.includes('nv-')) return nvidiaLogo;
+    if (p.includes('openai') || p.includes('gpt')) return openaiLogo;
+    if (p.includes('deepseek')) return deepseekLogo;
+    if (p.includes('mistral')) return mistralLogo;
+    if (p.includes('microsoft')) return microsoftLogo;
+    if (p.includes('anthropic') || p.includes('claude')) return anthropicLogo;
+    if (p.includes('bytedance')) return bytedanceLogo;
+    if (p.includes('databricks')) return databricksLogo;
+    if (p.includes('ollama')) return ollamaLogo;
+    if (p.includes('groq')) return groqLogo;
+    if (p.includes('grok') || p.includes('xai')) return grokLogo;
+    if (p.includes('cohere')) return cohereLogo;
     
     // Default bullet dot
     const color = getProviderColor(p);
     return `<span style="color: ${color}; font-size: 0.85rem; margin-right: 4px;">●</span>`;
 }
 
-function appendMessage(text, type, isHTML = false, modelId = null) {
+function appendMessage(text, type, isHTML = false, modelId = null, engineeredPrompt = null) {
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('message');
 
@@ -500,6 +539,24 @@ function appendMessage(text, type, isHTML = false, modelId = null) {
 
     contentDiv.appendChild(headerDiv);
     contentDiv.appendChild(wrapperDiv);
+    
+    if (type === 'user' && engineeredPrompt) {
+        const detailsEl = document.createElement('details');
+        detailsEl.classList.add('thought-process');
+        
+        const summaryEl = document.createElement('summary');
+        summaryEl.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Engineered Prompt`;
+        
+        const contentEl = document.createElement('div');
+        contentEl.classList.add('thought-content');
+        contentEl.innerText = engineeredPrompt;
+        
+        detailsEl.appendChild(summaryEl);
+        detailsEl.appendChild(contentEl);
+        
+        contentDiv.appendChild(detailsEl);
+    }
+    
     contentDiv.appendChild(actionsDiv);
     
     msgDiv.appendChild(avatarDiv);
@@ -577,6 +634,194 @@ window.sendMessage = async function() {
     const text = inputField.value.trim();
     if (!text) return;
 
+    // Direct Media Mode or Slash Command Interception
+    const isImageMode = window.activeComposerMediaMode === 'image' || text.startsWith('/image ') || text === '/image';
+    const isVideoMode = window.activeComposerMediaMode === 'video' || text.startsWith('/video ') || text === '/video';
+
+    if (isImageMode || isVideoMode) {
+        let cleanPrompt = text;
+        if (cleanPrompt.startsWith('/image ')) cleanPrompt = cleanPrompt.replace('/image ', '').trim();
+        else if (cleanPrompt === '/image') cleanPrompt = 'A beautiful cinematic landscape, 8k, photorealistic';
+        if (cleanPrompt.startsWith('/video ')) cleanPrompt = cleanPrompt.replace('/video ', '').trim();
+        else if (cleanPrompt === '/video') cleanPrompt = 'A smooth drone flight through a futuristic city, volumetric lighting';
+
+        // Append user bubble
+        appendMessage(text, 'user', false, null, null);
+        inputField.value = '';
+        inputField.style.height = 'auto';
+
+        const mediaType = isImageMode ? 'image' : 'video';
+        const modelName = isImageMode ? 'FLUX.1-dev' : 'NVIDIA Cosmos 1.0';
+
+        // Add loading indicator
+        const loadingMsg = appendMessage(`Generating ${mediaType} via NVIDIA ${modelName}... (NIM API)`, 'agent', false, modelName);
+        const loadingWrapper = loadingMsg.querySelector('.message-wrapper');
+
+        // Clear media badge
+        if (typeof window.clearComposerMedia === 'function') {
+            window.clearComposerMedia();
+        }
+
+        try {
+            if (isImageMode) {
+                const res = await fetch('/api/media/generate-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: cleanPrompt,
+                        aspect_ratio: window.composerAspectRatio || '16:9'
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Image generation failed');
+
+                const cardHtml = `
+                    <div style="margin-top: 6px;">
+                        <img src="${data.relative_url}" style="max-width:100%; max-height:480px; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.5); display:block;" alt="${escapeHtml(data.prompt)}">
+                        <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span style="font-size:11.5px; opacity:0.7;"><i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Saved to Desktop: <code>${escapeHtml(data.filename)}</code></span>
+                            <a href="${data.relative_url}" download="${data.filename}" class="btn-primary" style="padding:5px 14px; font-size:12px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; border-radius:6px;"><i class="fa-solid fa-download"></i> Download PNG</a>
+                        </div>
+                    </div>
+                `;
+                loadingWrapper.innerHTML = cardHtml;
+            } else {
+                const res = await fetch('/api/media/generate-video', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: cleanPrompt })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Video generation failed');
+
+                const cardHtml = `
+                    <div style="margin-top: 6px;">
+                        <video controls autoplay loop src="${data.relative_url}" style="max-width:100%; max-height:480px; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.5); display:block;"></video>
+                        <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span style="font-size:11.5px; opacity:0.7;"><i class="fa-solid fa-circle-check" style="color:#06b6d4;"></i> Saved to Desktop: <code>${escapeHtml(data.filename)}</code></span>
+                            <a href="${data.relative_url}" download="${data.filename}" class="btn-primary" style="padding:5px 14px; font-size:12px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; border-radius:6px;"><i class="fa-solid fa-download"></i> Download MP4</a>
+                        </div>
+                    </div>
+                `;
+                loadingWrapper.innerHTML = cardHtml;
+            }
+
+            if (typeof window.loadMediaGallery === 'function') {
+                window.loadMediaGallery();
+            }
+        } catch (err) {
+            loadingWrapper.innerHTML = `<div style="color:#ef4444; font-size:13px;"><i class="fa-solid fa-triangle-exclamation"></i> <strong>Generation Error:</strong> ${escapeHtml(err.message)}</div>`;
+        }
+        return;
+    }
+
+    // Intercept slash commands
+    if (text.startsWith('/')) {
+        const parts = text.split(' ');
+        const command = parts[0].toLowerCase();
+        const arg = parts.slice(1).join(' ').trim();
+        
+        // Append user command bubble to the chat
+        appendMessage(text, 'user', false, null, null);
+        inputField.value = '';
+        inputField.style.height = 'auto';
+        
+        // Handle command
+        if (command === '/help') {
+            const helpText = `### Available Slash Commands
+
+- \`/help\`: List all available slash commands.
+- \`/skills\`: View and manage the agentic skills library.
+- \`/model\`: Show active model or open model selection dropdown.
+- \`/insights\`: Display statistics about memories, database sizes, and workspace environment files.
+- \`/clear\`: Clear the current chat history view.`;
+            if (window.marked) {
+                appendMessage(marked.parse(helpText), 'agent', true, null, null);
+            } else {
+                appendMessage(helpText, 'agent', false, null, null);
+            }
+            return;
+        }
+        else if (command === '/skills') {
+            if (window.marked) {
+                appendMessage(marked.parse("Opening skills library dashboard..."), 'agent', true, null, null);
+            } else {
+                appendMessage("Opening skills library dashboard...", 'agent', false, null, null);
+            }
+            switchTab('memory-skills');
+            switchBrainTab('skills');
+            return;
+        }
+        else if (command === '/model') {
+            if (window.marked) {
+                appendMessage(marked.parse("Opening model selector dropdown..."), 'agent', true, null, null);
+            } else {
+                appendMessage("Opening model selector dropdown...", 'agent', false, null, null);
+            }
+            const modelIndicator = document.querySelector('.active-model-indicator');
+            if (modelIndicator) {
+                modelIndicator.click();
+            }
+            return;
+        }
+        else if (command === '/insights') {
+            if (window.marked) {
+                appendMessage(marked.parse("Gathering brain insights and memory stats..."), 'agent', true, null, null);
+            } else {
+                appendMessage("Gathering brain insights and memory stats...", 'agent', false, null, null);
+            }
+            try {
+                const statsData = await apiFetch('/api/memories/stats');
+                const skillsData = await apiFetch('/api/skills');
+                
+                const totalMemories = statsData.total_count || 0;
+                const dbSizeKb = statsData.total_size_kb || 0;
+                const dbPath = statsData.db_path || 'unknown';
+                const totalSkills = (skillsData.skills || []).length;
+                
+                let sourceBreakdownStr = '';
+                if (statsData.source_breakdown) {
+                    for (const [src, count] of Object.entries(statsData.source_breakdown)) {
+                        sourceBreakdownStr += `\n  - **${src}**: ${count}`;
+                    }
+                }
+                
+                const insightsText = `### Brain Insights & Memory Analytics
+
+- **Persistent Profile & Env Files**:
+  - \`USER.md\`: Enabled (profile facts)
+  - \`MEMORY.md\`: Enabled (workspace environment facts)
+- **Persistent Long-Term Memory (ChromaDB)**:
+  - **Total Memories**: ${totalMemories}${sourceBreakdownStr}
+  - **Vector Database Size**: ${dbSizeKb} KB
+  - **DB Path**: \`${dbPath}\`
+- **Agentic Skills**:
+  - **Total Loaded Skills**: ${totalSkills}
+- **Autonomous Curator**: Enabled (monitoring background processes)`;
+                if (window.marked) {
+                    appendMessage(marked.parse(insightsText), 'agent', true, null, null);
+                } else {
+                    appendMessage(insightsText, 'agent', false, null, null);
+                }
+            } catch(e) {
+                appendMessage(`Failed to gather brain stats: ${e.message}`, 'agent', false, null, null);
+            }
+            return;
+        }
+        else if (command === '/clear') {
+            const messagesDiv = document.getElementById('messages');
+            if (messagesDiv) {
+                messagesDiv.innerHTML = '';
+            }
+            if (window.marked) {
+                appendMessage(marked.parse("Chat view cleared."), 'agent', true, null, null);
+            } else {
+                appendMessage("Chat view cleared.", 'agent', false, null, null);
+            }
+            return;
+        }
+    }
+
     // Append attachments if any to the message sent to the model
     let finalMsgText = text;
     if (window.attachedFiles && window.attachedFiles.length > 0) {
@@ -586,6 +831,7 @@ window.sendMessage = async function() {
         }
     }
 
+    let engineeredPromptToSend = null;
     if (window.isPromptEngineerEnabled) {
         finalMsgText = `Analyze the user's task and execute it using the master prompt rules.
 
@@ -594,9 +840,10 @@ ${finalMsgText}
 
 [Master System Prompt]:
 ${MASTER_SYSTEM_PROMPT}`;
+        engineeredPromptToSend = finalMsgText;
     }
 
-    appendMessage(text, 'user');
+    appendMessage(text, 'user', false, null, engineeredPromptToSend);
     inputField.value = '';
     inputField.style.height = 'auto'; // reset height
     
@@ -612,6 +859,16 @@ ${MASTER_SYSTEM_PROMPT}`;
     renderAttachments();
     
     const selectedModel = window.selectedModelId || "nvidia/llama-3.1-8b";
+
+    // Update right details panel status
+    const detailsStatusDot = document.getElementById('detailsStatusDot');
+    const detailsStatusText = document.getElementById('detailsStatusText');
+    if (detailsStatusDot) {
+        detailsStatusDot.className = 'status-dot pulse executing';
+    }
+    if (detailsStatusText) {
+        detailsStatusText.innerText = 'Thinking...';
+    }
 
     // Add loading indicator
     const loadingMsg = appendMessage('Thinking... (Chain of Drafts)', 'agent', false, selectedModel);
@@ -629,6 +886,7 @@ ${MASTER_SYSTEM_PROMPT}`;
                 terminal: window.isTerminalMode,
                 deep_research: window.isDeepResearchEnabled,
                 auto_approve: window.isAutoApproveEnabled,
+                prompt_engineer: window.isPromptEngineerEnabled,
                 history: getChatHistory()
             })
         });
@@ -663,6 +921,20 @@ ${MASTER_SYSTEM_PROMPT}`;
                         }
                         
                         if (jsonData.done) {
+                            // Reset right details panel status
+                            const detailsStatusDot = document.getElementById('detailsStatusDot');
+                            const detailsStatusText = document.getElementById('detailsStatusText');
+                            if (detailsStatusDot) {
+                                detailsStatusDot.className = 'status-dot idle';
+                            }
+                            if (detailsStatusText) {
+                                detailsStatusText.innerText = 'Idle';
+                            }
+                            
+                            // Refresh tasks and memories lists
+                            if (typeof window.loadDetailsTasks === 'function') window.loadDetailsTasks();
+                            if (typeof window.loadDetailsMemory === 'function') window.loadDetailsMemory();
+
                             // Finished streaming. Clear thought indicator and render final response.
                             if (loadingMsg.parentNode) messagesDiv.removeChild(loadingMsg);
                             renderAgentResponse(jsonData, selectedModel);
@@ -674,6 +946,20 @@ ${MASTER_SYSTEM_PROMPT}`;
             }
         }
     } catch (e) {
+        // Reset right details panel status
+        const detailsStatusDot = document.getElementById('detailsStatusDot');
+        const detailsStatusText = document.getElementById('detailsStatusText');
+        if (detailsStatusDot) {
+            detailsStatusDot.className = 'status-dot idle';
+        }
+        if (detailsStatusText) {
+            detailsStatusText.innerText = 'Idle';
+        }
+        
+        // Refresh tasks and memories lists
+        if (typeof window.loadDetailsTasks === 'function') window.loadDetailsTasks();
+        if (typeof window.loadDetailsMemory === 'function') window.loadDetailsMemory();
+
         if (loadingMsg.parentNode) messagesDiv.removeChild(loadingMsg);
         appendMessage(`Error: ${e.message || 'Could not connect to the agent server.'}`, 'agent');
     }
@@ -906,23 +1192,29 @@ window.toggleSkillsList = function() {
 async function fetchSkills() {
     try {
         const data = await apiFetch('/api/skills');
-        const list = document.getElementById('skillsList');
+        const list = document.getElementById('settingsSkillsList');
         const skills = data.skills || [];
-        document.getElementById('skillsCount').innerText = skills.length;
         
-        list.innerHTML = '';
-        skills.forEach(skill => {
-            list.innerHTML += `
-                <div class="skill-item">
-                    <div class="skill-header">
-                        <h4>${escapeHtml(skill.name)}</h4>
-                        <span class="badge global">Global</span>
-                        <span class="badge plugin">Plugin: science</span>
+        const brainSkillsCount = document.getElementById('brainSkillsCount');
+        if (brainSkillsCount) {
+            brainSkillsCount.innerText = skills.length;
+        }
+        
+        if (list) {
+            list.innerHTML = '';
+            skills.forEach(skill => {
+                list.innerHTML += `
+                    <div class="skill-item">
+                        <div class="skill-header">
+                            <h4>${escapeHtml(skill.name)}</h4>
+                            <span class="badge global">Global</span>
+                            <span class="badge plugin">Plugin: science</span>
+                        </div>
+                        <p class="skill-desc">${escapeHtml(skill.description)}</p>
                     </div>
-                    <p class="skill-desc">${escapeHtml(skill.description)}</p>
-                </div>
-            `;
-        });
+                `;
+            });
+        }
     } catch (e) {
         console.error("Error fetching skills", e);
     }
@@ -930,6 +1222,23 @@ async function fetchSkills() {
 
 window.conversations = JSON.parse(localStorage.getItem('conversations') || '[]');
 window.activeConversationId = localStorage.getItem('activeConversationId') || '';
+
+window.syncConversationsToBackend = async function() {
+    try {
+        await fetch('/api/conversations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(window.conversations)
+        });
+    } catch (e) {
+        console.error('Error syncing conversations to backend:', e);
+    }
+};
+
+window.saveConversations = async function() {
+    localStorage.setItem('conversations', JSON.stringify(window.conversations));
+    await window.syncConversationsToBackend();
+};
 
 function extractMessages(htmlStr) {
     const tempDiv = document.createElement('div');
@@ -996,7 +1305,7 @@ window.newChat = function() {
     window.conversations.push(newConv);
     window.activeConversationId = newId;
     
-    localStorage.setItem('conversations', JSON.stringify(window.conversations));
+    window.saveConversations();
     localStorage.setItem('activeConversationId', newId);
     
     messagesDiv.innerHTML = newConv.html;
@@ -1061,7 +1370,7 @@ function saveHistory() {
         }
     }
     
-    localStorage.setItem('conversations', JSON.stringify(window.conversations));
+    window.saveConversations();
     renderChatHistoryList();
 }
 
@@ -1116,7 +1425,7 @@ window.selectConversation = function(id) {
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
     
-    localStorage.setItem('conversations', JSON.stringify(window.conversations));
+    window.saveConversations();
     renderChatHistoryList();
 };
 
@@ -1153,13 +1462,24 @@ window.deleteConversation = function(id) {
         }
     }
     
-    localStorage.setItem('conversations', JSON.stringify(window.conversations));
+    window.saveConversations();
     renderChatHistoryList();
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const messagesDivNode = document.getElementById('messages');
     if (messagesDivNode) {
+        // Load conversations from backend
+        try {
+            const backendConvs = await apiFetch('/api/conversations');
+            if (backendConvs && Array.isArray(backendConvs) && backendConvs.length > 0) {
+                window.conversations = backendConvs;
+                localStorage.setItem('conversations', JSON.stringify(window.conversations));
+            }
+        } catch (e) {
+            console.error('Error loading conversations from backend:', e);
+        }
+
         const peBtn = document.getElementById('promptEngineerToggle');
         if (peBtn && window.isPromptEngineerEnabled) {
             peBtn.classList.add('active');
@@ -1179,7 +1499,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 timestamp: Date.now()
             }];
             window.activeConversationId = defaultId;
-            localStorage.setItem('conversations', JSON.stringify(window.conversations));
+            window.saveConversations();
             localStorage.setItem('activeConversationId', defaultId);
             localStorage.removeItem('chatHistory');
         }
@@ -1204,7 +1524,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 timestamp: Date.now()
             }];
             window.activeConversationId = defaultId;
-            localStorage.setItem('conversations', JSON.stringify(window.conversations));
+            window.saveConversations();
             localStorage.setItem('activeConversationId', defaultId);
         }
         
@@ -1468,20 +1788,30 @@ async function loadModels() {
 function syncModelHeaderIndicator() {
     const headerModelName = document.getElementById('headerModelName');
     if (headerModelName && window.selectedModelId) {
-        headerModelName.innerText = window.selectedModelId.split('/').pop() || window.selectedModelId;
+        const shortName = window.selectedModelId.split('/').pop() || window.selectedModelId;
+        headerModelName.innerText = shortName;
+        
+        // Color code the indicator dot based on the active provider
+        const indicatorDot = document.querySelector('.active-model-indicator .indicator-dot');
+        const provider = getProviderFromModel(window.selectedModelId);
+        if (indicatorDot) {
+            indicatorDot.style.backgroundColor = getProviderColor(provider);
+        }
+
+        // Sync to right details panel
+        const detailsModelName = document.getElementById('detailsModelName');
+        const detailsModelProvider = document.getElementById('detailsModelProvider');
+        const detailsModelLogo = document.getElementById('detailsModelLogo');
+        if (detailsModelName) detailsModelName.innerText = shortName;
+        if (detailsModelProvider) detailsModelProvider.innerText = provider.toUpperCase();
+        if (detailsModelLogo) {
+            const logoHtml = getHeaderLogo(provider);
+            detailsModelLogo.innerHTML = logoHtml;
+        }
     }
 }
 
-const metaLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#0668E1"><path d="M16.5 6c-1.2 0-2.4.6-3.2 1.6C12.5 6.6 11.3 6 10.1 6 7.3 6 5 8.3 5 11.1c0 3.3 3.3 6.9 7 6.9s7-3.6 7-6.9C19 8.3 16.7 6 16.5 6zm-6.4 8.7c-1.8 0-3.1-1.3-3.1-3.1s1.3-3.1 3.1-3.1 3.1 1.3 3.1 3.1-1.3 3.1-3.1 3.1zm6.4 0c-1.8 0-3.1-1.3-3.1-3.1s1.3-3.1 3.1-3.1 3.1 1.3 3.1 3.1-1.3 3.1-3.1 3.1z"/></svg>`;
-const googleLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#38bdf8"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>`;
-const nvidiaLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#76B900"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16.5c-3.04 0-5.5-2.46-5.5-5.5s2.46-5.5 5.5-5.5 5.5 2.46 5.5 5.5-2.46 5.5-5.5 5.5zm0-9c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5z"/></svg>`;
-const openaiLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#10a37f"><path d="M21.7 10.3c-.2-.6-.6-1.1-1.1-1.4-.2-.1-.5-.2-.8-.2h-.4c-.1-.4-.2-.7-.4-1.1-.3-.6-.8-1-1.4-1.3-.4-.2-.8-.3-1.3-.3h-.3v-.4c0-.7-.3-1.3-.7-1.8-.6-.6-1.3-.9-2.1-.9-.5 0-1 .1-1.4.3-.2.1-.4.2-.6.4l-.3.3v-.4c0-.7-.3-1.3-.7-1.8-.6-.6-1.3-.9-2.1-.9-.8 0-1.5.3-2.1.9-.4.4-.6.9-.7 1.5v.3H5.2c-.5 0-1 .1-1.4.3-.6.3-1 .8-1.3 1.4-.2.4-.3.8-.3 1.3v.3h-.4c-.7 0-1.3.3-1.8.7-.6.6-.9 1.3-.9 2.1 0 .5.1 1 .3 1.4.1.2.2.4.4.6l.3.3v.4c0 .7.3 1.3.7 1.8.6.6 1.3.9 2.1.9.5 0 1-.1 1.4-.3.2-.1.4-.2.6-.4l.3-.3v.4c0 .7.3 1.3.7 1.8.6.6 1.3.9 2.1.9.8 0 1.5-.3 2.1-.9.4-.4.6-.9.7-1.5v-.3h.4c.5 0 1-.1 1.4-.3.6-.3 1-.8 1.3-1.4.2-.4.3-.8.3-1.3v-.3h.4c.7 0-1.3-.3-1.8-.7-.6-.6-.9-1.3-.9-2.1-.1-.6-.2-1.1-.4-1.5zm-8.8 8.4l-3.2-1.8v-3.7l3.2 1.8v3.7zm-1.1-6.1L8.6 10.8V7.2l3.2 1.8v3.6zm5.3.6l-3.2 1.8-3.2-1.8V9.6l3.2-1.8 3.2 1.8v3.6zm1.1-2.5l-3.2-1.8 3.2-1.8v3.6zm-5.3-6.1L9.7 6.4v3.6L6.5 8.2V4.6l3.2 1.8zm-5.3 6.1l-3.2-1.8v-3.7l3.2-1.8v7.3zm-3.2 1.9l3.2-1.8v3.7l-3.2 1.8v-3.7z"/></svg>`;
-const deepseekLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#3D5AFE"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>`;
-const mistralLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#FF5722"><path d="M12 3L2 12h5v9h10v-9h5L12 3z"/></svg>`;
-const microsoftLogo = `<svg viewBox="0 0 23 23" width="16" height="16"><rect x="0" y="0" width="11" height="11" fill="#F25022"/><rect x="12" y="0" width="11" height="11" fill="#7FBA00"/><rect x="0" y="12" width="11" height="11" fill="#00A4EF"/><rect x="12" y="12" width="11" height="11" fill="#FFB900"/></svg>`;
-const anthropicLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#CC9966"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2 14h-4v-2h4v2zm0-4h-4V7h4v5z"/></svg>`;
-const bytedanceLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#8b949e"><circle cx="12" cy="12" r="10" stroke="#8b949e" stroke-width="2" fill="none"/><rect x="7" y="10" width="2" height="4" fill="#8b949e"/><rect x="11" y="8" width="2" height="8" fill="#8b949e"/><rect x="15" y="9" width="2" height="6" fill="#8b949e"/></svg>`;
-const databricksLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#8b949e"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5zm0 3.3L17.2 8 12 11.2 6.8 8 12 5.3zm-6 4.7l5 3.1v5.6l-5-3.1v-5.6zm12 8.7l-5 3.1v-5.6l5-3.1v5.6z" fill="#8b949e"/></svg>`;
+
 
 function getCompanyLogo(provider) {
     const p = (provider || 'unknown').toLowerCase().trim();
@@ -1495,6 +1825,10 @@ function getCompanyLogo(provider) {
     if (p.includes('anthropic') || p.includes('claude')) return anthropicLogo;
     if (p.includes('bytedance')) return bytedanceLogo;
     if (p.includes('databricks')) return databricksLogo;
+    if (p.includes('ollama')) return ollamaLogo;
+    if (p.includes('groq')) return groqLogo;
+    if (p.includes('grok') || p.includes('xai')) return grokLogo;
+    if (p.includes('cohere')) return cohereLogo;
     
     // Fallback: Deterministic colored badge with initials
     const firstLetter = p.charAt(0).toUpperCase() || '?';
@@ -1531,6 +1865,10 @@ window.renderCustomModelDropdown = function() {
         else if (provider.toLowerCase() === 'microsoft') provider = 'Microsoft';
         else if (provider.toLowerCase() === 'bytedance') provider = 'ByteDance';
         else if (provider.toLowerCase() === 'databricks') provider = 'Databricks';
+        else if (provider.toLowerCase() === 'ollama') provider = 'Ollama';
+        else if (provider.toLowerCase() === 'groq') provider = 'Groq';
+        else if (provider.toLowerCase() === 'grok' || provider.toLowerCase() === 'xai') provider = 'Grok';
+        else if (provider.toLowerCase() === 'cohere') provider = 'Cohere';
         else {
             provider = provider.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
         }
@@ -2310,6 +2648,9 @@ async function loadTasks() {
             `;
             list.appendChild(item);
         });
+        if (typeof window.loadDetailsTasks === 'function') {
+            window.loadDetailsTasks();
+        }
     } catch(e) {
         console.error(e);
     }
@@ -2341,6 +2682,146 @@ window.switchBrainTab = function(tabName) {
         loadMemories();
     } else if (tabName === 'skills') {
         loadSkillsListTab();
+    } else if (tabName === 'systemFiles') {
+        loadSystemFilesTab();
+    }
+};
+
+window.loadSystemFilesTab = async function() {
+    const userPreview = document.getElementById('userMdPreview');
+    const memoryPreview = document.getElementById('memoryMdPreview');
+    
+    if (!userPreview || !memoryPreview) return;
+
+    const defaultUserContent = `# User Profile & Preferences
+
+## Personal Details
+- **Name**: User
+- **Role**: Software Developer
+- **Organization**: Private Workspace
+
+## Development Preferences
+- **Editor**: VS Code / Cursor
+- **Coding Style**: Concise, modular, commented functions
+- **Language Preferences**: Python, JavaScript, HTML/CSS
+
+## Communication Preferences
+- **Response Style**: Direct and professional, avoid conversational filler
+- **Form of Address**: Casual / Direct`;
+
+    const defaultMemoryContent = `# System Facts & Environment Memory
+
+## Working Directory
+- **Workspace Path**: \`C:/Users/SKV/Desktop/private_agent\`
+- **OS**: Windows (PowerShell/CMD)
+
+## Configured Tools
+- **Command Execution**: Enabled (cmd/powershell)
+- **Science Skills**: AlphaFold, ChemBL, ClinicalTrials, ClinVar, dbSNP, Ensembl, PubMed, reactome, STRING, etc.
+- **Local Models**: Supported (Ollama)
+
+## System Integration Notes
+- The agent executes tasks in an autonomous loop with self-healing diagnostics.
+- Command permissions are monitored and prompt authorization cards when required.`;
+
+    // Load USER.md
+    try {
+        let userRes = await fetch('/api/documents/USER.md');
+        if (userRes.status === 404) {
+            // Seed it
+            await apiFetch('/api/documents', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: 'USER.md', content: defaultUserContent })
+            });
+            userPreview.innerText = defaultUserContent;
+        } else {
+            const userData = await userRes.json();
+            userPreview.innerText = userData.content || "Empty USER.md profile.";
+        }
+    } catch(e) {
+        userPreview.innerText = "Error loading USER.md: " + e.message;
+    }
+
+    // Load MEMORY.md
+    try {
+        let memRes = await fetch('/api/documents/MEMORY.md');
+        if (memRes.status === 404) {
+            // Seed it
+            await apiFetch('/api/documents', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: 'MEMORY.md', content: defaultMemoryContent })
+            });
+            memoryPreview.innerText = defaultMemoryContent;
+        } else {
+            const memData = await memRes.json();
+            memoryPreview.innerText = memData.content || "Empty MEMORY.md file.";
+        }
+    } catch(e) {
+        memoryPreview.innerText = "Error loading MEMORY.md: " + e.message;
+    }
+};
+
+window.curateFileWithAI = async function(docName) {
+    const instruction = prompt(`Enter instructions for the AI to curate and update ${docName} (e.g., 'Update my preferred programming language to TypeScript'):`);
+    if (!instruction) return;
+    
+    showToast(`Curating ${docName} with AI...`);
+    try {
+        // 1. Get current content
+        const fileRes = await apiFetch(`/api/documents/${encodeURIComponent(docName)}`);
+        const currentContent = fileRes.content;
+        
+        // 2. Call AI edit
+        const selectedModel = window.selectedModelId || "nvidia/llama-3.1-8b";
+        const response = await apiFetch('/api/documents/ai-edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                content: currentContent,
+                instruction: instruction,
+                model: selectedModel
+            })
+        });
+        
+        const revisedContent = response.revised_content;
+        if (!revisedContent) {
+            throw new Error("Empty response from AI editor");
+        }
+        
+        // 3. Save revised content
+        await apiFetch('/api/documents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: docName, content: revisedContent })
+        });
+        
+        showToast(`${docName} curated and saved successfully!`);
+        await loadSystemFilesTab(); // refresh preview
+    } catch(e) {
+        console.error("AI Curation failed:", e);
+        showToast(`Curation failed: ${e.message}`);
+    }
+};
+
+window.openDocumentInEditor = async function(docName) {
+    // 1. Switch to the documents tab
+    switchTab('documents');
+    
+    // 2. Fetch the document content
+    try {
+        const fileData = await apiFetch(`/api/documents/${encodeURIComponent(docName)}`);
+        document.getElementById('docTitle').value = docName.replace(/\.[^/.]+$/, ""); // strip extension
+        document.getElementById('docEditor').value = fileData.content;
+        document.getElementById('deleteDocBtn').style.display = 'inline-block';
+        activeDocumentName = docName;
+        
+        // Reload list and highlight active
+        await loadDocuments();
+    } catch(e) {
+        console.error("Error opening document:", e);
+        showToast("Error loading document: " + e.message);
     }
 };
 
@@ -2415,6 +2896,9 @@ window.loadMemories = async function() {
             `;
             listContainer.appendChild(item);
         });
+        if (typeof window.loadDetailsMemory === 'function') {
+            window.loadDetailsMemory();
+        }
     } catch(e) {
         console.error("Error loading memories:", e);
     }
@@ -2777,25 +3261,25 @@ function showToast(message) {
 const PRESET_THEMES = {
     dark: {
         name: 'Dark',
-        bg: '#0d1117',
-        panel: '#161b22',
-        text: '#c9d1d9',
-        accent: '#58a6ff',
-        border: '#30363d',
-        success: '#3fb950',
-        warning: '#d29922',
-        error: '#f85149'
+        bg: '#0f0f14',
+        panel: '#16161e',
+        text: '#e8e6e3',
+        accent: '#c4a0ff',
+        border: '#242432',
+        success: '#4ade80',
+        warning: '#fbbf24',
+        error: '#f87171'
     },
     light: {
         name: 'Light',
-        bg: '#ffffff',
-        panel: '#f6f8fa',
-        text: '#1f2328',
-        accent: '#0969da',
-        border: '#d0d7de',
-        success: '#1a7f37',
-        warning: '#9a6700',
-        error: '#cf222e'
+        bg: '#fafafa',
+        panel: '#ffffff',
+        text: '#18181b',
+        accent: '#7c3aed',
+        border: '#e4e4e7',
+        success: '#22c55e',
+        warning: '#eab308',
+        error: '#ef4444'
     },
     blue: {
         name: 'Ocean',
@@ -3270,3 +3754,1019 @@ window.runComparison = async function() {
         }, 500);
     }
 };
+
+// ============================================
+// SETTINGS OVERHAUL CONTROLLERS & STORAGE LOGIC
+// ============================================
+
+window.switchSettingsTab = function(tabName) {
+    // Update sidebar active button
+    document.querySelectorAll('.settings-menu-item').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('data-settings-tab') === tabName) {
+            btn.classList.add('active');
+        }
+    });
+    // Update content panel active visibility
+    document.querySelectorAll('.settings-tab-content').forEach(panel => {
+        panel.classList.remove('active');
+        panel.style.display = 'none';
+    });
+    const targetPanel = document.getElementById('settings-' + tabName);
+    if (targetPanel) {
+        targetPanel.classList.add('active');
+        targetPanel.style.display = 'flex';
+    }
+};
+
+// Override window.toggleSettings to switch to general settings tab and load inputs
+const originalToggleSettings = window.toggleSettings;
+window.toggleSettings = function() {
+    const modal = document.getElementById('settingsModal');
+    if (modal) {
+        if (modal.style.display === 'flex') {
+            modal.style.display = 'none';
+        } else {
+            modal.style.display = 'flex';
+            window.switchSettingsTab('general');
+            fetchSkills();
+            loadAllSettings();
+        }
+    }
+};
+
+// Sync settings from localStorage to the backend
+async function syncSettingsToBackend() {
+    const keys = [
+        'settingBackendMode', 'settingBackendUrl', 'settingBackendToken',
+        'settingNetworkProxy', 'settingAutoUpdate',
+        'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
+        'settingDefaultProvider', 'settingContextWindow',
+        'settingAuxVision', 'settingAuxWeb', 'settingAuxSummarize', 'settingAuxSession',
+        'toolSet_web', 'toolSet_browser', 'toolSet_shell', 'toolSet_code',
+        'toolSet_file', 'toolSet_vision', 'toolSet_tts', 'toolSet_science',
+        'settingActiveProfile', 'settingSoulMd', 'settingGlobalSystem',
+        'gateway_telegram', 'gateway_discord', 'gateway_slack', 'gateway_whatsapp', 'gateway_email', 'gateway_hass',
+        'tgBotToken', 'tgAllowedChats', 'discordWebhook', 'discordBotToken',
+        'settingBaseOpenai', 'settingBaseNvidia', 'settingBaseAnthropic', 'settingBaseOllama', 'settingBaseCustom', 'settingKeyCustom'
+    ];
+    
+    const config = {};
+    keys.forEach(k => {
+        config[k] = localStorage.getItem(k) || '';
+    });
+    
+    try {
+        await fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(config)
+        });
+    } catch (e) {
+        console.error('Error syncing settings to backend:', e);
+    }
+}
+
+window.autoConfigureBestAuxModels = function() {
+    const vision = document.getElementById('settingAuxVision');
+    const web = document.getElementById('settingAuxWeb');
+    const summarize = document.getElementById('settingAuxSummarize');
+    const session = document.getElementById('settingAuxSession');
+    
+    if (vision) vision.value = 'openai/gpt-4o-mini';
+    if (web) web.value = 'nvidia/meta/llama-3.1-8b-instruct';
+    if (summarize) summarize.value = 'nvidia/meta/llama-3.1-8b-instruct';
+    if (session) session.value = 'openai/gpt-4o-mini';
+    
+    // Save settings
+    window.saveModelSettings();
+    alert('Auxiliary models populated with recommended defaults: Vision Parsing & Session Search configured with openai/gpt-4o-mini, Web Extract & Context Summarization configured with nvidia/meta/llama-3.1-8b-instruct.');
+};
+
+// Load all settings from localStorage
+async function loadAllSettings(syncFromBackend = false) {
+    if (syncFromBackend) {
+        try {
+            const backendSettings = await apiFetch('/api/settings');
+            if (backendSettings && Object.keys(backendSettings).length > 0) {
+                Object.keys(backendSettings).forEach(k => {
+                    if (backendSettings[k] !== null && backendSettings[k] !== undefined) {
+                        localStorage.setItem(k, backendSettings[k]);
+                    }
+                });
+            }
+        } catch (e) {
+            console.error('Error loading settings from backend:', e);
+        }
+    }
+
+    // General
+    const backendMode = localStorage.getItem('settingBackendMode') || 'local';
+    const backendModeSelect = document.getElementById('settingBackendMode');
+    if (backendModeSelect) {
+        backendModeSelect.value = backendMode;
+        const remoteRow = document.getElementById('remoteBackendRow');
+        if (remoteRow) {
+            remoteRow.style.display = backendMode === 'remote' ? 'flex' : 'none';
+        }
+    }
+    
+    const backendUrlInput = document.getElementById('settingBackendUrl');
+    if (backendUrlInput) backendUrlInput.value = localStorage.getItem('settingBackendUrl') || 'http://127.0.0.1:8002';
+    
+    const backendTokenInput = document.getElementById('settingBackendToken');
+    if (backendTokenInput) backendTokenInput.value = localStorage.getItem('settingBackendToken') || '';
+    
+    const proxyInput = document.getElementById('settingNetworkProxy');
+    if (proxyInput) proxyInput.value = localStorage.getItem('settingNetworkProxy') || '';
+    
+    const autoUpdateChk = document.getElementById('settingAutoUpdate');
+    if (autoUpdateChk) autoUpdateChk.checked = localStorage.getItem('settingAutoUpdate') === 'true';
+
+    // Credentials
+    const keyNvidia = document.getElementById('settingKeyNvidia');
+    if (keyNvidia) keyNvidia.value = localStorage.getItem('settingKeyNvidia') || '';
+    
+    const keyOpenai = document.getElementById('settingKeyOpenai');
+    if (keyOpenai) keyOpenai.value = localStorage.getItem('settingKeyOpenai') || '';
+    
+    const keyAnthropic = document.getElementById('settingKeyAnthropic');
+    if (keyAnthropic) keyAnthropic.value = localStorage.getItem('settingKeyAnthropic') || '';
+
+    // Base URLs & Overrides
+    const baseOpenai = document.getElementById('settingBaseOpenai');
+    if (baseOpenai) baseOpenai.value = localStorage.getItem('settingBaseOpenai') || '';
+    const baseNvidia = document.getElementById('settingBaseNvidia');
+    if (baseNvidia) baseNvidia.value = localStorage.getItem('settingBaseNvidia') || '';
+    const baseAnthropic = document.getElementById('settingBaseAnthropic');
+    if (baseAnthropic) baseAnthropic.value = localStorage.getItem('settingBaseAnthropic') || '';
+    const baseOllama = document.getElementById('settingBaseOllama');
+    if (baseOllama) baseOllama.value = localStorage.getItem('settingBaseOllama') || '';
+    const baseCustom = document.getElementById('settingBaseCustom');
+    if (baseCustom) baseCustom.value = localStorage.getItem('settingBaseCustom') || '';
+    const keyCustom = document.getElementById('settingKeyCustom');
+    if (keyCustom) keyCustom.value = localStorage.getItem('settingKeyCustom') || '';
+
+    // Models
+    const defProvider = document.getElementById('settingDefaultProvider');
+    if (defProvider) defProvider.value = localStorage.getItem('settingDefaultProvider') || 'nvidia';
+    
+    const contextWin = document.getElementById('settingContextWindow');
+    if (contextWin) contextWin.value = localStorage.getItem('settingContextWindow') || '0';
+    
+    const auxVision = document.getElementById('settingAuxVision');
+    if (auxVision) auxVision.value = localStorage.getItem('settingAuxVision') || 'openai/gpt-4o-mini';
+    
+    const auxWeb = document.getElementById('settingAuxWeb');
+    if (auxWeb) auxWeb.value = localStorage.getItem('settingAuxWeb') || 'nvidia/meta/llama-3.1-8b-instruct';
+    
+    const auxSummarize = document.getElementById('settingAuxSummarize');
+    if (auxSummarize) auxSummarize.value = localStorage.getItem('settingAuxSummarize') || 'nvidia/meta/llama-3.1-8b-instruct';
+    
+    const auxSession = document.getElementById('settingAuxSession');
+    if (auxSession) auxSession.value = localStorage.getItem('settingAuxSession') || 'openai/gpt-4o-mini';
+
+    // Toolsets
+    const tools = ['web', 'browser', 'shell', 'code', 'file', 'vision', 'tts', 'science'];
+    tools.forEach(t => {
+        const chk = document.getElementById('toolSet_' + t);
+        if (chk) {
+            const val = localStorage.getItem('toolSet_' + t);
+            if (val === null) {
+                chk.checked = t !== 'tts';
+            } else {
+                chk.checked = val === 'true';
+            }
+        }
+    });
+
+    // Cron jobs
+    renderCronJobs();
+
+    // Memory & Soul
+    const activeProfile = document.getElementById('settingActiveProfile');
+    if (activeProfile) activeProfile.value = localStorage.getItem('settingActiveProfile') || 'default';
+    
+    const soulMd = document.getElementById('settingSoulMd');
+    if (soulMd) soulMd.value = localStorage.getItem('settingSoulMd') || '';
+    
+    const globalSys = document.getElementById('settingGlobalSystem');
+    if (globalSys) globalSys.value = localStorage.getItem('settingGlobalSystem') || '';
+
+    // Gateways
+    const gateways = ['telegram', 'discord', 'slack', 'whatsapp', 'email', 'hass'];
+    gateways.forEach(g => {
+        const chk = document.getElementById('gateway_' + g);
+        if (chk) {
+            chk.checked = localStorage.getItem('gateway_' + g) === 'true';
+            const configCard = document.getElementById('gatewayConfig_' + g);
+            if (configCard) {
+                configCard.style.display = chk.checked ? 'block' : 'none';
+            }
+        }
+    });
+    
+    // Gateway credentials
+    const tgBotToken = document.getElementById('tgBotToken');
+    if (tgBotToken) tgBotToken.value = localStorage.getItem('tgBotToken') || '';
+    const tgAllowedChats = document.getElementById('tgAllowedChats');
+    if (tgAllowedChats) tgAllowedChats.value = localStorage.getItem('tgAllowedChats') || '';
+    const discordWebhook = document.getElementById('discordWebhook');
+    if (discordWebhook) discordWebhook.value = localStorage.getItem('discordWebhook') || '';
+    const discordBotToken = document.getElementById('discordBotToken');
+    if (discordBotToken) discordBotToken.value = localStorage.getItem('discordBotToken') || '';
+
+    // MCP Servers
+    renderMcpServers();
+}
+
+window.saveGeneralSettings = function() {
+    const backendMode = document.getElementById('settingBackendMode')?.value || 'local';
+    localStorage.setItem('settingBackendMode', backendMode);
+    
+    const remoteRow = document.getElementById('remoteBackendRow');
+    if (remoteRow) {
+        remoteRow.style.display = backendMode === 'remote' ? 'flex' : 'none';
+    }
+
+    localStorage.setItem('settingBackendUrl', document.getElementById('settingBackendUrl')?.value || '');
+    localStorage.setItem('settingBackendToken', document.getElementById('settingBackendToken')?.value || '');
+    localStorage.setItem('settingNetworkProxy', document.getElementById('settingNetworkProxy')?.value || '');
+    localStorage.setItem('settingAutoUpdate', document.getElementById('settingAutoUpdate')?.checked ? 'true' : 'false');
+    syncSettingsToBackend();
+};
+
+window.saveCredentials = function() {
+    localStorage.setItem('settingKeyNvidia', document.getElementById('settingKeyNvidia')?.value || '');
+    localStorage.setItem('settingKeyOpenai', document.getElementById('settingKeyOpenai')?.value || '');
+    localStorage.setItem('settingKeyAnthropic', document.getElementById('settingKeyAnthropic')?.value || '');
+    
+    localStorage.setItem('settingBaseOpenai', document.getElementById('settingBaseOpenai')?.value || '');
+    localStorage.setItem('settingBaseNvidia', document.getElementById('settingBaseNvidia')?.value || '');
+    localStorage.setItem('settingBaseAnthropic', document.getElementById('settingBaseAnthropic')?.value || '');
+    localStorage.setItem('settingBaseOllama', document.getElementById('settingBaseOllama')?.value || '');
+    localStorage.setItem('settingBaseCustom', document.getElementById('settingBaseCustom')?.value || '');
+    localStorage.setItem('settingKeyCustom', document.getElementById('settingKeyCustom')?.value || '');
+    syncSettingsToBackend();
+};
+
+window.saveModelSettings = function() {
+    localStorage.setItem('settingDefaultProvider', document.getElementById('settingDefaultProvider')?.value || 'nvidia');
+    localStorage.setItem('settingContextWindow', document.getElementById('settingContextWindow')?.value || '0');
+    localStorage.setItem('settingAuxVision', document.getElementById('settingAuxVision')?.value || '');
+    localStorage.setItem('settingAuxWeb', document.getElementById('settingAuxWeb')?.value || '');
+    localStorage.setItem('settingAuxSummarize', document.getElementById('settingAuxSummarize')?.value || '');
+    localStorage.setItem('settingAuxSession', document.getElementById('settingAuxSession')?.value || '');
+    syncSettingsToBackend();
+};
+
+window.saveToolsets = function() {
+    const tools = ['web', 'browser', 'shell', 'code', 'file', 'vision', 'tts', 'science'];
+    tools.forEach(t => {
+        const chk = document.getElementById('toolSet_' + t);
+        if (chk) {
+            localStorage.setItem('toolSet_' + t, chk.checked ? 'true' : 'false');
+        }
+    });
+};
+
+window.saveMemorySettings = function() {
+    localStorage.setItem('settingActiveProfile', document.getElementById('settingActiveProfile')?.value || 'default');
+    localStorage.setItem('settingSoulMd', document.getElementById('settingSoulMd')?.value || '');
+    localStorage.setItem('settingGlobalSystem', document.getElementById('settingGlobalSystem')?.value || '');
+    alert('Agent Soul and customizations saved locally.');
+};
+
+window.toggleGatewayRow = function(gatewayName) {
+    const chk = document.getElementById('gateway_' + gatewayName);
+    const checked = chk ? chk.checked : false;
+    localStorage.setItem('gateway_' + gatewayName, checked ? 'true' : 'false');
+    
+    const configCard = document.getElementById('gatewayConfig_' + gatewayName);
+    if (configCard) {
+        configCard.style.display = checked ? 'block' : 'none';
+    }
+};
+
+window.saveGatewayCredentials = function(gatewayName) {
+    if (gatewayName === 'telegram') {
+        localStorage.setItem('tgBotToken', document.getElementById('tgBotToken')?.value || '');
+        localStorage.setItem('tgAllowedChats', document.getElementById('tgAllowedChats')?.value || '');
+    } else if (gatewayName === 'discord') {
+        localStorage.setItem('discordWebhook', document.getElementById('discordWebhook')?.value || '');
+        localStorage.setItem('discordBotToken', document.getElementById('discordBotToken')?.value || '');
+    }
+};
+
+// Cron Jobs Management
+function renderCronJobs() {
+    const list = document.getElementById('cronJobsList');
+    if (!list) return;
+    
+    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
+    if (jobs.length === 0) {
+        list.innerHTML = `<div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No active cron schedules. Create one below.</div>`;
+        return;
+    }
+    
+    list.innerHTML = jobs.map((job, idx) => `
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px;">
+            <div>
+                <div style="font-size: 0.85rem; font-weight: 600;">${escapeHtml(job.name)} <span style="font-size: 0.72rem; font-weight: normal; color: var(--pa-accent); margin-left: 8px;">(${escapeHtml(job.schedule)})</span></div>
+                <div style="font-size: 0.76rem; color: var(--pa-text-secondary); margin-top: 2px;">Command: "${escapeHtml(job.command)}"</div>
+                <div style="font-size: 0.7rem; color: var(--pa-text-secondary);">Delivery: ${escapeHtml(job.gateway)}</div>
+            </div>
+            <button class="danger-btn" onclick="deleteCronJob(${idx})" style="padding: 4px 8px; font-size: 0.75rem;"><i class="fa-solid fa-trash"></i></button>
+        </div>
+    `).join('');
+}
+
+window.addCronJob = function() {
+    const nameInput = document.getElementById('cronJobName');
+    const scheduleSelect = document.getElementById('cronJobSchedule');
+    const commandInput = document.getElementById('cronJobCommand');
+    const gatewaySelect = document.getElementById('cronJobGateway');
+    
+    if (!nameInput || !commandInput) return;
+    
+    const name = nameInput.value.trim();
+    const schedule = scheduleSelect.value;
+    const command = commandInput.value.trim();
+    const gateway = gatewaySelect.value;
+    
+    if (!name || !command) {
+        alert('Please enter a name and command for the scheduled job.');
+        return;
+    }
+    
+    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
+    jobs.push({ name, schedule, command, gateway });
+    localStorage.setItem('cronJobs', JSON.stringify(jobs));
+    
+    nameInput.value = '';
+    commandInput.value = '';
+    
+    renderCronJobs();
+};
+
+window.deleteCronJob = function(idx) {
+    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
+    jobs.splice(idx, 1);
+    localStorage.setItem('cronJobs', JSON.stringify(jobs));
+    renderCronJobs();
+};
+
+// MCP Servers Management
+function renderMcpServers() {
+    const list = document.getElementById('mcpServersList');
+    if (!list) return;
+    
+    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
+    if (servers.length === 0) {
+        list.innerHTML = `<div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No custom MCP servers configured. Add one below.</div>`;
+        return;
+    }
+    
+    list.innerHTML = servers.map((srv, idx) => `
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px;">
+            <div>
+                <div style="font-size: 0.85rem; font-weight: 600;">${escapeHtml(srv.name)}</div>
+                <div style="font-size: 0.76rem; color: var(--pa-text-secondary); margin-top: 2px;">Command: <code style="background: rgba(0,0,0,0.2); padding: 2px 4px; border-radius: 4px;">${escapeHtml(srv.command)} ${escapeHtml(srv.args)}</code></div>
+            </div>
+            <button class="danger-btn" onclick="deleteMcpServer(${idx})" style="padding: 4px 8px; font-size: 0.75rem;"><i class="fa-solid fa-trash"></i></button>
+        </div>
+    `).join('');
+}
+
+window.addMcpServer = function() {
+    const nameInput = document.getElementById('mcpServerName');
+    const commandInput = document.getElementById('mcpServerCommand');
+    const argsInput = document.getElementById('mcpServerArgs');
+    
+    if (!nameInput || !commandInput || !argsInput) return;
+    
+    const name = nameInput.value.trim();
+    const command = commandInput.value.trim();
+    const args = argsInput.value.trim();
+    
+    if (!name || !command) {
+        alert('Please fill out Name and Command for the MCP server.');
+        return;
+    }
+    
+    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
+    servers.push({ name, command, args });
+    localStorage.setItem('mcpServers', JSON.stringify(servers));
+    
+    nameInput.value = '';
+    commandInput.value = '';
+    argsInput.value = '';
+    
+    renderMcpServers();
+};
+
+window.deleteMcpServer = function(idx) {
+    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
+    servers.splice(idx, 1);
+    localStorage.setItem('mcpServers', JSON.stringify(servers));
+    renderMcpServers();
+};
+
+window.switchProfile = function() {
+    const profile = document.getElementById('settingActiveProfile')?.value || 'default';
+    localStorage.setItem('settingActiveProfile', profile);
+    alert(`Switched active profile to: ${profile}`);
+};
+
+window.createNewProfile = function() {
+    const name = prompt('Enter name for the new environment profile:');
+    if (!name) return;
+    
+    const select = document.getElementById('settingActiveProfile');
+    if (select) {
+        const opt = document.createElement('option');
+        opt.value = name.toLowerCase().replace(/\s+/g, '-');
+        opt.textContent = name;
+        select.appendChild(opt);
+        select.value = opt.value;
+        window.switchProfile();
+    }
+};
+
+window.backupConfig = function() {
+    const keys = [
+        'settingBackendMode', 'settingBackendUrl', 'settingBackendToken',
+        'settingNetworkProxy', 'settingAutoUpdate',
+        'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
+        'settingDefaultProvider', 'settingContextWindow',
+        'settingAuxVision', 'settingAuxWeb', 'settingAuxSummarize', 'settingAuxSession',
+        'toolSet_web', 'toolSet_browser', 'toolSet_shell', 'toolSet_code',
+        'toolSet_file', 'toolSet_vision', 'toolSet_tts', 'toolSet_science',
+        'cronJobs', 'settingActiveProfile', 'settingSoulMd', 'settingGlobalSystem',
+        'gateway_telegram', 'gateway_discord', 'gateway_slack', 'gateway_whatsapp', 'gateway_email', 'gateway_hass',
+        'tgBotToken', 'tgAllowedChats', 'discordWebhook', 'discordBotToken',
+        'mcpServers'
+    ];
+    
+    const config = {};
+    keys.forEach(k => {
+        config[k] = localStorage.getItem(k);
+    });
+    
+    const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'private-agent-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+};
+
+window.triggerConfigRestore = function() {
+    const input = document.getElementById('configRestoreInput');
+    if (input) input.click();
+};
+
+window.restoreConfig = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const config = JSON.parse(e.target.result);
+            Object.keys(config).forEach(k => {
+                if (config[k] !== null && config[k] !== undefined) {
+                    localStorage.setItem(k, config[k]);
+                }
+            });
+            loadAllSettings();
+            alert('Settings config restored successfully!');
+        } catch (err) {
+            alert('Error restoring config: ' + err.message);
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+};
+
+// Initialize settings loading on startup
+document.addEventListener('DOMContentLoaded', () => {
+    loadAllSettings(true);
+});
+
+
+
+// ==========================================
+// UI REDESIGN: COLLAPSIBLE SIDEBARS
+// ==========================================
+
+window.toggleSidebar = function(event) {
+    if (event) event.stopPropagation();
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar) {
+        sidebar.classList.toggle('collapsed');
+        const isCollapsed = sidebar.classList.contains('collapsed');
+        localStorage.setItem('sidebarCollapsed', isCollapsed);
+    }
+};
+
+window.toggleDetailsPanel = function(event) {
+    if (event) event.stopPropagation();
+    const panel = document.getElementById('detailsPanel');
+    if (panel) {
+        panel.classList.toggle('collapsed');
+        const isCollapsed = panel.classList.contains('collapsed');
+        localStorage.setItem('detailsPanelCollapsed', isCollapsed);
+        
+        // Sync all toggle buttons
+        const btns = document.querySelectorAll('.details-panel-toggle-btn');
+        btns.forEach(btn => {
+            if (isCollapsed) {
+                btn.classList.remove('active');
+            } else {
+                btn.classList.add('active');
+            }
+        });
+    }
+};
+
+// Restore collapsible sidebars state and sync workspace info on load
+document.addEventListener('DOMContentLoaded', () => {
+    const isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar && isSidebarCollapsed) {
+        sidebar.classList.add('collapsed');
+    }
+    
+    const isDetailsCollapsed = localStorage.getItem('detailsPanelCollapsed') === 'true';
+    const panel = document.getElementById('detailsPanel');
+    if (panel) {
+        if (isDetailsCollapsed) {
+            panel.classList.add('collapsed');
+            const btns = document.querySelectorAll('.details-panel-toggle-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+        } else {
+            panel.classList.remove('collapsed');
+            const btns = document.querySelectorAll('.details-panel-toggle-btn');
+            btns.forEach(btn => btn.classList.add('active'));
+        }
+    }
+    
+    // Initialize details workspace path from the default folderTag text
+    const folderTag = document.getElementById('folderTag');
+    const detailsWorkspacePath = document.getElementById('detailsWorkspacePath');
+    if (folderTag && detailsWorkspacePath) {
+        const folderSpan = folderTag.querySelector('span');
+        if (folderSpan) {
+            detailsWorkspacePath.innerText = folderSpan.textContent;
+        }
+    }
+    
+    // Make sure details panel model details are synced
+    setTimeout(() => {
+        syncModelHeaderIndicator();
+    }, 500);
+    
+    // Restore activeDetailsTab state and load data
+    const activeTab = localStorage.getItem('activeDetailsTab') || 'overview';
+    if (typeof window.switchDetailsTab === 'function') {
+        window.switchDetailsTab(activeTab);
+    }
+});
+
+// --- Antigravity-Style Right Details Panel Tab Controller & API Sync ---
+window.switchDetailsTab = function(tabName, event) {
+    if (event) event.stopPropagation();
+    
+    // Deactivate all tab buttons and hide all content panes
+    const tabBtns = document.querySelectorAll('.details-tab-btn');
+    tabBtns.forEach(btn => btn.classList.remove('active'));
+    
+    const contents = document.querySelectorAll('.details-tab-content');
+    contents.forEach(content => {
+        content.classList.remove('active');
+        content.style.display = 'none';
+    });
+    
+    // Activate clicked tab button and show its content pane
+    const activeBtn = document.getElementById(`detailsTabBtn-${tabName}`);
+    if (activeBtn) activeBtn.classList.add('active');
+    
+    const activeContent = document.getElementById(`detailsTabContent-${tabName}`);
+    if (activeContent) {
+        activeContent.classList.add('active');
+        activeContent.style.display = 'flex';
+    }
+    
+    // Save state
+    localStorage.setItem('activeDetailsTab', tabName);
+    
+    // Load data for selected tab
+    if (tabName === 'tasks') {
+        window.loadDetailsTasks();
+    } else if (tabName === 'memory') {
+        window.loadDetailsMemory();
+    }
+};
+
+window.loadDetailsTasks = async function() {
+    try {
+        const data = await apiFetch('/api/tasks');
+        const list = document.getElementById('detailsTasksList');
+        if (!list) return;
+        list.innerHTML = '';
+        
+        const tasks = data.tasks || [];
+        if (tasks.length === 0) {
+            list.innerHTML = `<div style="text-align: center; color: var(--pa-text-secondary); font-size: 0.8rem; padding: 20px 0;">No active tasks.</div>`;
+            return;
+        }
+        
+        tasks.forEach(task => {
+            const item = document.createElement('div');
+            item.classList.add('details-task-item');
+            if (task.completed) item.classList.add('completed');
+            
+            item.innerHTML = `
+                <div class="details-task-left">
+                    <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="window.toggleDetailsTask(${jsString(task.id)}, ${jsString(task.text)}, this.checked, ${jsString(task.priority)})">
+                    <span class="details-task-text" title="${escapeHtml(task.text)}">${escapeHtml(task.text)}</span>
+                </div>
+                <button class="details-task-delete-btn" onclick="window.deleteDetailsTask(${jsString(task.id)})" title="Delete task">
+                    <i class="fa-regular fa-trash-can"></i>
+                </button>
+            `;
+            list.appendChild(item);
+        });
+    } catch (e) {
+        console.error("Failed to load details tasks:", e);
+    }
+};
+
+window.addDetailsTask = async function() {
+    const input = document.getElementById('detailsTaskInput');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    
+    try {
+        await apiFetch('/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, completed: false, priority: 'medium' })
+        });
+        
+        input.value = '';
+        window.loadDetailsTasks();
+        // Also sync main view if open
+        if (typeof loadTasks === 'function') {
+            loadTasks();
+        }
+    } catch (e) {
+        console.error("Failed to add details task:", e);
+    }
+};
+
+window.toggleDetailsTask = async function(id, text, checked, priority) {
+    try {
+        await apiFetch('/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, text, completed: checked, priority })
+        });
+        window.loadDetailsTasks();
+        // Also sync main view if open
+        if (typeof loadTasks === 'function') {
+            loadTasks();
+        }
+    } catch (e) {
+        console.error("Failed to toggle details task:", e);
+    }
+};
+
+window.deleteDetailsTask = async function(id) {
+    try {
+        await apiFetch(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        window.loadDetailsTasks();
+        // Also sync main view if open
+        if (typeof loadTasks === 'function') {
+            loadTasks();
+        }
+    } catch (e) {
+        console.error("Failed to delete details task:", e);
+    }
+};
+
+window.loadDetailsMemory = async function() {
+    try {
+        // Load Memory Stats
+        const stats = await apiFetch('/api/memories/stats');
+        const totalCountEl = document.getElementById('detailsMemoryCount');
+        const sizeEl = document.getElementById('detailsMemorySize');
+        const pathEl = document.getElementById('detailsMemoryDbPath');
+        
+        if (totalCountEl) totalCountEl.innerText = stats.total_count !== undefined ? stats.total_count : 0;
+        if (sizeEl) sizeEl.innerText = stats.total_size_kb !== undefined ? `${stats.total_size_kb} KB` : '0 KB';
+        if (pathEl && stats.db_path) {
+            // Display only filename or short relative path for aesthetics
+            const shortPath = stats.db_path.split(/[/\\]/).slice(-2).join('/');
+            pathEl.innerText = shortPath || stats.db_path;
+            pathEl.title = stats.db_path;
+        }
+        
+        // Load Recent Memories
+        const memoriesData = await apiFetch('/api/memories');
+        const list = document.getElementById('detailsMemoriesList');
+        if (!list) return;
+        list.innerHTML = '';
+        
+        let memories = memoriesData.memories || [];
+        // Sort by newest
+        memories = [...memories].reverse().slice(0, 5);
+        
+        if (memories.length === 0) {
+            list.innerHTML = `<div style="text-align: center; color: var(--pa-text-secondary); font-size: 0.8rem; padding: 20px 0;">No memories stored.</div>`;
+            return;
+        }
+        
+        memories.forEach(mem => {
+            const item = document.createElement('div');
+            item.classList.add('details-memory-item');
+            
+            const textPreview = mem.text || '';
+            const source = mem.source || 'manual';
+            
+            item.innerHTML = `
+                <div class="details-memory-text" title="${escapeHtml(textPreview)}">${escapeHtml(textPreview)}</div>
+                <div class="details-memory-meta">
+                    <span class="details-memory-source">${escapeHtml(source)}</span>
+                    <span>${escapeHtml(mem.created_at ? mem.created_at.substring(0, 10) : '')}</span>
+                </div>
+            `;
+            list.appendChild(item);
+        });
+    } catch (e) {
+        console.error("Failed to load details memory stats/list:", e);
+    }
+};
+
+
+// =====================================================================
+// MEDIA STUDIO & SUBAGENT CLIENT HANDLERS
+// =====================================================================
+window.currentMediaMode = 'image';
+window.currentAspectRatio = '16:9';
+
+window.setMediaStudioMode = function(mode) {
+    window.currentMediaMode = mode;
+    const imgBtn = document.getElementById('modeImageBtn');
+    const vidBtn = document.getElementById('modeVideoBtn');
+    const arGroup = document.getElementById('aspectRatioGroup');
+    const negGroup = document.getElementById('negativePromptGroup');
+    const modelSelect = document.getElementById('mediaModelSelect');
+
+    if (mode === 'image') {
+        imgBtn?.classList.add('active');
+        vidBtn?.classList.remove('active');
+        if (arGroup) arGroup.style.display = 'block';
+        if (negGroup) negGroup.style.display = 'block';
+        if (modelSelect) modelSelect.value = 'black-forest-labs/flux.1-dev';
+    } else {
+        vidBtn?.classList.add('active');
+        imgBtn?.classList.remove('active');
+        if (arGroup) arGroup.style.display = 'none';
+        if (negGroup) negGroup.style.display = 'none';
+        if (modelSelect) modelSelect.value = 'nvidia/cosmos-1.0-diffusion-7b';
+    }
+};
+
+window.setAspectRatio = function(ratio) {
+    window.currentAspectRatio = ratio;
+    document.querySelectorAll('.aspect-chip').forEach(c => {
+        if (c.dataset.ratio === ratio) c.classList.add('active');
+        else c.classList.remove('active');
+    });
+};
+
+window.triggerMediaGeneration = async function() {
+    const prompt = document.getElementById('mediaPromptInput')?.value.trim();
+    if (!prompt) {
+        showToast('Please enter a generation prompt.');
+        return;
+    }
+    const model = document.getElementById('mediaModelSelect')?.value;
+    const negPrompt = document.getElementById('mediaNegativePromptInput')?.value.trim();
+    const btn = document.getElementById('mediaGenerateBtn');
+    const placeholder = document.getElementById('mediaPlaceholder');
+    const loading = document.getElementById('mediaLoadingIndicator');
+    const resultContainer = document.getElementById('mediaResultContainer');
+
+    if (placeholder) placeholder.style.display = 'none';
+    if (resultContainer) resultContainer.style.display = 'none';
+    if (loading) loading.style.display = 'block';
+    if (btn) btn.disabled = true;
+
+    try {
+        if (window.currentMediaMode === 'image') {
+            const res = await fetch('/api/media/generate-image', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    prompt: prompt,
+                    negative_prompt: negPrompt,
+                    model: model,
+                    aspect_ratio: window.currentAspectRatio
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Image generation failed');
+
+            if (resultContainer) {
+                resultContainer.innerHTML = `
+                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;">
+                        <img src="${data.relative_url}" style="max-width:100%; max-height:480px; border-radius:8px; box-shadow:0 4px 20px rgba(0,0,0,0.5);" alt="${data.prompt}">
+                        <div style="margin-top:12px; display:flex; gap:10px;">
+                            <a href="${data.relative_url}" download="${data.filename}" class="btn-primary" style="padding:6px 14px; font-size:12px; text-decoration:none;"><i class="fa-solid fa-download"></i> Download PNG</a>
+                            <button class="btn-secondary" style="padding:6px 14px; font-size:12px;" onclick="copyToClipboard('${data.desktop_path}')"><i class="fa-solid fa-copy"></i> Copy Path</button>
+                        </div>
+                    </div>
+                `;
+                resultContainer.style.display = 'block';
+            }
+            showToast('Image generated and saved to Desktop!');
+        } else {
+            const res = await fetch('/api/media/generate-video', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    prompt: prompt,
+                    model: model
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Video generation failed');
+
+            if (resultContainer) {
+                resultContainer.innerHTML = `
+                    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;">
+                        <video controls autoplay loop src="${data.relative_url}" style="max-width:100%; max-height:480px; border-radius:8px; box-shadow:0 4px 20px rgba(0,0,0,0.5);"></video>
+                        <div style="margin-top:12px; display:flex; gap:10px;">
+                            <a href="${data.relative_url}" download="${data.filename}" class="btn-primary" style="padding:6px 14px; font-size:12px; text-decoration:none;"><i class="fa-solid fa-download"></i> Download MP4</a>
+                        </div>
+                    </div>
+                `;
+                resultContainer.style.display = 'block';
+            }
+            showToast('Cosmos Video simulation generated and saved to Desktop!');
+        }
+        loadMediaGallery();
+    } catch (err) {
+        showToast('Generation error: ' + err.message);
+        if (placeholder) placeholder.style.display = 'flex';
+    } finally {
+        if (loading) loading.style.display = 'none';
+        if (btn) btn.disabled = false;
+    }
+};
+
+window.loadMediaGallery = async function() {
+    try {
+        const res = await fetch('/api/media/gallery');
+        const data = await res.json();
+        const grid = document.getElementById('mediaGalleryGrid');
+        if (!grid) return;
+        if (!data.gallery || data.gallery.length === 0) {
+            grid.innerHTML = '<div style="font-size:12px; opacity:0.5; grid-column:1/-1;">No saved generations yet.</div>';
+            return;
+        }
+        grid.innerHTML = data.gallery.map(item => `
+            <div class="media-gallery-item" title="${item.prompt}" onclick="previewMediaItem('${item.relative_url}', '${item.type}')">
+                ${item.type === 'video' ? `<video src="${item.relative_url}" muted></video>` : `<img src="${item.relative_url}" alt="${item.prompt}">`}
+            </div>
+        `).join('');
+    } catch (e) {}
+};
+
+window.previewMediaItem = function(url, type) {
+    const resultContainer = document.getElementById('mediaResultContainer');
+    const placeholder = document.getElementById('mediaPlaceholder');
+    if (!resultContainer) return;
+    if (placeholder) placeholder.style.display = 'none';
+    if (type === 'video') {
+        resultContainer.innerHTML = `<video controls autoplay loop src="${url}" style="max-width:100%; max-height:480px; border-radius:8px;"></video>`;
+    } else {
+        resultContainer.innerHTML = `<img src="${url}" style="max-width:100%; max-height:480px; border-radius:8px;">`;
+    }
+    resultContainer.style.display = 'block';
+};
+
+window.toggleSubagentDrawer = function(e) {
+    if (e) e.stopPropagation();
+    const drawer = document.getElementById('subagentDrawer');
+    if (!drawer) return;
+    drawer.style.display = drawer.style.display === 'none' ? 'flex' : 'none';
+    if (drawer.style.display === 'flex') {
+        loadSubagentsList();
+    }
+};
+
+window.loadSubagentsList = async function() {
+    try {
+        const res = await fetch('/api/subagents/list');
+        const data = await res.json();
+        const countSpan = document.getElementById('activeSubagentsCount');
+        const container = document.getElementById('subagentsListContainer');
+        const list = data.subagents || [];
+        if (countSpan) countSpan.innerText = list.filter(a => a.status === 'running').length;
+        if (!container) return;
+        if (list.length === 0) {
+            container.innerHTML = '<div style="font-size:12px; opacity:0.5; padding:20px; text-align:center;">No subagents currently spawned.</div>';
+            return;
+        }
+        container.innerHTML = list.map(a => `
+            <div class="subagent-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span style="font-weight:700; font-size:12px;">${a.role}</span>
+                    <span class="badge" style="font-size:10px; background:${a.status === 'completed' ? 'rgba(16,185,129,0.2)' : 'rgba(59,130,246,0.2)'}; color:${a.status === 'completed' ? '#10b981' : '#3b82f6'};">${a.status}</span>
+                </div>
+                <div style="font-size:11px; opacity:0.7; margin-bottom:6px;">${a.prompt.substring(0, 80)}...</div>
+                <div style="font-size:10px; opacity:0.5;">Logs: ${a.logs.slice(-1)[0] || 'Initialized'}</div>
+            </div>
+        `).join('');
+    } catch (e) {}
+};
+
+
+// =====================================================================
+// GEMINI-STYLE CREATIVE MEDIA CONTROLS & ROUTING
+// =====================================================================
+window.activeComposerMediaMode = null; // 'image' | 'video' | null
+window.composerAspectRatio = '16:9';
+
+window.toggleCreativeDropdown = function(e) {
+    if (e) e.stopPropagation();
+    const dropdown = document.getElementById('creativeDropdown');
+    if (!dropdown) return;
+    const isHidden = dropdown.style.display === 'none';
+    // Close other dropdowns
+    const toolsDrop = document.getElementById('toolsDropdown');
+    const modelDrop = document.getElementById('modelDropdown');
+    if (toolsDrop) toolsDrop.style.display = 'none';
+    if (modelDrop) modelDrop.style.display = 'none';
+    dropdown.style.display = isHidden ? 'block' : 'none';
+};
+
+window.activateComposerMedia = function(mode) {
+    window.activeComposerMediaMode = mode;
+    const badge = document.getElementById('composerMediaBadge');
+    const title = document.getElementById('composerMediaTitle');
+    const icon = document.getElementById('composerMediaIcon');
+    const options = document.getElementById('composerMediaOptions');
+    const input = document.getElementById('userInput');
+
+    if (!badge || !title || !input) return;
+
+    if (mode === 'image') {
+        badge.classList.remove('video-mode');
+        title.innerText = 'Create Image (FLUX.1-dev)';
+        if (icon) icon.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i>';
+        if (options) options.style.display = 'flex';
+        input.placeholder = 'Describe the image you want to generate (e.g. A hyper-realistic robotic explorer in a neon cave, 8k)...';
+    } else {
+        badge.classList.add('video-mode');
+        title.innerText = 'Generate Video (NVIDIA Cosmos 1.0)';
+        if (icon) icon.innerHTML = '<i class="fa-solid fa-video"></i>';
+        if (options) options.style.display = 'none';
+        input.placeholder = 'Describe the 3D video simulation (e.g. A smooth drone camera flight through a futuristic glass city)...';
+    }
+
+    badge.style.display = 'flex';
+    input.focus();
+    showToast(`${mode === 'image' ? 'Image Mode (FLUX.1)' : 'Video Mode (Cosmos 1.0)'} activated!`);
+};
+
+window.clearComposerMedia = function() {
+    window.activeComposerMediaMode = null;
+    const badge = document.getElementById('composerMediaBadge');
+    const input = document.getElementById('userInput');
+    if (badge) badge.style.display = 'none';
+    if (input) input.placeholder = 'Message Private Agent...';
+};
+
+window.setComposerAspectRatio = function(ratio) {
+    window.composerAspectRatio = ratio;
+    document.querySelectorAll('.composer-ar-chip').forEach(chip => {
+        if (chip.dataset.ratio === ratio) chip.classList.add('active');
+        else chip.classList.remove('active');
+    });
+};
+
+// Global click listener to close creative dropdown
+document.addEventListener('click', function(e) {
+    const dropdown = document.getElementById('creativeDropdown');
+    const btn = document.getElementById('creativeToolsBtn');
+    if (dropdown && dropdown.style.display === 'block' && !dropdown.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        dropdown.style.display = 'none';
+    }
+});

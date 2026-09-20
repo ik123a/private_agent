@@ -16,6 +16,10 @@ from backend.core.command_manager import CommandManager
 from backend.core.plugin_manager import PluginManager
 from backend.core.orchestrator import AgentOrchestrator
 from backend.core.router import router
+from backend.core.media import MediaEngine, MEDIA_DIR
+from backend.core.subagents import SubagentManager
+from backend.core.scheduler import cron_scheduler
+
 from backend.gateway.slack_connector import slack_router
 from backend.gateway.discord_connector import discord_router
 
@@ -48,12 +52,14 @@ async def add_no_cache_header(request: Request, call_next):
 
 class ChatRequest(BaseModel):
     message: str
-    model: str = "nvidia/llama-3.1-8b"
+    model: str = "nvidia/deepseek-ai/deepseek-r1"
     mode: Optional[str] = "agent"
     web_search: Optional[bool] = False
     terminal: Optional[bool] = False
     deep_research: Optional[bool] = False
     auto_approve: Optional[bool] = False
+    prompt_engineer: Optional[bool] = False
+    images: Optional[List[str]] = None
     history: Optional[List[dict]] = None
 
 plugin_manager = PluginManager()
@@ -63,6 +69,48 @@ orchestrator = AgentOrchestrator()
 async def startup_event():
     # Automatically download/update skills and dependencies on startup
     await plugin_manager.initialize_plugins()
+    await cron_scheduler.start()
+    
+    # Seed default USER.md and MEMORY.md if they do not exist
+    try:
+        from backend.core.documents import DocumentsManager, DOCS_DIR
+        user_md_path = os.path.join(DOCS_DIR, "USER.md")
+        if not os.path.exists(user_md_path):
+            DocumentsManager.save_document("USER.md", """# User Profile & Preferences
+
+## Personal Details
+- **Name**: User
+- **Role**: Software Developer
+- **Organization**: Private Workspace
+
+## Development Preferences
+- **Editor**: VS Code / Cursor
+- **Coding Style**: Concise, modular, commented functions
+- **Language Preferences**: Python, JavaScript, HTML/CSS
+
+## Communication Preferences
+- **Response Style**: Direct and professional, avoid conversational filler
+- **Form of Address**: Casual / Direct""")
+
+        memory_md_path = os.path.join(DOCS_DIR, "MEMORY.md")
+        if not os.path.exists(memory_md_path):
+            DocumentsManager.save_document("MEMORY.md", """# System Facts & Environment Memory
+
+## Working Directory
+- **Workspace Path**: `C:/Users/SKV/Desktop/private_agent`
+- **OS**: Windows (PowerShell/CMD)
+
+## Configured Tools
+- **Command Execution**: Enabled (cmd/powershell)
+- **Science Skills**: AlphaFold, ChemBL, ClinicalTrials, ClinVar, dbSNP, Ensembl, PubMed, reactome, STRING, etc.
+- **Local Models**: Supported (Ollama)
+
+## System Integration Notes
+- The agent executes tasks in an autonomous loop with self-healing diagnostics.
+- Command permissions are monitored and prompt authorization cards when required.""")
+            print("Seeded default MEMORY.md and USER.md memory files successfully.")
+    except Exception as e:
+        print(f"Error seeding memory files: {e}")
 
 @app.get("/health")
 async def health_check():
@@ -79,6 +127,56 @@ async def get_models():
     """Returns available models from the Model Router."""
     models = await router.get_available_models()
     return {"models": models}
+
+SETTINGS_PATH = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "settings.json"))
+
+@app.get("/api/settings")
+async def get_settings():
+    import json
+    if os.path.exists(SETTINGS_PATH):
+        try:
+            with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Error reading settings.json: {e}")
+    return {}
+
+@app.post("/api/settings")
+async def save_settings(request: Request):
+    import json
+    try:
+        body = await request.json()
+        os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
+        with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+            json.dump(body, f, indent=2)
+        return {"status": "saved"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+CONVERSATIONS_PATH = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "conversations.json"))
+
+@app.get("/api/conversations")
+async def get_conversations():
+    import json
+    if os.path.exists(CONVERSATIONS_PATH):
+        try:
+            with open(CONVERSATIONS_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Error reading conversations.json: {e}")
+    return []
+
+@app.post("/api/conversations")
+async def save_conversations(request: Request):
+    import json
+    try:
+        body = await request.json()
+        os.makedirs(os.path.dirname(CONVERSATIONS_PATH), exist_ok=True)
+        with open(CONVERSATIONS_PATH, "w", encoding="utf-8") as f:
+            json.dump(body, f, indent=2)
+        return {"status": "saved"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/skills")
 async def get_skills():
@@ -204,6 +302,7 @@ async def chat(request: ChatRequest):
                     terminal=request.terminal or False,
                     deep_research=request.deep_research or False,
                     auto_approve=request.auto_approve or False,
+                    prompt_engineer=request.prompt_engineer or False,
                     history=request.history,
                     on_draft=on_draft_update
                 )
@@ -598,6 +697,148 @@ async def import_memories(req: MemoryImportRequest):
         return {"status": "imported", "count": count}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Import failed: {e}")
+
+
+# ==========================================
+# 1. NVIDIA Generative Visual & Video Studio APIs
+# ==========================================
+class ImageGenRequest(BaseModel):
+    prompt: str
+    negative_prompt: Optional[str] = ""
+    model: Optional[str] = "black-forest-labs/flux.1-dev"
+    aspect_ratio: Optional[str] = "16:9"
+    steps: Optional[int] = 28
+    cfg_scale: Optional[float] = 3.5
+    seed: Optional[int] = None
+
+@app.post("/api/media/generate-image")
+async def api_generate_image(req: ImageGenRequest):
+    try:
+        result = await MediaEngine.generate_image(
+            prompt=req.prompt,
+            negative_prompt=req.negative_prompt,
+            model=req.model,
+            aspect_ratio=req.aspect_ratio,
+            steps=req.steps,
+            cfg_scale=req.cfg_scale,
+            seed=req.seed
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class VideoGenRequest(BaseModel):
+    prompt: str
+    model: Optional[str] = "nvidia/cosmos-1.0-diffusion-7b"
+    num_frames: Optional[int] = 121
+    fps: Optional[int] = 24
+    guidance_scale: Optional[float] = 7.0
+    seed: Optional[int] = None
+
+@app.post("/api/media/generate-video")
+async def api_generate_video(req: VideoGenRequest):
+    try:
+        result = await MediaEngine.generate_video(
+            prompt=req.prompt,
+            model=req.model,
+            num_frames=req.num_frames,
+            fps=req.fps,
+            guidance_scale=req.guidance_scale,
+            seed=req.seed
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/media/gallery")
+async def api_get_media_gallery():
+    return {"gallery": MediaEngine.get_gallery()}
+
+# ==========================================
+# 2. Multi-Agent & Subagent Swarm APIs
+# ==========================================
+class SubagentSpawnRequest(BaseModel):
+    role: str
+    prompt: str
+    model_id: Optional[str] = "nvidia/deepseek-ai/deepseek-r1"
+
+@app.post("/api/subagents/spawn")
+async def api_spawn_subagent(req: SubagentSpawnRequest):
+    agent = SubagentManager.spawn(role=req.role, prompt=req.prompt, model_id=req.model_id)
+    return {"status": "spawned", "agent": agent.to_dict()}
+
+@app.get("/api/subagents/list")
+async def api_list_subagents():
+    return {"subagents": SubagentManager.list_all()}
+
+class SubagentMsgRequest(BaseModel):
+    message: str
+
+@app.post("/api/subagents/{agent_id}/message")
+async def api_message_subagent(agent_id: str, req: SubagentMsgRequest):
+    try:
+        result = await SubagentManager.send_message(agent_id, req.message)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+@app.delete("/api/subagents/{agent_id}")
+async def api_kill_subagent(agent_id: str):
+    success = SubagentManager.kill(agent_id)
+    return {"status": "killed" if success else "not_found"}
+
+# ==========================================
+# 3. 24/7 Async Background Cron Schedules
+# ==========================================
+class ScheduleAddRequest(BaseModel):
+    name: str
+    prompt: str
+    interval_seconds: int = 3600
+    target: Optional[str] = "web"
+
+@app.get("/api/schedules")
+async def api_list_schedules():
+    return {"schedules": cron_scheduler.list_jobs()}
+
+@app.post("/api/schedules")
+async def api_add_schedule(req: ScheduleAddRequest):
+    job = cron_scheduler.add_job(
+        name=req.name,
+        prompt=req.prompt,
+        interval_seconds=req.interval_seconds,
+        target=req.target
+    )
+    return {"status": "created", "job": job}
+
+@app.delete("/api/schedules/{job_id}")
+async def api_delete_schedule(job_id: str):
+    deleted = cron_scheduler.delete_job(job_id)
+    return {"status": "deleted" if deleted else "not_found"}
+
+# ==========================================
+# 4. Native Git Version Control APIs
+# ==========================================
+@app.get("/api/git/status")
+async def api_git_status():
+    import subprocess
+    try:
+        res = subprocess.run(["git", "status", "--short"], capture_output=True, text=True, timeout=5)
+        return {"status": res.stdout, "branch": "main"}
+    except Exception as e:
+        return {"status": "Git not initialized or error", "error": str(e)}
+
+@app.get("/api/git/diff")
+async def api_git_diff():
+    import subprocess
+    try:
+        res = subprocess.run(["git", "diff"], capture_output=True, text=True, timeout=5)
+        return {"diff": res.stdout}
+    except Exception as e:
+        return {"diff": "", "error": str(e)}
+
+# Mount Media static folder
+if os.path.exists(MEDIA_DIR):
+    app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 # Serve the frontend
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend")

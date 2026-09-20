@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#161b22">
+    <meta name="theme-color" content="#0f0f14">
     <meta name="description" content="A private, self-hosted AI workspace with agent capabilities">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -31,25 +31,37 @@
         }).catch(err => {});
     });
     </script>
-    <link rel="stylesheet" href="style.css?v=29">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=45">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- GFM Markdown Parser -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
-<body>
+<body class="dark-theme">
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="brand">
-                <i class="fa-solid fa-shield-halved"></i> Private Agent
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Private Agent</span>
+                </div>
+                <button id="sidebarCollapseBtn" onclick="toggleSidebar(event)" title="Collapse Sidebar">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
             </div>
             
             <nav class="nav-menu">
                 <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
                     <i class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
                 </div>
-                <div class="nav-item" data-tab="compare" onclick="switchTab('compare')">
+                <div class="nav-item" data-tab="media-studio" onclick="switchTab('media-studio')">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Media Studio</span>
+                </div>
+                <div class="nav-item" data-tab="compare"  onclick="switchTab('compare')">
                     <i class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
                 </div>
                 <div class="nav-item" data-tab="documents" onclick="switchTab('documents')">
@@ -87,10 +99,151 @@
         <!-- Main Workspace Area -->
         <main class="main-content">
             
+            
+            <!-- MEDIA STUDIO WORKSPACE -->
+            <section id="mediaStudioView" class="workspace-view">
+                <header class="top-nav">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <span style="font-weight:700; font-size:15px; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-color, #10b981);"></i>
+                            NVIDIA Generative Studio
+                        </span>
+                        <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:11px; padding:2px 8px; border-radius:12px;">
+                            FLUX.1 & Cosmos 1.0
+                        </span>
+                    </div>
+                </header>
+                <div class="media-studio-container">
+                    <div class="media-controls-panel">
+                        <div class="media-mode-toggle">
+                            <button class="media-mode-btn active" id="modeImageBtn" onclick="setMediaStudioMode('image')">
+                                <i class="fa-solid fa-image"></i> Text-to-Image (FLUX.1/SD3.5)
+                            </button>
+                            <button class="media-mode-btn" id="modeVideoBtn" onclick="setMediaStudioMode('video')">
+                                <i class="fa-solid fa-video"></i> Cosmos 1.0 Video (WFM)
+                            </button>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px;">
+                            <label class="form-label">Model Engine</label>
+                            <select id="mediaModelSelect" class="form-select">
+                                <optgroup label="NVIDIA Cloud Visual NIMs (Instant Cloud Inference)">
+                                    <option value="black-forest-labs/flux.1-dev" selected>FLUX.1-dev (High Quality 12B • Cloud NIM)</option>
+                                    <option value="black-forest-labs/flux.1-schnell">FLUX.1-schnell (Ultra-Fast 4-Step • Cloud NIM)</option>
+                                    <option value="stabilityai/stable-diffusion-3.5-large">Stable Diffusion 3.5 Large (Cloud NIM)</option>
+                                    <option value="nvidia/sana">NVIDIA Sana (4K Linear Attention • Cloud NIM)</option>
+                                </optgroup>
+                                <optgroup label="NVIDIA Cosmos 3D Video Models (Self-Hosted NIM / Port 8000)">
+                                    <option value="nvidia/cosmos-1.0-diffusion-7b">Cosmos 1.0 Diffusion 7B (Local NIM / Port 8000)</option>
+                                    <option value="nvidia/cosmos-1.0-diffusion-14b">Cosmos 1.0 Diffusion 14B (Local NIM / Port 8000)</option>
+                                    <option value="nvidia/cosmos-1.0-autoregressive-4b">Cosmos 1.0 Autoregressive 4B (Local NIM / Port 8000)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="aspectRatioGroup" style="margin-top:14px;">
+                            <label class="form-label">Aspect Ratio</label>
+                            <div class="aspect-ratio-chips">
+                                <button class="aspect-chip active" data-ratio="16:9" onclick="setAspectRatio('16:9')">16:9 (Landscape)</button>
+                                <button class="aspect-chip" data-ratio="1:1" onclick="setAspectRatio('1:1')">1:1 (Square)</button>
+                                <button class="aspect-chip" data-ratio="9:16" onclick="setAspectRatio('9:16')">9:16 (Portrait)</button>
+                                <button class="aspect-chip" data-ratio="4:3" onclick="setAspectRatio('4:3')">4:3 (Standard)</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px;">
+                            <label class="form-label">Generation Prompt</label>
+                            <textarea id="mediaPromptInput" class="form-textarea" rows="4" placeholder="Describe the scene in rich detail (e.g. A hyper-realistic cinematic shot of a sleek robotic laboratory on Mars, starry night, volumetric lighting, 8k)..."></textarea>
+                        </div>
+
+                        <div class="form-group" id="negativePromptGroup" style="margin-top:10px;">
+                            <label class="form-label">Negative Prompt (Optional)</label>
+                            <input type="text" id="mediaNegativePromptInput" class="form-input" placeholder="blurry, low quality, distortion, text watermark">
+                        </div>
+
+                        <button id="mediaGenerateBtn" class="btn-primary" style="width:100%; margin-top:16px; padding:12px;" onclick="triggerMediaGeneration()">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Generate Asset</span>
+                        </button>
+                    </div>
+
+                    <div class="media-preview-panel">
+                        <div class="media-canvas-wrapper" id="mediaCanvasWrapper">
+                            <div class="media-placeholder" id="mediaPlaceholder">
+                                <i class="fa-solid fa-photo-film" style="font-size:48px; opacity:0.3; margin-bottom:12px;"></i>
+                                <div style="font-size:15px; font-weight:600;">No asset generated yet</div>
+                                <div style="font-size:12px; opacity:0.6; margin-top:4px;">Enter a prompt and click Generate to run NVIDIA NIM inference</div>
+                            </div>
+                            <div id="mediaLoadingIndicator" style="display:none; text-align:center; padding:40px;">
+                                <i class="fa-solid fa-circle-notch fa-spin" style="font-size:40px; color:var(--accent-color, #10b981); margin-bottom:16px;"></i>
+                                <div style="font-weight:600; font-size:15px;" id="mediaLoadingStatus">Running NVIDIA NIM Inference...</div>
+                                <div style="font-size:12px; opacity:0.6; margin-top:6px;">This takes 5-15s for FLUX.1 images or 30-90s for Cosmos videos</div>
+                            </div>
+                            <div id="mediaResultContainer" style="display:none; width:100%; height:100%;"></div>
+                        </div>
+
+                        <div class="media-gallery-section" style="margin-top:20px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <div style="font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">Recent Generations</div>
+                                <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="loadMediaGallery()"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                            <div id="mediaGalleryGrid" class="media-gallery-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SUBAGENT SWARM MONITOR DRAWER -->
+            <div id="subagentDrawer" class="subagent-drawer" style="display:none;">
+                <div class="drawer-header">
+                    <div style="font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-network-wired" style="color:var(--accent-color, #10b981);"></i> Subagent Swarm Manager
+                    </div>
+                    <button class="icon-btn" onclick="toggleSubagentDrawer()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="drawer-content">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <span style="font-size:12px; opacity:0.7;">Parallel Worker Instances</span>
+                        <button class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="showSpawnSubagentModal()"><i class="fa-solid fa-plus"></i> Spawn Agent</button>
+                    </div>
+                    <div id="subagentsListContainer" class="subagents-list-container"></div>
+                </div>
+            </div>
+
             <!-- 1. CHAT WORKSPACE -->
             <section id="chatView" class="workspace-view active">
-                <header class="top-nav">
-                    <h2>Chat & Agent</h2>
+                <header class="top-nav" style="position: relative;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="active-model-indicator" onclick="toggleModelDropdown(event)">
+                            <span class="indicator-dot"></span> 
+                            <span id="headerModelName">llama-3.1-8b</span> 
+                            <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i>
+                        </span>
+                    </div>
+
+                    <button class="subagent-monitor-btn" onclick="toggleSubagentDrawer(event)" title="Subagent Swarm Monitor" id="subagentDrawerToggle">
+                        <i class="fa-solid fa-network-wired"></i> <span>Swarm (<span id="activeSubagentsCount">0</span>)</span>
+                    </button>
+                    <button class="details-panel-toggle-btn active" onclick="toggleDetailsPanel(event)" title="Toggle Info Panel" id="detailsPanelToggle">
+                        <i class="fa-solid fa-circle-info"></i> <span>Info</span>
+                    </button>
+
+                    <!-- Custom Model Selection Dropdown Popup -->
+                    <div id="modelDropdown" class="model-dropdown-popup" style="display: none;" onclick="event.stopPropagation()">
+                        <div class="dropdown-search-row">
+                            <input type="text" id="modelSearchInput" placeholder="Search models..." oninput="filterModels()">
+                            <button class="add-model-btn" title="Add model"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div class="dropdown-list-container">
+                            <div class="dropdown-section">
+                                <div class="section-title">Recent</div>
+                                <div id="recentModelsList" class="model-items-list"></div>
+                            </div>
+                            <div class="dropdown-section">
+                                <div class="section-title">Favorites</div>
+                                <div id="favoriteModelsList" class="model-items-list"></div>
+                            </div>
+                        </div>
+                    </div>
                 </header>
                 
                 <div class="chat-scroll-area" id="messages">
@@ -104,78 +257,128 @@
                     </div>
                 </div>
 
+                
                 <div class="input-container">
+                    <!-- Quick Action Chips -->
+                    <div class="quick-action-chips" id="quickActionChips">
+                        <button class="action-chip" onclick="activateComposerMedia('image')">
+                            <i class="fa-solid fa-wand-magic-sparkles" style="color:#10b981;"></i> Create Image
+                        </button>
+                        <button class="action-chip" onclick="activateComposerMedia('video')">
+                            <i class="fa-solid fa-video" style="color:#06b6d4;"></i> Generate Video
+                        </button>
+                        <button class="action-chip" onclick="toggleDeepResearch()">
+                            <i class="fa-solid fa-atom" style="color:#a855f7;"></i> Deep Research
+                        </button>
+                        <button class="action-chip" onclick="toggleTerminalMode()">
+                            <i class="fa-solid fa-terminal" style="color:#f59e0b;"></i> Terminal
+                        </button>
+                    </div>
+
                     <div class="input-box">
-                        <div class="input-box-header">
-                            <span class="active-model-indicator" onclick="toggleModelDropdown(event)"><span class="indicator-dot"></span> <span id="headerModelName">llama-3.1-8b</span> <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i></span>
-                        </div>
-                        
-                        <!-- Attachments List Container -->
-                        <div id="attachmentsContainer" class="attachments-container" style="display: none;"></div>
-                        
-                        <!-- Custom Model Selection Dropdown Popup -->
-                        <div id="modelDropdown" class="model-dropdown-popup" style="display: none;" onclick="event.stopPropagation()">
-                            <div class="dropdown-search-row">
-                                <input type="text" id="modelSearchInput" placeholder="Search models..." oninput="filterModels()">
-                                <button class="add-model-btn" title="Add model"><i class="fa-solid fa-plus"></i></button>
+                        <!-- Dedicated Composer Media Badge -->
+                        <div id="composerMediaBadge" class="composer-media-badge" style="display: none;">
+                            <div class="media-badge-left">
+                                <span class="media-badge-icon" id="composerMediaIcon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                                <span class="media-badge-title" id="composerMediaTitle">Create Image (FLUX.1-dev)</span>
                             </div>
-                            <div class="dropdown-list-container">
-                                <div class="dropdown-section">
-                                    <div class="section-title">Recent</div>
-                                    <div id="recentModelsList" class="model-items-list"></div>
-                                </div>
-                                <div class="dropdown-section">
-                                    <div class="section-title">Favorites</div>
-                                    <div id="favoriteModelsList" class="model-items-list"></div>
+                            <div class="media-badge-options" id="composerMediaOptions">
+                                <span class="composer-ar-label">Aspect:</span>
+                                <div class="composer-ar-chips" id="composerArChips">
+                                    <button class="composer-ar-chip active" data-ratio="16:9" onclick="setComposerAspectRatio('16:9')">16:9</button>
+                                    <button class="composer-ar-chip" data-ratio="1:1" onclick="setComposerAspectRatio('1:1')">1:1</button>
+                                    <button class="composer-ar-chip" data-ratio="9:16" onclick="setComposerAspectRatio('9:16')">9:16</button>
+                                    <button class="composer-ar-chip" data-ratio="4:3" onclick="setComposerAspectRatio('4:3')">4:3</button>
                                 </div>
                             </div>
+                            <button class="clear-composer-media-btn" onclick="clearComposerMedia()" title="Cancel Media Mode">&times;</button>
                         </div>
 
+                        <!-- Attachments List Container -->
+                        <div id="attachmentsContainer" class="attachments-container" style="display: none;"></div>
+
                         <textarea id="userInput" placeholder="Message Private Agent..." rows="1"></textarea>
+
                         <div class="input-toolbar">
                             <div class="toolbar-left">
-                                <div class="tool-dropdown-container">
-                                    <button class="tool-btn" id="expandInputBtn" title="Tools menu">
-                                        <i class="fa-solid fa-chevron-up"></i>
-                                        <span class="btn-dot"></span>
+                                <!-- Creative & General Tools Dropdown -->
+                                <div class="tool-dropdown-container" style="position: relative;">
+                                    <button class="tool-btn gemini-creative-btn" id="creativeToolsBtn" onclick="toggleCreativeDropdown(event)" title="AI Creative Tools">
+                                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                        <span>Tools</span>
+                                        <i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.7; margin-left: 2px;"></i>
                                     </button>
                                     
-                                    <!-- Tools Dropdown Menu -->
-                                    <div id="toolsDropdown" class="tools-dropdown-menu" style="display: none;">
-                                        <div class="tools-dropdown-item" onclick="triggerFileAttachment(event)">
-                                            <i class="fa-solid fa-paperclip"></i>
-                                            <span>Attach files</span>
+                                    <!-- Gemini Creative Dropdown Menu -->
+                                    <div id="creativeDropdown" class="creative-dropdown-menu" style="display: none;" onclick="event.stopPropagation()">
+                                        <div class="creative-menu-item" onclick="activateComposerMedia('image'); toggleCreativeDropdown();">
+                                            <div class="menu-item-icon image-icon"><i class="fa-solid fa-image"></i></div>
+                                            <div class="menu-item-text">
+                                                <div class="menu-item-title">Create Image</div>
+                                                <div class="menu-item-desc">FLUX.1-dev, SD 3.5 Large, Sana</div>
+                                            </div>
+                                            <span class="menu-item-badge">FLUX.1</span>
                                         </div>
-                                        <div class="tools-dropdown-item" onclick="triggerWorkspaceSelection(event)">
-                                            <i class="fa-regular fa-folder"></i>
-                                            <span>Workspace</span>
-                                            <span class="item-dot"></span>
+                                        <div class="creative-menu-item" onclick="activateComposerMedia('video'); toggleCreativeDropdown();">
+                                            <div class="menu-item-icon video-icon"><i class="fa-solid fa-video"></i></div>
+                                            <div class="menu-item-text">
+                                                <div class="menu-item-title">Generate Video</div>
+                                                <div class="menu-item-desc">NVIDIA Cosmos 1.0 3D World Model</div>
+                                            </div>
+                                            <span class="menu-item-badge video-badge">Cosmos</span>
+                                        </div>
+                                        <div class="creative-menu-divider"></div>
+                                        <div class="creative-menu-item" onclick="triggerFileAttachment(event); toggleCreativeDropdown();">
+                                            <div class="menu-item-icon file-icon"><i class="fa-solid fa-paperclip"></i></div>
+                                            <div class="menu-item-text">
+                                                <div class="menu-item-title">Attach Vision Image / File</div>
+                                                <div class="menu-item-desc">Multimodal analysis with NVLM-D</div>
+                                            </div>
+                                        </div>
+                                        <div class="creative-menu-item" onclick="triggerWorkspaceSelection(event); toggleCreativeDropdown();">
+                                            <div class="menu-item-icon folder-icon"><i class="fa-regular fa-folder"></i></div>
+                                            <div class="menu-item-text">
+                                                <div class="menu-item-title">Select Workspace Directory</div>
+                                                <div class="menu-item-desc">Bind to local project repository</div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
+
                                 <input type="file" id="fileAttachmentPicker" multiple style="display: none;" onchange="handleFileAttachments(event)">
                                 <input type="file" id="workspacePicker" webkitdirectory directory style="display: none;" onchange="handleWorkspaceSelection(event)">
 
-                                <button class="tool-btn" id="deepResearchToggle" onclick="toggleDeepResearch()" title="Deep Research"><i class="fa-solid fa-atom"></i></button>
-                                <button class="tool-btn" id="webSearchToggle" onclick="toggleWebSearch()" title="Web Search"><i class="fa-solid fa-magnifying-glass"></i></button>
-                                <button class="tool-btn" id="terminalToggle" onclick="toggleTerminalMode()" title="Terminal Mode"><i class="fa-solid fa-terminal"></i></button>
-                                <button class="tool-btn text-btn" id="promptEngineerToggle" onclick="togglePromptEngineer()" title="Prompt Engineer">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Prompt Engineer</span>
+                                <!-- Compact Icon Toggles -->
+                                <button class="tool-btn icon-toggle" id="deepResearchToggle" onclick="toggleDeepResearch()" title="Deep Research Mode">
+                                    <i class="fa-solid fa-atom"></i>
                                 </button>
-                                <button class="tool-btn text-btn" id="autoApproveToggle" onclick="toggleAutoApprove()" title="Auto Approve Commands">
-                                    <i class="fa-solid fa-circle-check"></i> <span>Auto Approve</span>
+                                <button class="tool-btn icon-toggle" id="webSearchToggle" onclick="toggleWebSearch()" title="Live Web Search">
+                                    <i class="fa-solid fa-globe"></i>
                                 </button>
-                                <div class="folder-tag" id="folderTag">
+                                <button class="tool-btn icon-toggle" id="terminalToggle" onclick="toggleTerminalMode()" title="Direct Terminal Execution">
+                                    <i class="fa-solid fa-terminal"></i>
+                                </button>
+                                <button class="tool-btn icon-toggle" id="promptEngineerToggle" onclick="togglePromptEngineer()" title="Prompt Engineer Mode (Master System Prompt)">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                </button>
+                                <button class="tool-btn icon-toggle" id="autoApproveToggle" onclick="toggleAutoApprove()" title="Auto Approve Shell Commands">
+                                    <i class="fa-solid fa-bolt"></i>
+                                </button>
+
+                                <div class="folder-tag" id="folderTag" style="display: none;">
                                     <i class="fa-regular fa-folder"></i> <span>private_agent</span>
                                     <button class="clear-folder-btn" onclick="clearFolderTag()">&times;</button>
                                 </div>
                             </div>
+
                             <div class="toolbar-right">
                                 <div class="mode-pill-selector">
                                     <button class="mode-btn active" id="agentModeBtn" onclick="setMode('agent')">Agent</button>
                                     <button class="mode-btn" id="chatModeBtn" onclick="setMode('chat')">Chat</button>
                                 </div>
-                                <button class="plus-btn" id="sendBtn" onclick="sendMessage()"><i class="fa-solid fa-plus" id="sendIcon"></i></button>
+                                <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send message (Enter)">
+                                    <i class="fa-solid fa-arrow-up" id="sendIcon"></i>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -189,6 +392,9 @@
             <section id="compareView" class="workspace-view">
                 <header class="top-nav">
                     <h2>A/B Model Compare</h2>
+                    <button class="details-panel-toggle-btn active" onclick="toggleDetailsPanel(event)" title="Toggle Info Panel">
+                        <i class="fa-solid fa-circle-info"></i> <span>Info</span>
+                    </button>
                 </header>
                 <div class="compare-container">
                     <div class="compare-controls">
@@ -287,6 +493,9 @@
             <section id="documentsView" class="workspace-view">
                 <header class="top-nav">
                     <h2>Workspace Documents</h2>
+                    <button class="details-panel-toggle-btn active" onclick="toggleDetailsPanel(event)" title="Toggle Info Panel">
+                        <i class="fa-solid fa-circle-info"></i> <span>Info</span>
+                    </button>
                     <div class="tab-bar" id="docTabsBar">
                         <div class="tab active" data-tab="docs">
                             <i class="fa-solid fa-file-lines"></i>
@@ -467,6 +676,9 @@
             <section id="notesTasksView" class="workspace-view">
                 <header class="top-nav">
                     <h2>Notes & Tasks Dashboard</h2>
+                    <button class="details-panel-toggle-btn active" onclick="toggleDetailsPanel(event)" title="Toggle Info Panel">
+                        <i class="fa-solid fa-circle-info"></i> <span>Info</span>
+                    </button>
                 </header>
                 <div class="dashboard-split">
                     <!-- Sticky Notes Grid Board -->
@@ -523,6 +735,9 @@
             <section id="memorySkillsView" class="workspace-view brain-workspace">
                 <header class="top-nav">
                     <h2><i class="fa-solid fa-brain"></i> Memories & Skills</h2>
+                    <button class="details-panel-toggle-btn active" onclick="toggleDetailsPanel(event)" title="Toggle Info Panel">
+                        <i class="fa-solid fa-circle-info"></i> <span>Info</span>
+                    </button>
                 </header>
                 <div class="brain-window">
 
@@ -539,6 +754,9 @@
                         </div>
                         <div class="brain-tab" data-brain-tab="settings" onclick="switchBrainTab('settings')">
                             <i class="fa-solid fa-gear"></i> Settings
+                        </div>
+                        <div class="brain-tab" data-brain-tab="systemFiles" onclick="switchBrainTab('systemFiles')">
+                            <i class="fa-solid fa-address-card"></i> Profile & Env
                         </div>
                     </div>
 
@@ -707,11 +925,182 @@
                             </div>
                         </div>
 
+                        <!-- Panel E: Profile & Env (USER.md & MEMORY.md) -->
+                        <div class="brain-tab-panel" id="brainSystemFilesPanel">
+                            <div class="panel-toggle-row">
+                                <span class="panel-sub-title">System Memory Files</span>
+                            </div>
+                            <div class="panel-desc">Persistent profiles and workspace environment facts configured to direct the agent's behavior.</div>
+                            
+                            <!-- USER.md Card -->
+                            <div class="settings-card">
+                                <div class="settings-item-row" style="align-items: flex-start;">
+                                    <div class="settings-item-info" style="flex: 1;">
+                                        <div class="settings-item-title"><i class="fa-solid fa-user-gear"></i> USER.md (User Profile & Preferences)</div>
+                                        <div class="settings-item-desc" style="margin-top: 8px;">
+                                            Defines user role, preferences, communication style, and constraints.
+                                        </div>
+                                        <div class="file-preview-box" id="userMdPreview" style="font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading user profile...</div>
+                                    </div>
+                                    <div style="display: flex; flex-direction: column; gap: 8px; margin-left: 16px;">
+                                        <button class="select-btn-action" onclick="openDocumentInEditor('USER.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                                        <button class="tidy-btn-action" onclick="curateFileWithAI('USER.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-sparkles"></i> Curate</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MEMORY.md Card -->
+                            <div class="settings-card">
+                                <div class="settings-item-row" style="align-items: flex-start;">
+                                    <div class="settings-item-info" style="flex: 1;">
+                                        <div class="settings-item-title"><i class="fa-solid fa-network-wired"></i> MEMORY.md (Environment Facts & Memory)</div>
+                                        <div class="settings-item-desc" style="margin-top: 8px;">
+                                            Tracks project structures, operating system commands, paths, and configured capabilities.
+                                        </div>
+                                        <div class="file-preview-box" id="memoryMdPreview" style="font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading environment facts...</div>
+                                    </div>
+                                    <div style="display: flex; flex-direction: column; gap: 8px; margin-left: 16px;">
+                                        <button class="select-btn-action" onclick="openDocumentInEditor('MEMORY.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                                        <button class="tidy-btn-action" onclick="curateFileWithAI('MEMORY.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-sparkles"></i> Curate</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Sub-Agents Status Card -->
+                            <div class="settings-card">
+                                <div class="settings-item-row" style="align-items: flex-start;">
+                                    <div class="settings-item-info">
+                                        <div class="settings-item-title"><i class="fa-solid fa-users-gear"></i> Active Parallel Sub-Agents</div>
+                                        <div class="settings-item-desc" style="margin-top: 4px;">
+                                            Shows current background agent tasks executing in parallel.
+                                        </div>
+                                        <div style="display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap;">
+                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                                <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
+                                                <span>Task Planner Agent (idle)</span>
+                                            </div>
+                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                                <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
+                                                <span>Self-Healing Curator (idle)</span>
+                                            </div>
+                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                                <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
+                                                <span>Code Sandbox Agent (idle)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </section>
-
         </main>
+
+        <!-- Right Details Panel -->
+        <aside class="details-panel" id="detailsPanel">
+            <div class="details-header">
+                <h3>System Info</h3>
+                <button class="clear-folder-btn" onclick="toggleDetailsPanel(event)" style="font-size: 1.25rem;">&times;</button>
+            </div>
+            
+            <!-- Details Panel Tabs -->
+            <div class="details-tabs">
+                <button class="details-tab-btn active" onclick="switchDetailsTab('overview', event)" id="detailsTabBtn-overview">
+                    <i class="fa-solid fa-circle-info"></i> Overview
+                </button>
+                <button class="details-tab-btn" onclick="switchDetailsTab('tasks', event)" id="detailsTabBtn-tasks">
+                    <i class="fa-solid fa-list-check"></i> Tasks
+                </button>
+                <button class="details-tab-btn" onclick="switchDetailsTab('memory', event)" id="detailsTabBtn-memory">
+                    <i class="fa-solid fa-brain"></i> Memory
+                </button>
+            </div>
+
+            <div class="details-tabs-content">
+                <!-- Overview Tab Content -->
+                <div class="details-tab-content active" id="detailsTabContent-overview">
+                    <div class="details-section">
+                        <div class="details-section-title">Agent Status</div>
+                        <div class="details-card">
+                            <div class="details-status-badge">
+                                <span class="status-dot idle" id="detailsStatusDot"></span>
+                                <span id="detailsStatusText" style="font-weight: 500;">Idle</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <div class="details-section-title">Active Model</div>
+                        <div class="details-card">
+                            <div class="details-model-info">
+                                <div class="details-model-logo" id="detailsModelLogo">
+                                    <i class="fa-solid fa-robot" style="color: var(--pa-accent);"></i>
+                                </div>
+                                <div class="details-model-meta">
+                                    <span class="details-model-name" id="detailsModelName">llama-3.1-8b</span>
+                                    <span class="details-model-provider" id="detailsModelProvider">NVIDIA</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <div class="details-section-title">Active Workspace</div>
+                        <div class="details-workspace-card">
+                            <i class="fa-regular fa-folder-open"></i>
+                            <span id="detailsWorkspacePath">C:/Users/SKV/Desktop/private_agent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tasks Tab Content -->
+                <div class="details-tab-content" id="detailsTabContent-tasks" style="display: none;">
+                    <div class="details-section" style="padding: 16px 20px;">
+                        <div class="details-section-title">Agent Tasks</div>
+                        <div class="details-tasks-add-row">
+                            <input type="text" id="detailsTaskInput" placeholder="Add new task..." onkeydown="if(event.key==='Enter') addDetailsTask()">
+                            <button class="details-tasks-add-btn" onclick="addDetailsTask()"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div id="detailsTasksList" class="details-tasks-list">
+                            <!-- Tasks checklist dynamically rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Memory Tab Content -->
+                <div class="details-tab-content" id="detailsTabContent-memory" style="display: none;">
+                    <div class="details-section" style="padding: 16px 20px;">
+                        <div class="details-section-title">Memory Stats</div>
+                        <div class="details-memory-stats-grid">
+                            <div class="details-stat-card">
+                                <span class="details-stat-value" id="detailsMemoryCount">0</span>
+                                <span class="details-stat-label">Total Facts</span>
+                            </div>
+                            <div class="details-stat-card">
+                                <span class="details-stat-value" id="detailsMemorySize">0 KB</span>
+                                <span class="details-stat-label">DB Size</span>
+                            </div>
+                        </div>
+                        <div class="details-workspace-card" style="margin-top: 10px; font-family: monospace; font-size: 0.7rem;">
+                            <i class="fa-solid fa-database"></i>
+                            <span id="detailsMemoryDbPath" style="word-break: break-all;">chroma_db</span>
+                        </div>
+                    </div>
+                    
+                    <div class="details-section" style="padding: 0 20px 20px 20px;">
+                        <div class="details-section-title">Recent Memories</div>
+                        <div id="detailsMemoriesList" class="details-memories-list">
+                            <!-- Recent memories dynamically rendered here -->
+                        </div>
+                        <button class="details-view-all-btn" onclick="switchTab('memorySkills')">
+                            Manage Memories & Skills <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
     </div>
 
     <!-- Settings Modal -->
@@ -721,119 +1110,511 @@
                 <h2>Customizations</h2>
                 <button class="close-btn" onclick="toggleSettings()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="modal-body">
-                <p class="modal-desc">Configure default behaviors, skills, and MCP servers. <a href="#">Learn more</a>.</p>
-                
-                <!-- Theme Section -->
-                <div class="theme-section">
-                    <h3 class="collapsible" onclick="toggleThemeEditor()">
-                        <i class="fa-solid fa-chevron-down" id="themeChevron"></i> 
-                        <i class="fa-solid fa-palette"></i> Theme
-                    </h3>
-                    <div class="theme-editor" id="themeEditor" style="display: none;">
-                        <div class="theme-presets">
-                            <h4>Quick Presets</h4>
-                            <div class="preset-grid">
-                                <button class="preset-btn active" data-theme="dark" onclick="applyPresetTheme('dark')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);"></div>
-                                    <span>Dark</span>
-                                </button>
-                                <button class="preset-btn" data-theme="light" onclick="applyPresetTheme('light')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);"></div>
-                                    <span>Light</span>
-                                </button>
-                                <button class="preset-btn" data-theme="blue" onclick="applyPresetTheme('blue')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%);"></div>
-                                    <span>Ocean</span>
-                                </button>
-                                <button class="preset-btn" data-theme="green" onclick="applyPresetTheme('green')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1a0d 0%, #1a2e1a 100%);"></div>
-                                    <span>Forest</span>
-                                </button>
-                                <button class="preset-btn" data-theme="purple" onclick="applyPresetTheme('purple')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #1a0d2e 0%, #2d1b4e 100%);"></div>
-                                    <span>Purple</span>
-                                </button>
-                                <button class="preset-btn" data-theme="sunset" onclick="applyPresetTheme('sunset')">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #2d1b0d 0%, #4e2d1a 100%);"></div>
-                                    <span>Sunset</span>
-                                </button>
+            <div class="modal-body" style="padding: 0; display: flex; flex-direction: row; height: calc(100% - 77px); overflow: hidden;">
+                <!-- Left Sidebar Column -->
+                <div class="settings-sidebar" style="width: 230px; border-right: 1px solid var(--pa-border); background: rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; padding: 16px 8px; gap: 6px; overflow-y: auto; flex-shrink: 0;">
+                    <button class="settings-menu-item active" data-settings-tab="general" onclick="switchSettingsTab('general')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-palette" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>General & Theme</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="credentials" onclick="switchSettingsTab('credentials')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-key" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Credentials & Keys</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="models" onclick="switchSettingsTab('models')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-robot" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Models & Aux</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="tools" onclick="switchSettingsTab('tools')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-toolbox" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Tool Sets</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="schedules" onclick="switchSettingsTab('schedules')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-clock" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Schedules (Cron)</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="memory" onclick="switchSettingsTab('memory')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-brain" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Memory & Soul</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="gateway" onclick="switchSettingsTab('gateway')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-network-wired" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>Gateways</span>
+                    </button>
+                    <button class="settings-menu-item" data-settings-tab="mcp" onclick="switchSettingsTab('mcp')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
+                        <i class="fa-solid fa-puzzle-piece" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>MCP Servers</span>
+                    </button>
+                </div>
+
+                <!-- Right Content Column -->
+                <div class="settings-content-wrapper" style="flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: var(--pa-panel);">
+                    
+                    <!-- Tab 1: General & Theme -->
+                    <div class="settings-tab-content active" id="settings-general" style="display: flex; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>General Configuration</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Configure execution mode, themes, and proxy networks.</p>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Backend Connection</div>
+                                    <div class="settings-item-desc">Choose between running Local agent or connecting to a Remote server.</div>
+                                </div>
+                                <select id="settingBackendMode" class="styled-select" onchange="saveGeneralSettings()">
+                                    <option value="local">Local Machine</option>
+                                    <option value="remote">Remote Server</option>
+                                </select>
+                            </div>
+                            <div class="settings-item-row" id="remoteBackendRow" style="display: none; margin-bottom: 12px; flex-direction: column; align-items: stretch; gap: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Server URL</span>
+                                    <input type="text" id="settingBackendUrl" class="styled-input" placeholder="http://127.0.0.1:8002" style="width: 250px;" onchange="saveGeneralSettings()">
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Access Token</span>
+                                    <input type="password" id="settingBackendToken" class="styled-input" placeholder="Optional token" style="width: 250px;" onchange="saveGeneralSettings()">
+                                </div>
                             </div>
                         </div>
-                        
-                        <div class="theme-colors">
-                            <h4>Custom Colors</h4>
-                            <div class="color-row">
-                                <label>Background</label>
-                                <input type="color" id="themeBg" value="#0d1117" onchange="updateCustomTheme()">
-                                <span id="themeBgHex">#0d1117</span>
+
+                        <div class="settings-card">
+                            <h3>Quick Presets</h3>
+                            <div class="preset-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; margin-bottom: 16px;">
+                                <button class="preset-btn active" data-theme="dark" onclick="applyPresetTheme('dark')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Dark</span>
+                                </button>
+                                <button class="preset-btn" data-theme="light" onclick="applyPresetTheme('light')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%); width: 40px; height: 24px; border-radius: 4px; border: 1px solid #ddd;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Light</span>
+                                </button>
+                                <button class="preset-btn" data-theme="blue" onclick="applyPresetTheme('blue')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Ocean</span>
+                                </button>
+                                <button class="preset-btn" data-theme="green" onclick="applyPresetTheme('green')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1a0d 0%, #1a2e1a 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Forest</span>
+                                </button>
+                                <button class="preset-btn" data-theme="purple" onclick="applyPresetTheme('purple')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #1a0d2e 0%, #2d1b4e 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Purple</span>
+                                </button>
+                                <button class="preset-btn" data-theme="sunset" onclick="applyPresetTheme('sunset')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #2d1b0d 0%, #4e2d1a 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Sunset</span>
+                                </button>
                             </div>
-                            <div class="color-row">
-                                <label>Panel</label>
-                                <input type="color" id="themePanel" value="#161b22" onchange="updateCustomTheme()">
-                                <span id="themePanelHex">#161b22</span>
+                            
+                            <h3>Custom Colors</h3>
+                            <div class="theme-colors" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;">
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Background</label>
+                                    <input type="color" id="themeBg" value="#0f0f14" onchange="updateCustomTheme()">
+                                </div>
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Panel</label>
+                                    <input type="color" id="themePanel" value="#16161e" onchange="updateCustomTheme()">
+                                </div>
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Text</label>
+                                    <input type="color" id="themeText" value="#e8e6e3" onchange="updateCustomTheme()">
+                                </div>
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Accent</label>
+                                    <input type="color" id="themeAccent" value="#c4a0ff" onchange="updateCustomTheme()">
+                                </div>
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Border</label>
+                                    <input type="color" id="themeBorder" value="#30363d" onchange="updateCustomTheme()">
+                                </div>
+                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
+                                    <label style="font-size: 0.85rem;">Success</label>
+                                    <input type="color" id="themeSuccess" value="#4ade80" onchange="updateCustomTheme()">
+                                </div>
                             </div>
-                            <div class="color-row">
-                                <label>Text</label>
-                                <input type="color" id="themeText" value="#c9d1d9" onchange="updateCustomTheme()">
-                                <span id="themeTextHex">#c9d1d9</span>
-                            </div>
-                            <div class="color-row">
-                                <label>Accent</label>
-                                <input type="color" id="themeAccent" value="#58a6ff" onchange="updateCustomTheme()">
-                                <span id="themeAccentHex">#58a6ff</span>
-                            </div>
-                            <div class="color-row">
-                                <label>Border</label>
-                                <input type="color" id="themeBorder" value="#30363d" onchange="updateCustomTheme()">
-                                <span id="themeBorderHex">#30363d</span>
-                            </div>
-                            <div class="color-row">
-                                <label>Success</label>
-                                <input type="color" id="themeSuccess" value="#3fb950" onchange="updateCustomTheme()">
-                                <span id="themeSuccessHex">#3fb950</span>
-                            </div>
-                            <div class="color-row">
-                                <label>Warning</label>
-                                <input type="color" id="themeWarning" value="#d29922" onchange="updateCustomTheme()">
-                                <span id="themeWarningHex">#d29922</span>
-                            </div>
-                            <div class="color-row">
-                                <label>Error</label>
-                                <input type="color" id="themeError" value="#f85149" onchange="updateCustomTheme()">
-                                <span id="themeErrorHex">#f85149</span>
+                            
+                            <div class="theme-actions" style="margin-top: 16px; display: flex; gap: 8px; justify-content: flex-end;">
+                                <button class="secondary-btn" onclick="exportTheme()"><i class="fa-solid fa-download"></i> Export</button>
+                                <label class="secondary-btn file-input-label" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                    <i class="fa-solid fa-upload"></i> Import
+                                    <input type="file" accept=".json" onchange="importTheme(event)" style="display: none;">
+                                </label>
+                                <button class="danger-btn" onclick="resetTheme()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
                             </div>
                         </div>
-                        
-                        <div class="theme-actions">
-                            <button class="secondary-btn" onclick="exportTheme()"><i class="fa-solid fa-download"></i> Export</button>
-                            <label class="secondary-btn file-input-label">
-                                <i class="fa-solid fa-upload"></i> Import
-                                <input type="file" accept=".json" onchange="importTheme(event)" style="display: none;">
-                            </label>
-                            <button class="danger-btn" onclick="resetTheme()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+
+                        <div class="settings-card">
+                            <h3>Network & Updates</h3>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">HTTP Proxy</div>
+                                    <div class="settings-item-desc">Set proxy configuration for network client calls.</div>
+                                </div>
+                                <input type="text" id="settingNetworkProxy" class="styled-input" placeholder="http://127.0.0.1:7890" style="width: 200px;" onchange="saveGeneralSettings()">
+                            </div>
+                            <div class="settings-item-row">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Auto-updates</div>
+                                    <div class="settings-item-desc">Automatically check for and pull application client upgrades.</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="settingAutoUpdate" onchange="saveGeneralSettings()">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
                         </div>
                     </div>
-                </div>
-                
-                <div class="token-usage">
-                    <h3>Token Usage</h3>
-                    <div class="token-usage-bar" style="width: 25%"></div>
-                </div>
-                <div class="skills-section">
-                    <h3 class="collapsible" onclick="toggleSkillsList()">
-                        <i class="fa-solid fa-chevron-down" id="skillsChevron"></i> 
-                        Skills (<span id="skillsCount">0</span>)
-                    </h3>
-                    <div class="skills-list" id="skillsList">
-                        <!-- Skills injected here -->
+                    
+                    <!-- Tab 2: Credentials & Keys -->
+                    <div class="settings-tab-content" id="settings-credentials" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>API Credentials</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Set provider API keys to grant Private Agent access to external models.</p>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">NVIDIA API Key</div>
+                                    <div class="settings-item-desc">Required for NVIDIA Nim hosted model routes.</div>
+                                </div>
+                                <input type="password" id="settingKeyNvidia" class="styled-input" style="width: 250px;" placeholder="nvapi-..." onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">OpenAI API Key</div>
+                                    <div class="settings-item-desc">Required for GPT-4o-mini and OpenAI models.</div>
+                                </div>
+                                <input type="password" id="settingKeyOpenai" class="styled-input" style="width: 250px;" placeholder="sk-..." onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Anthropic API Key</div>
+                                    <div class="settings-item-desc">Required for Claude models.</div>
+                                </div>
+                                <input type="password" id="settingKeyAnthropic" class="styled-input" style="width: 250px;" placeholder="sk-ant-..." onchange="saveCredentials()">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>Endpoint Overrides & Base URLs</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Optionally override default endpoint URLs and configure custom providers (e.g. Ollama, OpenRouter).</p>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">OpenAI Base URL</div>
+                                    <div class="settings-item-desc">Override OpenAI base URL (default: https://api.openai.com/v1).</div>
+                                </div>
+                                <input type="text" id="settingBaseOpenai" class="styled-input" style="width: 250px;" placeholder="https://api.openai.com/v1" onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">NVIDIA Base URL</div>
+                                    <div class="settings-item-desc">Override NVIDIA base URL (default: https://integrate.api.nvidia.com/v1).</div>
+                                </div>
+                                <input type="text" id="settingBaseNvidia" class="styled-input" style="width: 250px;" placeholder="https://integrate.api.nvidia.com/v1" onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Anthropic Base URL</div>
+                                    <div class="settings-item-desc">Override Anthropic base URL (default: https://api.anthropic.com).</div>
+                                </div>
+                                <input type="text" id="settingBaseAnthropic" class="styled-input" style="width: 250px;" placeholder="https://api.anthropic.com" onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Ollama Base URL</div>
+                                    <div class="settings-item-desc">Override Ollama local base URL (default: http://localhost:11434).</div>
+                                </div>
+                                <input type="text" id="settingBaseOllama" class="styled-input" style="width: 250px;" placeholder="http://localhost:11434" onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Custom Provider Base URL</div>
+                                    <div class="settings-item-desc">Base URL endpoint for generic OpenAI-compatible provider.</div>
+                                </div>
+                                <input type="text" id="settingBaseCustom" class="styled-input" style="width: 250px;" placeholder="https://api.example.com/v1" onchange="saveCredentials()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Custom Provider API Key</div>
+                                    <div class="settings-item-desc">API key credentials for custom provider.</div>
+                                </div>
+                                <input type="password" id="settingKeyCustom" class="styled-input" style="width: 250px;" placeholder="Custom API Key" onchange="saveCredentials()">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>Data Control</h3>
+                            <div class="settings-item-row" style="margin-bottom: 12px; align-items: flex-start;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Logs Folder</div>
+                                    <div class="settings-item-desc">Database transactions and background traces directory path.</div>
+                                    <div style="font-family: monospace; font-size: 0.76rem; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px; margin-top: 6px; word-break: break-all;">
+                                        C:/Users/SKV/.gemini/antigravity/brain/efd133f5-0288-4c16-9028-35aa693b82a9/.system_generated/logs
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="settings-item-row">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Config backup</div>
+                                    <div class="settings-item-desc">Save environment customizations to a local backup file.</div>
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="secondary-btn" onclick="backupConfig()"><i class="fa-solid fa-download"></i> Backup</button>
+                                    <button class="secondary-btn" onclick="triggerConfigRestore()"><i class="fa-solid fa-upload"></i> Restore</button>
+                                    <input type="file" id="configRestoreInput" accept=".json" style="display: none;" onchange="restoreConfig(event)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 3: Models & Aux -->
+                    <div class="settings-tab-content" id="settings-models" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Model Management</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Set primary models and context limits.</p>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Default Provider</div>
+                                    <div class="settings-item-desc">Select primary provider.</div>
+                                </div>
+                                <select id="settingDefaultProvider" class="styled-select" onchange="saveModelSettings()">
+                                    <option value="nvidia">NVIDIA</option>
+                                    <option value="openai">OpenAI</option>
+                                    <option value="anthropic">Anthropic</option>
+                                    <option value="ollama">Ollama (Local)</option>
+                                </select>
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 12px;">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Context Window Size</div>
+                                    <div class="settings-item-desc">Token budget context (0 = auto detect).</div>
+                                </div>
+                                <input type="number" id="settingContextWindow" class="styled-input" value="0" min="0" max="262144" style="width: 120px;" onchange="saveModelSettings()">
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>Auxiliary Model Task Delegation</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Save expensive tokens by distributing sub-tasks to smaller models.</p>
+                            <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                                <button class="select-btn-action" onclick="autoConfigureBestAuxModels()" style="font-size: 0.8rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Choose Best Models Automatically</button>
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 10px;">
+                                <span style="font-size: 0.85rem; font-weight: 500;">Vision Parsing</span>
+                                <input type="text" id="settingAuxVision" class="styled-input" placeholder="openai/gpt-4o-mini" style="width: 250px;" onchange="saveModelSettings()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 10px;">
+                                <span style="font-size: 0.85rem; font-weight: 500;">Web Extract / Search</span>
+                                <input type="text" id="settingAuxWeb" class="styled-input" placeholder="nvidia/meta/llama-3.1-8b-instruct" style="width: 250px;" onchange="saveModelSettings()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 10px;">
+                                <span style="font-size: 0.85rem; font-weight: 500;">Context Summarization</span>
+                                <input type="text" id="settingAuxSummarize" class="styled-input" placeholder="nvidia/meta/llama-3.1-8b-instruct" style="width: 250px;" onchange="saveModelSettings()">
+                            </div>
+                            <div class="settings-item-row" style="margin-bottom: 10px;">
+                                <span style="font-size: 0.85rem; font-weight: 500;">Session Search</span>
+                                <input type="text" id="settingAuxSession" class="styled-input" placeholder="openai/gpt-4o-mini" style="width: 250px;" onchange="saveModelSettings()">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 4: Tool Sets -->
+                    <div class="settings-tab-content" id="settings-tools" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Enable / Disable Tool Sets</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Disable tool groups to prevent agent authorization prompts for unused features.</p>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;" id="toolSetsTogglesList">
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-globe"></i> web</span>
+                                    <input type="checkbox" id="toolSet_web" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-square-poll-horizontal"></i> browser</span>
+                                    <input type="checkbox" id="toolSet_browser" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-terminal"></i> shell</span>
+                                    <input type="checkbox" id="toolSet_shell" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-regular fa-file-code"></i> code</span>
+                                    <input type="checkbox" id="toolSet_code" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-regular fa-folder-open"></i> file</span>
+                                    <input type="checkbox" id="toolSet_file" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-eye"></i> vision</span>
+                                    <input type="checkbox" id="toolSet_vision" checked onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-volume-high"></i> tts</span>
+                                    <input type="checkbox" id="toolSet_tts" onchange="saveToolsets()">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-atom"></i> science plugins</span>
+                                    <input type="checkbox" id="toolSet_science" checked onchange="saveToolsets()">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>Community Skills Library</h3>
+                            <p class="modal-desc" style="margin-bottom: 12px;">Locally loaded community skills.</p>
+                            <div class="skills-list" id="settingsSkillsList" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+                                <!-- Loader placeholder -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 5: Schedules -->
+                    <div class="settings-tab-content" id="settings-schedules" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Scheduled Cron Tasks</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Automate background jobs and dispatch results to platform channels.</p>
+                            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
+                                <h4 style="margin-bottom: 8px; font-size: 0.85rem;">Active Jobs</h4>
+                                <div id="cronJobsList" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No active cron schedules. Create one below.</div>
+                                </div>
+                            </div>
+                            
+                            <h4>Create New Scheduled Job</h4>
+                            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                                <div style="display: flex; gap: 12px;">
+                                    <input type="text" id="cronJobName" class="styled-input" placeholder="Job Name (e.g. Daily Stats)" style="flex: 1;">
+                                    <select id="cronJobSchedule" class="styled-select" style="width: 150px;">
+                                        <option value="hourly">Every Hour</option>
+                                        <option value="daily">Every Day</option>
+                                        <option value="weekly">Every Week</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="cronJobCommand" class="styled-input" placeholder="Command to execute (e.g., 'Run daily summaries report')">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Delivery Channel</span>
+                                    <select id="cronJobGateway" class="styled-select" style="width: 200px;">
+                                        <option value="console">Console Log</option>
+                                        <option value="telegram">Telegram Channel</option>
+                                        <option value="discord">Discord Server</option>
+                                        <option value="slack">Slack Workspace</option>
+                                    </select>
+                                </div>
+                                <button class="select-btn-action" onclick="addCronJob()" style="align-self: flex-end; padding: 8px 16px;"><i class="fa-solid fa-plus"></i> Add Scheduled Job</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 6: Memory & Soul -->
+                    <div class="settings-tab-content" id="settings-memory" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Environment Profiles</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Create completely isolated workspaces for distinct projects.</p>
+                            <div class="settings-item-row">
+                                <div class="settings-item-info">
+                                    <div class="settings-item-title">Active Profile</div>
+                                    <div class="settings-item-desc">Toggle workspace environments.</div>
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <select id="settingActiveProfile" class="styled-select" style="width: 150px;" onchange="switchProfile()">
+                                        <option value="default">Default Profile</option>
+                                        <option value="work">Work Environment</option>
+                                        <option value="personal">Personal profile</option>
+                                    </select>
+                                    <button class="secondary-btn" onclick="createNewProfile()"><i class="fa-solid fa-plus"></i> Create</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3>Agent Soul & System Customization</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Tailor the core personality rules and default instructions.</p>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div>
+                                    <div style="font-size: 0.85rem; font-weight: 500; margin-bottom: 6px;">Soul Customization (SOUL.md)</div>
+                                    <textarea id="settingSoulMd" class="styled-textarea" rows="4" style="width: 100%; font-family: monospace; font-size: 0.8rem;" placeholder="e.g. 'You are a witty, analytical coder...'"></textarea>
+                                </div>
+                                <div>
+                                    <div style="font-size: 0.85rem; font-weight: 500; margin-bottom: 6px;">Global System Instructions</div>
+                                    <textarea id="settingGlobalSystem" class="styled-textarea" rows="4" style="width: 100%; font-family: monospace; font-size: 0.8rem;" placeholder="e.g. 'Always write Python functions with complete docstrings...'"></textarea>
+                                </div>
+                                <button class="select-btn-action" onclick="saveMemorySettings()" style="align-self: flex-end; padding: 8px 16px;"><i class="fa-solid fa-floppy-disk"></i> Save Customizations</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 7: Gateways -->
+                    <div class="settings-tab-content" id="settings-gateway" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Messaging Gateways</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Integrate your agent presence into 16+ external platforms.</p>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-brands fa-telegram"></i> Telegram</span>
+                                    <input type="checkbox" id="gateway_telegram" onchange="toggleGatewayRow('telegram')">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-brands fa-discord"></i> Discord</span>
+                                    <input type="checkbox" id="gateway_discord" onchange="toggleGatewayRow('discord')">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-brands fa-slack"></i> Slack</span>
+                                    <input type="checkbox" id="gateway_slack" onchange="toggleGatewayRow('slack')">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-brands fa-whatsapp"></i> WhatsApp</span>
+                                    <input type="checkbox" id="gateway_whatsapp" onchange="toggleGatewayRow('whatsapp')">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-envelope"></i> Email</span>
+                                    <input type="checkbox" id="gateway_email" onchange="toggleGatewayRow('email')">
+                                </label>
+                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                    <span><i class="fa-solid fa-house"></i> Home Assistant</span>
+                                    <input type="checkbox" id="gateway_hass" onchange="toggleGatewayRow('hass')">
+                                </label>
+                            </div>
+                            
+                            <!-- Telegram credentials form card -->
+                            <div class="gateway-config-card" id="gatewayConfig_telegram" style="display: none; background: rgba(0,0,0,0.2); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px;">
+                                <h4 style="margin-bottom: 8px;"><i class="fa-brands fa-telegram"></i> Telegram Gateway Credentials</h4>
+                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                    <input type="text" id="tgBotToken" class="styled-input" placeholder="Bot Token (e.g. 123456789:ABC...)" onchange="saveGatewayCredentials('telegram')">
+                                    <input type="text" id="tgAllowedChats" class="styled-input" placeholder="Allowed Chat IDs (comma-separated, e.g. -100123456)" onchange="saveGatewayCredentials('telegram')">
+                                </div>
+                            </div>
+                            
+                            <!-- Discord credentials form card -->
+                            <div class="gateway-config-card" id="gatewayConfig_discord" style="display: none; background: rgba(0,0,0,0.2); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px; margin-top: 10px;">
+                                <h4 style="margin-bottom: 8px;"><i class="fa-brands fa-discord"></i> Discord Gateway Credentials</h4>
+                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                    <input type="text" id="discordWebhook" class="styled-input" placeholder="Webhook URL" onchange="saveGatewayCredentials('discord')">
+                                    <input type="text" id="discordBotToken" class="styled-input" placeholder="Bot Token" onchange="saveGatewayCredentials('discord')">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab 8: MCP Servers -->
+                    <div class="settings-tab-content" id="settings-mcp" style="display: none; flex-direction: column; gap: 16px;">
+                        <div class="settings-card">
+                            <h3>Model Context Protocol (MCP)</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Link external MCP server nodes to share database structures and persistent modules.</p>
+                            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
+                                <h4 style="margin-bottom: 8px; font-size: 0.85rem;">Active Servers</h4>
+                                <div id="mcpServersList" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <!-- Render list items dynamically -->
+                                </div>
+                            </div>
+                            
+                            <h4>Add New MCP Server</h4>
+                            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                                <div style="display: flex; gap: 12px;">
+                                    <input type="text" id="mcpServerName" class="styled-input" placeholder="Server Name (e.g. gcalendar)" style="flex: 1;">
+                                    <input type="text" id="mcpServerCommand" class="styled-input" placeholder="Run Command (e.g. npx, uvx)" style="width: 150px;">
+                                </div>
+                                <input type="text" id="mcpServerArgs" class="styled-input" placeholder="Arguments (e.g. -y @modelcontextprotocol/server-google-calendar)">
+                                <button class="select-btn-action" onclick="addMcpServer()" style="align-self: flex-end; padding: 8px 16px;"><i class="fa-solid fa-plus"></i> Add MCP Server</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="app.js?v=29"></script>
+    <script src="app.js?v=45"></script>
     <!-- Service Worker Registration for PWA -->
     <script>
     // Prevent browser PWA install prompt
