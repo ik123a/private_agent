@@ -4,8 +4,9 @@ import uuid
 import asyncio
 from datetime import datetime
 from backend.core.router import router
+from backend.core.paths import DATA_DIR
 
-HISTORY_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "compare_history.json")
+HISTORY_FILE = str(DATA_DIR / 'compare_history.json')
 
 class ModelCompareManager:
     @staticmethod

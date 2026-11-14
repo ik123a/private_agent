@@ -2,15 +2,15 @@ import datetime
 import os
 import re
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 import uvicorn
 import yaml
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.core.command_manager import CommandManager
 from backend.core.plugin_manager import PluginManager
@@ -19,28 +19,45 @@ from backend.core.router import router
 from backend.core.media import MediaEngine, MEDIA_DIR
 from backend.core.subagents import SubagentManager
 from backend.core.scheduler import cron_scheduler
+from backend.core.paths import DATA_DIR, FRONTEND_DIR, PLUGINS_DIR
+from backend.core.credentials import CredentialStore, SECRET_FIELDS, load_settings
+from backend.api.security import LocalSecurityMiddleware
+from backend.api.run_routes import run_router, store as run_store, engine as run_engine
+from backend.api.artifact_routes import build_artifact_router
+from backend.api.mcp_routes import build_mcp_router
+from backend.core.mcp_client import MCPManager
 
 from backend.gateway.slack_connector import slack_router
 from backend.gateway.discord_connector import discord_router
+from backend.api.orchestrator_routes import orchestrator_router
 
 app = FastAPI(title="Private Downloadable Agent API")
 
 # CORS Configuration
 # For production, set PRIVATE_AGENT_ALLOWED_ORIGINS env var (comma-separated URLs)
 # Example: PRIVATE_AGENT_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080
-_allowed_origins = ["*"]
+_allowed_origins = ["http://127.0.0.1:8002", "http://localhost:8002"]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
 )
+app.add_middleware(LocalSecurityMiddleware)
+app.include_router(run_router)
+app.include_router(build_artifact_router(lambda:run_store))
+mcp_manager = MCPManager(DATA_DIR / 'mcp_servers.json')
+run_engine.registry.mcp = mcp_manager
+app.include_router(build_mcp_router(mcp_manager))
 
 # OpenClaw Integrations
 app.include_router(slack_router)
 app.include_router(discord_router)
+
+# Multi-Model Orchestrator & Lifecycle
+app.include_router(orchestrator_router)
 
 @app.middleware("http")
 async def add_no_cache_header(request: Request, call_next):
@@ -61,12 +78,15 @@ class ChatRequest(BaseModel):
     prompt_engineer: Optional[bool] = False
     images: Optional[List[str]] = None
     history: Optional[List[dict]] = None
+    allow_private_context: bool = False
 
 plugin_manager = PluginManager()
 orchestrator = AgentOrchestrator()
 
 @app.on_event("startup")
 async def startup_event():
+    cron_scheduler.bind(run_engine)
+    run_store.recover_interrupted()
     # Automatically download/update skills and dependencies on startup
     await plugin_manager.initialize_plugins()
     await cron_scheduler.start()
@@ -112,6 +132,14 @@ async def startup_event():
     except Exception as e:
         print(f"Error seeding memory files: {e}")
 
+@app.on_event("shutdown")
+async def shutdown_event():
+    await cron_scheduler.stop()
+    await run_engine.shutdown()
+    await mcp_manager.shutdown()
+    from backend.core.preview_sessions import preview_manager
+    preview_manager.close()
+
 @app.get("/health")
 async def health_check():
     """Health check endpoint to verify backend status."""
@@ -128,32 +156,39 @@ async def get_models():
     models = await router.get_available_models()
     return {"models": models}
 
-SETTINGS_PATH = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "settings.json"))
+SETTINGS_PATH = str(DATA_DIR / 'settings.json')
 
 @app.get("/api/settings")
 async def get_settings():
-    import json
-    if os.path.exists(SETTINGS_PATH):
-        try:
-            with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            print(f"Error reading settings.json: {e}")
-    return {}
+    config = load_settings()
+    public = {key: value for key, value in config.items() if key not in SECRET_FIELDS}
+    public['configuredCredentials'] = {key: bool(config.get(key)) for key in SECRET_FIELDS}
+    return public
 
 @app.post("/api/settings")
 async def save_settings(request: Request):
     import json
     try:
         body = await request.json()
+        if not isinstance(body, dict):
+            raise HTTPException(400, 'Settings must be an object.')
+        current = load_settings()
+        secrets_to_save = {key: body.get(key) or current.get(key) for key in SECRET_FIELDS
+                           if body.get(key) or current.get(key)}
+        if secrets_to_save:
+            CredentialStore().set_many(secrets_to_save)
+        current.update({key: value for key, value in body.items() if key not in SECRET_FIELDS})
+        public = {key: value for key, value in current.items() if key not in SECRET_FIELDS}
         os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
-        with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
-            json.dump(body, f, indent=2)
+        temporary = SETTINGS_PATH + '.tmp'
+        with open(temporary, "w", encoding="utf-8") as f:
+            json.dump(public, f, indent=2)
+        os.replace(temporary, SETTINGS_PATH)
         return {"status": "saved"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-CONVERSATIONS_PATH = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "conversations.json"))
+CONVERSATIONS_PATH = str(DATA_DIR / 'conversations.json')
 
 @app.get("/api/conversations")
 async def get_conversations():
@@ -181,7 +216,7 @@ async def save_conversations(request: Request):
 @app.get("/api/skills")
 async def get_skills():
     skills = []
-    skills_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "plugins", "skills")
+    skills_dir = str(PLUGINS_DIR / 'skills')
     if os.path.exists(skills_dir):
         for item in os.listdir(skills_dir):
             skill_path = os.path.join(skills_dir, item, "SKILL.md")
@@ -238,7 +273,9 @@ async def add_skill(req: SkillAddRequest):
     try:
         # Sanitize name for folder name
         folder_name = re.sub(r'[^a-zA-Z0-9_-]', '_', req.name.lower().strip())
-        skills_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "plugins", "skills")
+        skills_dir = str(DATA_DIR / 'generated_skills')
+        if not folder_name:
+            raise HTTPException(400, 'Skill name is required.')
         os.makedirs(skills_dir, exist_ok=True)
         
         skill_folder = os.path.join(skills_dir, folder_name)
@@ -268,19 +305,20 @@ tags: {tags_str}
 ## How
 {req.how}
 """
-        with open(skill_path, "w", encoding="utf-8") as f:
+        with open(skill_path, "x", encoding="utf-8") as f:
             f.write(content)
             
-        return {"status": "created", "name": req.name}
+        return {"status": "pending_review", "name": req.name}
+    except FileExistsError:
+        raise HTTPException(409, 'A draft with this name already exists.') from None
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create skill: {e}")
 
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
-    print(f"CHAT MESSAGE RECEIVED (STREAMING): {request.message} (mode: {request.mode}, search: {request.web_search}, terminal: {request.terminal}, deep_research: {request.deep_research})")
     if "FRONTEND_ERROR" in request.message or "FRONTEND_REJECTION" in request.message:
-        return {"response": {"final_response": "Logged frontend error successfully."}}
+        raise HTTPException(status_code=400, detail='Frontend diagnostic reports are not stored. Inspect the browser console.')
         
     async def event_generator():
         import asyncio
@@ -304,6 +342,8 @@ async def chat(request: ChatRequest):
                     auto_approve=request.auto_approve or False,
                     prompt_engineer=request.prompt_engineer or False,
                     history=request.history,
+                    allow_private_context=request.allow_private_context,
+                    images=request.images,
                     on_draft=on_draft_update
                 )
                 await queue.put({"type": "done", "response": response})
@@ -347,6 +387,8 @@ async def approve_command(command_id: str, auto_approve: bool = False):
             raise HTTPException(status_code=404, detail="Command not found or already handled")
             
         result = await CommandManager.approve(command_id)
+        if result['execution_result'].get('security_rejected') or result['command'].get('execution_uncertain'):
+            return {**result, 'updated_response': None}
         
         updated_response = None
         if "conversation_context" in pending:
@@ -416,12 +458,17 @@ async def get_compare_history():
 from backend.core.research import DeepResearchManager
 
 class ResearchRequest(BaseModel):
-    query: str
-    model: str = "nvidia/llama-3.1-8b"
+    query: str = Field(min_length=1,max_length=2000)
+    model: str = Field(default="nvidia/llama-3.1-8b",min_length=1,max_length=200)
 
 @app.post("/api/research/start")
 async def start_research(req: ResearchRequest):
-    task_id = await DeepResearchManager.start_research(req.query, req.model)
+    try:
+        task_id = await DeepResearchManager.start_research(req.query, req.model)
+    except PermissionError:
+        raise HTTPException(403,'Web research is disabled by privacy policy.') from None
+    except ValueError:
+        raise HTTPException(400,'Invalid research request.') from None
     return {"task_id": task_id, "status": "running"}
 
 @app.get("/api/research/status/{task_id}")
@@ -758,14 +805,35 @@ async def api_get_media_gallery():
 # 2. Multi-Agent & Subagent Swarm APIs
 # ==========================================
 class SubagentSpawnRequest(BaseModel):
-    role: str
-    prompt: str
-    model_id: Optional[str] = "nvidia/deepseek-ai/deepseek-r1"
+    """Durable compatibility spawn body; extra authority, model and routing
+    fields are rejected so model/routing always stay inherited from the
+    eligible parent run."""
+    model_config = ConfigDict(extra='forbid')
+    parent_id: str = Field(min_length=1, max_length=128)
+    key: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=200)
+    prompt: str = Field(min_length=1, max_length=20000)
+    max_model_calls: int = Field(default=2, ge=1, le=100)
+    max_seconds: int = Field(default=60, ge=1, le=3600)
+    owned_paths: Optional[List[str]] = Field(default=None, max_length=20)
+    required_fields: Optional[List[str]] = Field(default=None, max_length=20)
 
 @app.post("/api/subagents/spawn")
 async def api_spawn_subagent(req: SubagentSpawnRequest):
-    agent = SubagentManager.spawn(role=req.role, prompt=req.prompt, model_id=req.model_id)
-    return {"status": "spawned", "agent": agent.to_dict()}
+    """Compatibility entry point: creates a report-only durable child through
+    the shared RunStore/RunEngine. HTTP 201 for a new child, 200 for an
+    identical retry; duplicates never restart execution."""
+    try:
+        result = await SubagentManager.spawn_durable(
+            parent_id=req.parent_id, key=req.key, role=req.role,
+            prompt=req.prompt, max_model_calls=req.max_model_calls,
+            max_seconds=req.max_seconds, owned_paths=req.owned_paths,
+            required_fields=req.required_fields)
+    except KeyError:
+        raise HTTPException(status_code=404, detail='Parent run not found.') from None
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return JSONResponse(result, status_code=201 if result['created'] else 200)
 
 @app.get("/api/subagents/list")
 async def api_list_subagents():
@@ -776,16 +844,27 @@ class SubagentMsgRequest(BaseModel):
 
 @app.post("/api/subagents/{agent_id}/message")
 async def api_message_subagent(agent_id: str, req: SubagentMsgRequest):
+    if SubagentManager.get(agent_id) is None:
+        record = SubagentManager.get_record(agent_id)
+        if record is not None:
+            # Durable children and saved history cannot take follow-up
+            # messages; never fall back to a separate legacy model loop.
+            raise HTTPException(status_code=409, detail=(
+                'Follow-up messages are not supported for this worker record; '
+                'use the durable run controls instead.'))
+        raise HTTPException(status_code=404, detail='Subagent not found.')
     try:
         result = await SubagentManager.send_message(agent_id, req.message)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return result
 
 @app.delete("/api/subagents/{agent_id}")
 async def api_kill_subagent(agent_id: str):
-    success = SubagentManager.kill(agent_id)
-    return {"status": "killed" if success else "not_found"}
+    try:
+        return await SubagentManager.cancel(agent_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail='Subagent not found.') from None
 
 # ==========================================
 # 3. 24/7 Async Background Cron Schedules
@@ -793,27 +872,52 @@ async def api_kill_subagent(agent_id: str):
 class ScheduleAddRequest(BaseModel):
     name: str
     prompt: str
-    interval_seconds: int = 3600
+    interval_seconds: int = Field(default=3600, ge=10, le=604800)
     target: Optional[str] = "web"
+    model_id: str = 'ollama/llama3.2'
+    max_model_calls: int = Field(default=12, ge=1, le=100)
+    max_tool_calls: int = Field(default=10, ge=1, le=100)
+    max_seconds: int = Field(default=300, ge=1, le=3600)
 
 @app.get("/api/schedules")
 async def api_list_schedules():
-    return {"schedules": cron_scheduler.list_jobs()}
+    return {"schedules": cron_scheduler.list_jobs(), 'scheduler_error': cron_scheduler.error}
 
 @app.post("/api/schedules")
 async def api_add_schedule(req: ScheduleAddRequest):
-    job = cron_scheduler.add_job(
-        name=req.name,
-        prompt=req.prompt,
-        interval_seconds=req.interval_seconds,
-        target=req.target
-    )
+    if req.target != 'web':
+        raise HTTPException(400, 'Only local web delivery is implemented.')
+    try:
+        job = cron_scheduler.add_job(**req.model_dump())
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
     return {"status": "created", "job": job}
 
 @app.delete("/api/schedules/{job_id}")
 async def api_delete_schedule(job_id: str):
     deleted = cron_scheduler.delete_job(job_id)
-    return {"status": "deleted" if deleted else "not_found"}
+    return {"status": "archived" if deleted else "not_found"}
+
+
+class ScheduleEnabledRequest(BaseModel):
+    enabled: bool
+
+
+@app.post('/api/schedules/{job_id}/enabled')
+async def api_enable_schedule(job_id: str, req: ScheduleEnabledRequest):
+    try:
+        cron_scheduler.set_enabled(job_id, req.enabled)
+        return {'schedules': cron_scheduler.list_jobs()}
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from None
+
+
+@app.post('/api/schedules/{job_id}/occurrences/{occurrence_id}/{operation}')
+async def api_control_occurrence(job_id: str, occurrence_id: str, operation: Literal['pause','resume','cancel']):
+    try:
+        return await cron_scheduler.control(job_id,occurrence_id,operation)
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from None
 
 # ==========================================
 # 4. Native Git Version Control APIs
@@ -823,7 +927,8 @@ async def api_git_status():
     import subprocess
     try:
         res = subprocess.run(["git", "status", "--short"], capture_output=True, text=True, timeout=5)
-        return {"status": res.stdout, "branch": "main"}
+        branch = subprocess.run(['git', 'branch', '--show-current'], capture_output=True, text=True, timeout=5)
+        return {"status": res.stdout, "branch": branch.stdout.strip()}
     except Exception as e:
         return {"status": "Git not initialized or error", "error": str(e)}
 
@@ -841,7 +946,7 @@ if os.path.exists(MEDIA_DIR):
     app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 # Serve the frontend
-frontend_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend")
+frontend_dir = str(FRONTEND_DIR)
 if os.path.exists(frontend_dir):
     app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 

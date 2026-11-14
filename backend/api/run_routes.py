@@ -1,0 +1,245 @@
+import asyncio
+import json
+from typing import Literal
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+from pydantic import ValidationError
+from backend.core.artifact_models import ArtifactError,ArtifactReference,valid_conversation,valid_id
+from backend.api.artifact_routes import bounded_json,failure
+from backend.core.paths import DATA_DIR, workspace_root
+from backend.core.healing import HealingModule
+from backend.core.runs import RunStore, RunEngine, TERMINAL
+from backend.core.tool_registry import ToolRegistry
+from backend.core.execution_model import ExecutionModel
+from backend.core.capabilities import ModelCapabilities
+from backend.core.provider_policy import check_provider_chain
+from backend.core.goal_acceptance import AcceptanceCheck
+
+run_router = APIRouter(prefix='/api/runs')
+store = RunStore(DATA_DIR / 'runs.sqlite3')
+execution_model = ExecutionModel()
+engine = RunEngine(store, ToolRegistry(workspace_root()), execution_model)
+
+
+class RunEventResponse(StreamingResponse):
+    send_timeout=10
+
+    async def __call__(self,scope,receive,send):
+        async def bounded_send(message):
+            await asyncio.wait_for(send(message),self.send_timeout)
+        await super().__call__(scope,receive,bounded_send)
+
+
+class RunRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    goal: str = Field(min_length=1, max_length=20000)
+    model: str = Field(default='ollama/llama3.2', max_length=200)
+    max_model_calls: int = Field(default=12, ge=1, le=100)
+    max_tool_calls: int = Field(default=10, ge=1, le=100)
+    max_seconds: int = Field(default=300, ge=1, le=3600)
+    routing_policy: Literal['local_only', 'balanced', 'nvidia_only', 'selected_model', 'custom_chain'] = 'local_only'
+    fallback_models: list[str] = Field(default_factory=list, max_length=5)
+    allow_workspace_content: bool = False
+    allow_cross_provider_fallback: bool = False
+    streaming: bool = True
+    allow_provider_reasoning: bool = False
+    conversation_id:str | None=Field(default=None,max_length=128)
+    allow_artifacts:bool=False
+    allow_artifact_source_disclosure:bool=False
+    artifact_ids:list[str]=Field(default_factory=list,max_length=10)
+    artifact_references:list[ArtifactReference]=Field(default_factory=list,max_length=10)
+    acceptance_checks:list[AcceptanceCheck] | None=Field(default=None,max_length=10)
+
+
+def get_run(run_id):
+    try:
+        return store.public_snapshot(run_id)
+    except KeyError:
+        raise HTTPException(404, 'Run not found.') from None
+
+
+@run_router.get('')
+def list_runs():
+    return {'runs': [store.public_snapshot(run['id']) for run in store.list()]}
+
+
+@run_router.post('')
+async def create_run(request: Request):
+    try:
+        req=RunRequest.model_validate(await bounded_json(request))
+        for identifier in req.artifact_ids:valid_id(identifier)
+    except ArtifactError as error:return failure(error)
+    except (ValueError,TypeError,ValidationError):return failure(ArtifactError('RUN_REQUEST_INVALID'))
+    try:
+        check_provider_chain(req.model, req.fallback_models, req.routing_policy, req.allow_cross_provider_fallback)
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(400, str(exc)) from None
+    if req.routing_policy == 'local_only' and any(not m.startswith('ollama/') for m in [req.model] + req.fallback_models):
+        raise HTTPException(400, 'Local-only runs require Ollama models.')
+    try:run = store.create(**req.model_dump())
+    except ArtifactError as error:return failure(error)
+    await engine.start(run['id'])
+    return store.public_snapshot(run['id'])
+
+
+class CreateChildRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    key: str = Field(min_length=1, max_length=200)
+    role: str = Field(min_length=1, max_length=200)
+    goal: str = Field(min_length=1, max_length=20000)
+    max_model_calls: int = Field(default=2, ge=1, le=100)
+    max_seconds: int = Field(default=60, ge=1, le=3600)
+    owned_paths: list[str] = Field(default_factory=list, max_length=100)
+    required_fields: list[str] = Field(default_factory=list, max_length=100)
+    dependencies: list[str] = Field(default_factory=list, max_length=100)
+
+    @field_validator('max_model_calls', 'max_seconds', mode='before')
+    @classmethod
+    def reject_bool_budget(cls, v):
+        if type(v) is not int:
+            raise ValueError('Budgets must be strict integers, not booleans, strings, or floats.')
+        return v
+
+    @field_validator('key', 'role', 'goal')
+    @classmethod
+    def reject_blank_strings(cls, v):
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError('Must be a non-empty string.')
+        return v
+
+    @field_validator('owned_paths', 'required_fields', 'dependencies')
+    @classmethod
+    def validate_string_sequence(cls, v):
+        if not isinstance(v, list):
+            raise ValueError('Must be a list.')
+        for item in v:
+            if not isinstance(item, str) or not item.strip() or len(item) > 1024:
+                raise ValueError('List items must be non-empty strings.')
+        return v
+
+
+@run_router.post('/{parent_id}/children')
+async def create_child(parent_id: str, request: Request):
+    get_run(parent_id)
+    try:
+        body = await bounded_json(request)
+        req = CreateChildRequest.model_validate(body)
+    except ArtifactError as error:
+        return failure(error)
+    except (ValueError, TypeError, ValidationError) as exc:
+        raise HTTPException(400, f'Invalid child request: {exc}') from None
+
+    try:
+        child, created = store.create_child(
+            parent_id,
+            key=req.key,
+            role=req.role,
+            goal=req.goal,
+            max_model_calls=req.max_model_calls,
+            max_seconds=req.max_seconds,
+            owned_paths=req.owned_paths,
+            required_fields=req.required_fields,
+            dependencies=req.dependencies,
+        )
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+
+    return JSONResponse(
+        content={'child': store.public_snapshot(child['id']), 'created': created},
+        status_code=201 if created else 200,
+    )
+
+
+@run_router.get('/{parent_id}/children')
+def get_children(parent_id: str):
+    get_run(parent_id)
+    try:
+        results = store.get_child_results(parent_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return results
+
+
+@run_router.get('/tools')
+def tools():
+    return {'tools': engine.registry.schemas(), 'workspace': str(engine.registry.root)}
+
+
+@run_router.get('/capabilities')
+def capabilities():
+    return {'models':execution_model.capabilities.list()}
+
+
+@run_router.put('/capabilities')
+def configure_capabilities(record: ModelCapabilities):
+    if record.verification_status not in {'configured', 'unverified'}:
+        raise HTTPException(400, 'Manual entries must be labeled configured, not probed or documented.')
+    return execution_model.capabilities.put(record).model_dump()
+
+
+@run_router.get('/{run_id}')
+def read_run(run_id: str):
+    return get_run(run_id)
+
+
+@run_router.get('/{run_id}/events')
+def events(run_id: str, after: int = 0):
+    get_run(run_id)
+    return {'events': store.events(run_id, max(0, after))}
+
+
+@run_router.get('/{run_id}/stream')
+async def stream(run_id: str, request: Request, after: int = 0):
+    get_run(run_id)
+    try:
+        after = max(after, int(request.headers.get('last-event-id', '0')))
+    except ValueError:
+        raise HTTPException(400, 'Invalid event cursor.') from None
+
+    async def generate():
+        cursor = max(0, after)
+        while not await request.is_disconnected():
+            records = store.event_page(run_id, cursor)
+            for event in records:
+                if await request.is_disconnected(): return
+                cursor = event['id']
+                yield 'id: ' + str(cursor) + '\ndata: ' + json.dumps(event) + '\n\n'
+            state = store.get(run_id)['state']
+            if not records and state not in {'QUEUED', 'PLANNING', 'RUNNING', 'VERIFYING', 'RECOVERING'}:
+                break
+            yield ': heartbeat\n\n'
+            await asyncio.sleep(0.5)
+    return RunEventResponse(generate(), media_type='text/event-stream',headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})
+
+
+class ApprovalRequest(BaseModel):
+    approved: bool
+    action_id: str = Field(min_length=1, max_length=128)
+
+
+@run_router.post('/{run_id}/approval')
+async def approval(run_id: str, req: ApprovalRequest):
+    get_run(run_id)
+    try:
+        await engine.approve(run_id, req.approved, req.action_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return store.public_snapshot(run_id)
+
+
+@run_router.post('/{run_id}/{operation}')
+async def control(run_id: str, operation: Literal['pause', 'resume', 'cancel', 'start']):
+    get_run(run_id)
+    try:
+        if operation in {'resume', 'start'}:
+            await engine.start(run_id)
+        else:
+            await engine.stop(run_id, 'PAUSED' if operation == 'pause' else 'CANCELLED')
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return store.public_snapshot(run_id)

@@ -3,9 +3,10 @@ import json
 import uuid
 from datetime import datetime
 from fastapi import HTTPException
+from backend.core.paths import DATA_DIR
 
-NOTES_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "notes.json")
-TASKS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "tasks.json")
+NOTES_FILE = str(DATA_DIR / 'notes.json')
+TASKS_FILE = str(DATA_DIR / 'tasks.json')
 ALLOWED_PRIORITIES = {"low", "medium", "high"}
 ALLOWED_COLORS = {"#fef08a", "#fbcfe8", "#bfdbfe", "#bbf7d0"}
 

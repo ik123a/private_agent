@@ -1,13 +1,23 @@
 // Private Agent Service Worker
 // PWA offline support, caching, and push notifications
 
-const CACHE_NAME = 'private-agent-v45';
+const CACHE_NAME = 'private-agent-v56';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
   '/app.js',
-  '/manifest.json'
+  '/manifest.json', '/security.js', '/workspace.js', '/workspace.css',
+  '/activity-state.js', '/activity.js', '/activity.css', '/atelier-tokens.css',
+  '/atelier.css', '/shell.js',
+  '/artifact-state.js', '/artifact-approval.js',
+  '/artifact-panel.js', '/artifact-editor.js', '/artifact.css',
+  '/artifact-integration.js', '/artifact-chat.js',
+  '/vendor/marked.umd.js', '/vendor/purify.min.js',
+  '/vendor/fontawesome/css/all.min.css',
+  '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  '/vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  '/vendor/fontawesome/webfonts/fa-brands-400.woff2'
 ];
 
 // Install event - cache static assets
@@ -46,6 +56,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  if(url.origin!==self.location.origin||url.pathname.startsWith('/vendor/artifacts/')||url.pathname.startsWith('/preview/'))return;
 
   // Skip non-GET requests
   if (request.method !== 'GET') return;

@@ -1,0 +1,177 @@
+---
+import Base from "../layouts/Base.astro";
+
+const entries = [
+  {
+    date: "2026-11-11",
+    tag: "Execution core",
+    title: "M1 acceptance passed — durable lifecycle, approval expiry, bounded admission",
+    tests: "368 Python tests · 76 Node tests",
+    points: [
+      "Validated run lifecycle with durable IDs, events and model/tool attempts",
+      "Approvals receive a 15-minute server deadline; expiry pauses and requires a fresh proposal",
+      "Exact atomic dispatch claiming and bounded independent admission (4 active / 64 waiting)",
+      "Typed digest-only tool receipts, structured failures, rollback/replay protection, restart reconciliation",
+    ],
+  },
+  {
+    date: "2026-11-11",
+    tag: "Safety",
+    title: "Private Agent 2.0 safety checkpoint",
+    tests: "310 Python tests · 76 Node tests",
+    points: [
+      "Fixed terminal run resurrection with transactional rollback",
+      "Removed generated host execution from verification paths; unsafe alternate pipeline disabled behind 503s",
+      "Restored local security, workspace, artifact and Atelier entry integration",
+      "Profile truthfulness and explicit-only service-worker refresh",
+    ],
+  },
+  {
+    date: "2026-11-06",
+    tag: "Research",
+    title: "Research evidence round — bounded snippet provenance",
+    tests: "292 distinct Python cases · 73 Node tests",
+    points: [
+      "Background research retains bounded search snippets with URLs, timestamps and hashes",
+      "No-evidence or invalid-reference completion is rejected",
+      "Sources view enabled with text-only metadata; inert Markdown blocks unsafe links",
+      "Semantic synthesis and export remain partial — stated, not claimed",
+    ],
+  },
+  {
+    date: "2026-11-06",
+    tag: "Hardening",
+    title: "Harness challenge R1 — fabricated-claim rejection",
+    tests: "279 Python tests · 73 Node tests",
+    points: [
+      "Closed MCP observation exemption that allowed COMPLETED after a fabricated nonexistent-file claim",
+      "New scenarios cover fake file/delete/publish claims and injected writes requiring exact approval",
+      "Stale MCP approvals are rejected; denial cancels without write",
+    ],
+  },
+  {
+    date: "2026-11-06",
+    tag: "Audit",
+    title: "Complete capability audit — 138 capabilities",
+    tests: "full Python/browser + Node suites",
+    points: [
+      "Every capability mapped to source, tests and evidence (97 implemented, 26 partial, 11 missing, 3 disabled, 1 mocked at repair round)",
+      "Seven defect groups repaired or truthfully disabled",
+      "Browser profiles are persistent labels with shared backend state — documented as such",
+    ],
+  },
+];
+---
+
+<Base
+  title="Changelog — Private Agent"
+  description="Verified development checkpoints with recorded test runs. Versioned releases will be listed here once publishing begins."
+  path="changelog"
+>
+<section class="hero-c">
+  <div class="container">
+    <p class="eyebrow reveal">Changelog</p>
+    <h1 class="display c-title reveal" style="--reveal-delay: 0.06s">Verified checkpoints</h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      No versioned releases have been published yet. This log lists verified
+      development checkpoints — each backed by a full, recorded test run in the
+      repository. When releases begin, they will be listed here with versions
+      and assets.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <ol class="log">
+      {entries.map((e, i) => (
+        <li class="log__entry reveal" style={`--reveal-delay: ${Math.min(i, 4) * 0.05}s`}>
+          <div class="log__meta">
+            <time datetime={e.date}>{new Date(e.date + "T00:00:00Z").toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}</time>
+            <span class="pill pill--experimental">{e.tag}</span>
+          </div>
+          <div class="log__body">
+            <h2>{e.title}</h2>
+            <p class="log__tests mono-label">{e.tests}</p>
+            <ul>
+              {e.points.map((p) => <li>{p}</li>)}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .hero-c {
+    padding: clamp(130px, 17vh, 180px) 0 10px;
+    background: radial-gradient(1000px 460px at 60% -10%, rgba(147, 181, 174, 0.06), transparent 60%);
+  }
+  .c-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .log {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+  }
+  .log__entry {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 32px;
+    padding: 34px 0;
+    border-top: 1px solid var(--line);
+  }
+  .log__entry:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .log__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .log__meta time {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--brass);
+  }
+  .log__body h2 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    margin-bottom: 8px;
+  }
+  .log__tests {
+    margin-bottom: 14px;
+  }
+  .log__body ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .log__body li {
+    color: var(--muted);
+    font-size: 14.5px;
+    padding: 5px 0 5px 20px;
+    position: relative;
+  }
+  .log__body li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 10px;
+    height: 1px;
+    background: var(--faint);
+  }
+  @media (max-width: 760px) {
+    .log__entry {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+</style>
+</Base>

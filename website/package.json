@@ -1,0 +1,20 @@
+{
+  "name": "private-agent-website",
+  "version": "1.0.0",
+  "description": "Public product website and download center for Private Agent",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node tests/validate-release.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.2.0",
+    "@fontsource/instrument-serif": "^5.1.0",
+    "@fontsource/inter-tight": "^5.1.0",
+    "@fontsource/jetbrains-mono": "^5.1.0",
+    "astro": "^5.1.0"
+  }
+}

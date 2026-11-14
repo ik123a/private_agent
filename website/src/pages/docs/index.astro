@@ -1,0 +1,117 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+
+<Base
+  title="Documentation — Private Agent"
+  description="Guides for installing, configuring and using the Private Agent workspace."
+  path="docs"
+>
+  <div class="container docs-hub">
+    <p class="eyebrow reveal">Documentation</p>
+    <h1 class="display dh-title reveal" style="--reveal-delay: 0.06s">Run it. Understand it. <em>Trust it.</em></h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Short, verified guides — no 40-page manuals. What can't be verified yet
+      is labeled in place.
+    </p>
+
+    <div class="dh-cards">
+      <a class="dh-card reveal" href="/docs/installation" style="--reveal-delay: 0.08s">
+        <span class="mono-label">Guide 01</span>
+        <h2>Installation</h2>
+        <p>Requirements, virtualenv setup, first launch, model configuration, and what the flags do — including the artifact opt-ins.</p>
+        <span class="dh-card__go">Read →</span>
+      </a>
+      <a class="dh-card reveal" href="/docs/usage" style="--reveal-delay: 0.14s">
+        <span class="mono-label">Guide 02</span>
+        <h2>Usage</h2>
+        <p>Daily driving: chat vs agent mode, durable runs, approvals, artifacts, schedules and where your data lives.</p>
+        <span class="dh-card__go">Read →</span>
+      </a>
+      <a class="dh-card reveal" href="/security" style="--reveal-delay: 0.2s">
+        <span class="mono-label">Reference</span>
+        <h2>Security & limitations</h2>
+        <p>The full boundary statement: what is enforced, what is assumed, and what the product does not do.</p>
+        <span class="dh-card__go">Read →</span>
+      </a>
+    </div>
+
+    <div class="dh-quick reveal">
+      <p class="mono-label">Quick reference — verified commands</p>
+      <pre><code># from the repository root (Windows)
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+Start_Agent.bat            # serves the workspace at http://127.0.0.1:8002/</code></pre>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .docs-hub {
+    padding-block: clamp(130px, 17vh, 180px) 110px;
+  }
+  .dh-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .dh-title em {
+    color: var(--brass);
+  }
+  .dh-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 48px;
+  }
+  .dh-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .dh-card:hover {
+    border-color: var(--brass);
+    transform: translateY(-2px);
+  }
+  .dh-card h2 {
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .dh-card p {
+    color: var(--muted);
+    font-size: 14px;
+    flex: 1;
+  }
+  .dh-card__go {
+    color: var(--brass);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .dh-quick {
+    margin-top: 56px;
+  }
+  .dh-quick pre {
+    background: var(--bg-deep);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 20px 22px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+  .dh-quick code {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--text);
+  }
+  @media (max-width: 860px) {
+    .dh-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

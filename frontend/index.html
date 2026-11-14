@@ -12,35 +12,22 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='bg-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%230f172a'/><stop offset='100%25' stop-color='%231e1b4b'/></linearGradient><linearGradient id='shield-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23818cf8'/><stop offset='100%25' stop-color='%23c084fc'/></linearGradient><linearGradient id='accent-grad' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%2338bdf8'/><stop offset='100%25' stop-color='%2306b6d4'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23bg-grad)'/><path d='M16 5.5 C19 6.5 23.5 7.5 26 7.5 C26 15.5 21 21.5 16 26.5 C11 21.5 6 15.5 6 7.5 C8.5 7.5 13 6.5 16 5.5 Z' fill='url(%23shield-grad)'/><path d='M16 7.5 C18.5 8.5 22 9.5 24 9.5 C24 15.5 20 20.5 16 24.5 C12 20.5 8 15.5 8 9.5 C10 9.5 13.5 8.5 16 7.5 Z' fill='%230f172a'/><path d='M16 10.5 L20.5 19.5 H18 L16 15 L14 L19.5 H11.5 Z' fill='url(%23accent-grad)'/><circle cx='16' cy='12.5' r='1.5' fill='%2338bdf8'/></svg>">
     <title>Private Agent Workspace</title>
     <script>
-    window.API_BASE = (window.location.protocol === 'file:' || !window.location.port) 
-        ? 'http://127.0.0.1:8002' 
-        : '';
-    window.onerror = function(message, source, lineno, colno, error) {
-        console.error("FRONTEND ERROR:", message, "at", source, ":", lineno);
-        fetch(window.API_BASE + '/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'FRONTEND_ERROR: ' + message + ' at ' + source + ':' + lineno, model: 'nvidia/llama-3.1-8b' })
-        }).catch(err => {});
-    };
-    window.addEventListener('unhandledrejection', function(event) {
-        fetch(window.API_BASE + '/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: 'FRONTEND_REJECTION: ' + event.reason, model: 'nvidia/llama-3.1-8b' })
-        }).catch(err => {});
-    });
+    window.API_BASE = '';
+    window.onerror = function(message, source, line) { console.error('Frontend error:', message, source, line); };
+    window.addEventListener('unhandledrejection', function(event) { console.error('Frontend rejection:', event.reason); });
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=45">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- GFM Markdown Parser -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="atelier-tokens.css">
+    <link rel="stylesheet" href="workspace.css">
+    <link rel="stylesheet" href="activity.css">
+    <link rel="stylesheet" href="atelier.css">
+    <link rel="stylesheet" href="artifact.css">
+    <script src="vendor/marked.umd.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="security.js"></script>
 </head>
-<body class="dark-theme">
+<body class="dark-theme atelier">
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
@@ -55,6 +42,7 @@
             </div>
             
             <nav class="nav-menu">
+                <button type="button" class="nav-item" onclick="openAgentWorkspace()"><i class="fa-solid fa-list-check"></i><span>Agent Workspace</span></button>
                 <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
                     <i class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
                 </div>
@@ -63,6 +51,9 @@
                 </div>
                 <div class="nav-item" data-tab="compare"  onclick="switchTab('compare')">
                     <i class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
+                </div>
+                <div class="nav-item" data-tab="orchestrator" onclick="switchTab('orchestrator')">
+                    <i class="fa-solid fa-microchip"></i> <span>Orchestration & Models</span>
                 </div>
                 <div class="nav-item" data-tab="documents" onclick="switchTab('documents')">
                     <i class="fa-solid fa-file-lines"></i> <span>Documents</span>
@@ -201,11 +192,31 @@
                     <button class="icon-btn" onclick="toggleSubagentDrawer()"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="drawer-content">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <span style="font-size:12px; opacity:0.7;">Parallel Worker Instances</span>
-                        <button class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="showSpawnSubagentModal()"><i class="fa-solid fa-plus"></i> Spawn Agent</button>
+                <div class="drawer-content">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span style="font-size:12px; opacity:0.7;">Durable delegation</span>
+                        <button class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="focusDelegationForm()" title="Delegate a report-only child from a paused run"><i class="fa-solid fa-plus"></i> Delegate</button>
                     </div>
+                    <div id="subagentDelegationPanel" style="margin-bottom:14px;">
+                        <label for="subagentParentSelect" style="font-size:10px; opacity:0.6; display:block; margin-bottom:4px;">Paused parent run</label>
+                        <select id="subagentParentSelect" onchange="subagentParentChanged()" style="width:100%; font-size:11px; padding:5px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;"></select>
+                        <div id="subagentParentInfo" style="font-size:10px; opacity:0.6; margin:6px 0 8px;"></div>
+                        <input id="subagentRoleInput" type="text" maxlength="200" placeholder="Child role (e.g. reporter)" style="width:100%; box-sizing:border-box; font-size:11px; padding:5px; margin-bottom:6px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
+                        <textarea id="subagentGoalInput" rows="2" maxlength="20000" placeholder="Task for this child worker" style="width:100%; box-sizing:border-box; font-size:11px; padding:5px; margin-bottom:6px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;"></textarea>
+                        <div style="display:flex; gap:6px; margin-bottom:8px;">
+                            <label style="font-size:10px; opacity:0.6; flex:1;">Model calls
+                                <input id="subagentCallsInput" type="number" min="1" max="100" value="2" style="width:100%; box-sizing:border-box; font-size:11px; padding:4px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
+                            </label>
+                            <label style="font-size:10px; opacity:0.6; flex:1;">Max seconds
+                                <input id="subagentSecondsInput" type="number" min="1" max="3600" value="60" style="width:100%; box-sizing:border-box; font-size:11px; padding:4px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
+                            </label>
+                        </div>
+                        <button id="subagentDelegateBtn" class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="submitSubagentChild()">Start child worker</button>
+                        <div id="subagentDelegateStatus" style="font-size:11px; margin-top:6px; opacity:0.75;"></div>
+                    </div>
+                    <div style="font-size:12px; opacity:0.7; margin-bottom:8px;">Workers</div>
                     <div id="subagentsListContainer" class="subagents-list-container"></div>
+                </div>
                 </div>
             </div>
 
@@ -275,6 +286,11 @@
                         </button>
                     </div>
 
+                    <div id="chatActivityHost"></div>
+                    <section id="conversationArtifacts" class="artifact-tray" hidden>
+                        <div class="artifact-tray-header"><strong id="artifactTrayTitle">Conversation artifacts</strong><button id="artifactRefresh" type="button">Refresh</button></div>
+                        <div id="artifactCards" class="artifact-cards"></div>
+                    </section>
                     <div class="input-box">
                         <!-- Dedicated Composer Media Badge -->
                         <div id="composerMediaBadge" class="composer-media-badge" style="display: none;">
@@ -297,6 +313,12 @@
                         <!-- Attachments List Container -->
                         <div id="attachmentsContainer" class="attachments-container" style="display: none;"></div>
 
+                        <div id="artifactComposer" class="artifact-composer" hidden>
+                            <label><input id="artifactTaskMode" type="checkbox"> Artifact task</label>
+                            <label><input id="artifactSourceConsent" type="checkbox"> Allow selected artifact source disclosure to the selected provider</label>
+                            <span id="artifactSelected"></span><button id="artifactNew" type="button">New artifact</button>
+                            <span id="artifactTaskStatus" role="status"></span>
+                        </div>
                         <textarea id="userInput" placeholder="Message Private Agent..." rows="1"></textarea>
 
                         <div class="input-toolbar">
@@ -489,6 +511,185 @@
                 </div>
             </section>
 
+            <!-- ADAPTIVE MULTI-MODEL ORCHESTRATION WORKSPACE -->
+            <section id="orchestratorView" class="workspace-view">
+                <header class="top-nav" style="display:flex; justify-content:space-between; align-items:center; padding:12px 24px; border-bottom:1px solid var(--pa-border); background:var(--pa-panel);">
+                    <div style="display:flex; align-items:center; gap:14px;">
+                        <span style="font-weight:700; font-size:16px; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-microchip" style="color:var(--pa-accent, #10b981);"></i>
+                            Adaptive Multi-Model Orchestration
+                        </span>
+                        <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600;">
+                            <i class="fa-solid fa-lock"></i> Strict One-Active-Model
+                        </span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <div id="vramTelemetryBadge" style="font-size:12px; font-family:var(--font-mono); background:var(--pa-surface); padding:4px 12px; border-radius:8px; border:1px solid var(--pa-border); display:flex; align-items:center; gap:8px;">
+                            <span id="activeModelStatusDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
+                            <span id="activeModelLabel">Model: Ready</span> | <span id="vramMeterLabel">VRAM: 5.4GB Usable</span>
+                        </div>
+                        <button class="btn btn-secondary" onclick="unloadActiveModelUI()" style="font-size:12px; padding:5px 12px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:6px; cursor:pointer;" title="Safely unload current model from memory">
+                            <i class="fa-solid fa-eject"></i> Unload VRAM
+                        </button>
+                    </div>
+                </header>
+
+                <div class="orchestrator-container" style="padding:24px; display:flex; flex-direction:column; gap:24px; overflow-y:auto; height:calc(100vh - 80px);">
+                    
+                    <!-- Sub-Navigation Tabs: Catalog / Router / Collaborative Pipeline -->
+                    <div style="display:flex; gap:12px; border-bottom:1px solid var(--pa-border); padding-bottom:12px;">
+                        <button id="orchTabCatalogBtn" class="btn" onclick="setOrchestratorSubTab('catalog')" style="padding:8px 16px; border-radius:8px; background:var(--pa-surface); border:1px solid var(--pa-border-strong); color:var(--pa-text); font-weight:600; cursor:pointer;">
+                            <i class="fa-solid fa-book"></i> Model Evaluation Matrix & Library
+                        </button>
+                        <button id="orchTabRouterBtn" class="btn" onclick="setOrchestratorSubTab('router')" style="padding:8px 16px; border-radius:8px; background:transparent; border:1px solid var(--pa-border); color:var(--pa-text-secondary); font-weight:600; cursor:pointer;">
+                            <i class="fa-solid fa-route"></i> Tiered Task Router
+                        </button>
+                        <button id="orchTabPipelineBtn" class="btn" onclick="setOrchestratorSubTab('pipeline')" style="padding:8px 16px; border-radius:8px; background:transparent; border:1px solid var(--pa-border); color:var(--pa-text-secondary); font-weight:600; cursor:pointer;">
+                            <i class="fa-solid fa-network-wired"></i> Sequential Collaboration Run
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: MODEL CATALOG & HARDWARE FIT -->
+                    <div id="orchCatalogSection" style="display:flex; flex-direction:column; gap:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <h3 style="margin:0; font-size:16px; font-weight:700;">Local Model Library & Hardware Assessment</h3>
+                                <p style="margin:4px 0 0 0; font-size:13px; color:var(--pa-text-secondary);">
+                                    Evaluated against host hardware: <strong>Alienware 16 Aurora (RTX 4050 6GB GDDR6, 16GB DDR5 RAM)</strong>
+                                </p>
+                            </div>
+                            <button class="btn btn-primary" onclick="refreshModelCatalogUI()" style="padding:6px 14px; background:var(--pa-accent); border:0; color:#fff; border-radius:6px; font-size:12px; cursor:pointer;">
+                                <i class="fa-solid fa-rotate"></i> Refresh Catalog
+                            </button>
+                        </div>
+
+                        <!-- 4-Model Recommended Lineup Banner -->
+                        <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.25); border-radius:12px; padding:16px;">
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+                                <i class="fa-solid fa-star" style="color:#10b981;"></i>
+                                <span style="font-weight:700; font-size:14px; color:#10b981;">Recommended Initial Lineup (21.38 GB Disk Footprint)</span>
+                            </div>
+                            <div id="recommendedLineupGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+                                <!-- Injected dynamically via app.js -->
+                            </div>
+                        </div>
+
+                        <!-- Complete Model Evaluation Matrix Table -->
+                        <div style="background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; overflow:hidden;">
+                            <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+                                <thead>
+                                    <tr style="background:var(--pa-surface); border-bottom:1px solid var(--pa-border); color:var(--pa-text-secondary);">
+                                        <th style="padding:10px 14px;">Model & Source</th>
+                                        <th style="padding:10px 14px;">Type</th>
+                                        <th style="padding:10px 14px;">Size / Quant</th>
+                                        <th style="padding:10px 14px;">Memory (VRAM/RAM)</th>
+                                        <th style="padding:10px 14px;">Hardware Fit</th>
+                                        <th style="padding:10px 14px;">Specialization</th>
+                                        <th style="padding:10px 14px;">Speed</th>
+                                        <th style="padding:10px 14px; text-align:right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orchModelTableBody">
+                                    <!-- Injected dynamically via app.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: TIERED TASK ROUTER -->
+                    <div id="orchRouterSection" style="display:none; flex-direction:column; gap:16px;">
+                        <div style="background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; padding:20px;">
+                            <h3 style="margin:0 0 8px 0; font-size:15px; font-weight:700;">Task Route Evaluation Engine</h3>
+                            <p style="margin:0 0 16px 0; font-size:13px; color:var(--pa-text-secondary);">
+                                Evaluates queries through 4 tiers: Tier 1 (Deterministic, 0 latency) ➔ Tier 2 (Semantic) ➔ Tier 3 (Escalation) ➔ Tier 4 (Gated Cloud).
+                            </p>
+                            <div style="display:flex; gap:12px;">
+                                <input id="orchTaskInput" type="text" placeholder="Enter a task (e.g. 'write a python function to parse json', 'generate story about astronauts', 'fix memory leak in c++')..." 
+                                       style="flex:1; padding:10px 14px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:8px; font-size:13px;" />
+                                <button class="btn btn-primary" onclick="testTaskRoutingUI()" style="padding:10px 18px; background:var(--pa-accent); border:0; color:#fff; border-radius:8px; font-weight:600; cursor:pointer;">
+                                    <i class="fa-solid fa-compass"></i> Evaluate Route
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="orchRoutingResultCard" style="display:none; background:var(--pa-surface); border:1px solid var(--pa-border-strong); border-radius:12px; padding:20px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <span id="routeTierBadge" class="badge" style="background:rgba(16,185,129,0.2); color:#10b981; font-weight:700; padding:4px 10px; border-radius:8px;"></span>
+                                    <span id="routeRoleTitle" style="font-weight:700; font-size:15px;"></span>
+                                </div>
+                                <span id="routeConfidenceLabel" style="font-family:var(--font-mono); font-size:12px; color:var(--pa-text-secondary);"></span>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; font-size:13px;">
+                                <div><strong>Selected Model:</strong> <span id="routeTargetModel" style="font-family:var(--font-mono); color:var(--pa-accent);"></span></div>
+                                <div><strong>Estimated Memory:</strong> <span id="routeMemoryReq"></span></div>
+                            </div>
+                            <div style="font-size:13px; color:var(--pa-text-secondary); background:var(--pa-panel); padding:10px 14px; border-radius:8px; border:1px solid var(--pa-border); margin-bottom:16px;">
+                                <strong>Rationale:</strong> <span id="routeRationaleText"></span>
+                            </div>
+                            <button id="orchExecuteRouteBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:8px 16px; background:var(--pa-accent); border:0; color:#fff; border-radius:6px; font-weight:600; cursor:pointer;">
+                                <i class="fa-solid fa-play"></i> Execute with Specialist Pipeline
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: SEQUENTIAL COLLABORATION PIPELINE -->
+                    <div id="orchPipelineSection" style="display:none; flex-direction:column; gap:16px;">
+                        <div style="background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; padding:20px;">
+                            <h3 style="margin:0 0 8px 0; font-size:15px; font-weight:700;">Multi-Stage Specialist Collaboration Runner</h3>
+                            <p style="margin:0 0 16px 0; font-size:13px; color:var(--pa-text-secondary);">
+                                Unavailable until isolated code execution and durable RunEngine integration are configured. Use Agent Workspace for existing bounded durable tools. Catalog ratings and lifecycle state are not live model or VRAM verification.
+                            </p>
+                            <div style="display:flex; gap:12px;">
+                                <input id="orchPipelineTaskInput" type="text" placeholder="Enter objective (e.g. 'Build a unit-tested JSON serializer in Python')..." 
+                                       style="flex:1; padding:10px 14px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:8px; font-size:13px;" />
+                                <button id="orchRunPipelineBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:10px 20px; background:var(--pa-accent); border:0; color:#fff; border-radius:8px; font-weight:600; cursor:pointer;">
+                                    <i class="fa-solid fa-rocket"></i> Execution unavailable
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Pipeline Stage Cards -->
+                        <div id="orchPipelineProgressCard" style="display:none; background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; padding:20px;">
+                            <h4 style="margin:0 0 14px 0; font-size:14px; font-weight:700; display:flex; justify-content:space-between;">
+                                <span>Pipeline Execution Sequence</span>
+                                <span id="orchRunStatusBadge" class="badge" style="background:#10b981; color:#fff; padding:2px 8px; border-radius:6px; font-size:11px;">RUNNING</span>
+                            </h4>
+                            <div style="display:flex; flex-direction:column; gap:12px;">
+                                <div id="orchStage1Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <div style="font-weight:700; font-size:13px;">Stage 1: Planning Specialist</div>
+                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: wsdw/qwen2.5-7b-instruct-uncensored (Artifact: task_plan.json)</div>
+                                    </div>
+                                    <span id="orchStage1Status" style="font-size:12px; font-weight:600;">Pending</span>
+                                </div>
+                                <div id="orchStage2Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <div style="font-weight:700; font-size:13px;">Stage 2: Implementation Specialist</div>
+                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: qwen/qwen2.5-coder-7b-instruct (Artifact: diff_patch.json)</div>
+                                    </div>
+                                    <span id="orchStage2Status" style="font-size:12px; font-weight:600;">Pending</span>
+                                </div>
+                                <div id="orchStage3Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
+                                    <div>
+                                        <div style="font-weight:700; font-size:13px;">Stage 3: Output Verification Specialist</div>
+                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: arzaan789/phi-4-mini-uncensored (Artifact: final_verification.json)</div>
+                                    </div>
+                                    <span id="orchStage3Status" style="font-size:12px; font-weight:600;">Pending</span>
+                                </div>
+                            </div>
+
+                            <!-- Artifacts Viewer -->
+                            <div id="orchArtifactsOutputContainer" style="display:none; margin-top:20px;">
+                                <h4 style="margin:0 0 10px 0; font-size:14px; font-weight:700;">Emitted Collaborative Artifacts & Solution</h4>
+                                <pre id="orchArtifactsDisplay" style="background:#090a0f; border:1px solid var(--pa-border); border-radius:8px; padding:14px; font-family:var(--font-mono); font-size:12px; color:#10b981; max-height:400px; overflow-y:auto; white-space:pre-wrap;"></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
             <!-- 4. DOCUMENTS WORKSPACE -->
             <section id="documentsView" class="workspace-view">
                 <header class="top-nav">
@@ -532,11 +733,11 @@
                                 <div class="doc-tabs" id="docTabs">
                                     <div class="doc-tab active" data-doc-id="current">
                                         <span class="doc-tab-title">Untitled</span>
-                                        <button class="doc-tab-close" onclick="closeDocTab(event, 'current')"><i class="fa-solid fa-xmark"></i></button>
+                                        <button class="doc-tab-close" disabled data-audit-unavailable title="Multiple document tabs are unavailable; use the document library."><i class="fa-solid fa-xmark"></i></button>
                                     </div>
                                 </div>
                                 <div class="doc-tabs-actions">
-                                    <button class="icon-btn" onclick="addDocTab()" title="New Tab"><i class="fa-solid fa-plus"></i></button>
+                                    <button class="icon-btn" disabled data-audit-unavailable title="Multiple document tabs are unavailable; use the document library."><i class="fa-solid fa-plus"></i></button>
                                 </div>
                             </div>
                             <div class="editor-pane">
@@ -653,15 +854,15 @@
                                     </div>
                                     <div class="report-actions">
                                         <button class="secondary-btn" onclick="exportReport('md')"><i class="fa-solid fa-file-markdown"></i> Export MD</button>
-                                        <button class="secondary-btn" onclick="exportReport('pdf')"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
-                                        <button class="secondary-btn" onclick="shareReport()"><i class="fa-solid fa-share"></i> Share</button>
+                                        <button class="secondary-btn" disabled data-audit-unavailable title="PDF export is unavailable; export Markdown instead."><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+                                        <button class="secondary-btn" disabled data-audit-unavailable title="Report publishing and sharing are unavailable."><i class="fa-solid fa-share"></i> Share</button>
                                     </div>
                                 </div>
                                 <div class="report-tabs">
-                                    <button class="report-tab active" onclick="showReportSection('summary')">Summary</button>
-                                    <button class="report-tab" onclick="showReportSection('findings')">Findings</button>
-                                    <button class="report-tab" onclick="showReportSection('sources')">Sources</button>
-                                    <button class="report-tab" onclick="showReportSection('timeline')">Timeline</button>
+                                    <button class="report-tab active" onclick="showReportSection('summary')">Full report</button>
+                                    <button class="report-tab" disabled data-audit-unavailable title="A separate Findings section is unavailable.">Findings</button>
+                                    <button class="report-tab" id="researchSourcesTab" disabled data-audit-unavailable title="Retained evidence is unavailable for this report.">Sources</button>
+                                    <button class="report-tab" disabled data-audit-unavailable title="A separate saved timeline is unavailable.">Timeline</button>
                                 </div>
                                 <div class="report-content" id="reportContent">
                                     <!-- Report content based on selected section -->
@@ -767,7 +968,7 @@
                             <div class="panel-toggle-row">
                                 <span class="panel-sub-title">Memories <span class="panel-sub-count" id="memoriesSubCount">0 memories</span></span>
                                 <label class="switch">
-                                    <input type="checkbox" id="memoriesEnabledToggle" checked>
+                                    <input type="checkbox" id="memoriesEnabledToggle" checked disabled title="Unavailable: this switch does not control backend memory retrieval.">
                                     <span class="slider round"></span>
                                 </label>
                             </div>
@@ -795,7 +996,7 @@
                             <div class="panel-toggle-row">
                                 <span class="panel-sub-title">Skills <span class="panel-sub-count" id="skillsSubCount">0 skills</span></span>
                                 <label class="switch">
-                                    <input type="checkbox" id="skillsEnabledToggle" checked>
+                                    <input type="checkbox" id="skillsEnabledToggle" checked disabled title="Unavailable: this switch does not control backend skill activation.">
                                     <span class="slider round"></span>
                                 </label>
                             </div>
@@ -1499,12 +1700,12 @@
                     <!-- Tab 6: Memory & Soul -->
                     <div class="settings-tab-content" id="settings-memory" style="display: none; flex-direction: column; gap: 16px;">
                         <div class="settings-card">
-                            <h3>Environment Profiles</h3>
-                            <p class="modal-desc" style="margin-bottom: 16px;">Create completely isolated workspaces for distinct projects.</p>
+                            <h3>Browser Profile Labels</h3>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Persist browser labels for organizing projects. Backend settings, conversations and data remain shared; these labels provide no workspace isolation.</p>
                             <div class="settings-item-row">
                                 <div class="settings-item-info">
                                     <div class="settings-item-title">Active Profile</div>
-                                    <div class="settings-item-desc">Toggle workspace environments.</div>
+                                    <div class="settings-item-desc">Select a browser label; backend data remains shared.</div>
                                 </div>
                                 <div style="display: flex; gap: 8px;">
                                     <select id="settingActiveProfile" class="styled-select" style="width: 150px;" onchange="switchProfile()">
@@ -1590,7 +1791,7 @@
                     <div class="settings-tab-content" id="settings-mcp" style="display: none; flex-direction: column; gap: 16px;">
                         <div class="settings-card">
                             <h3>Model Context Protocol (MCP)</h3>
-                            <p class="modal-desc" style="margin-bottom: 16px;">Link external MCP server nodes to share database structures and persistent modules.</p>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Register an explicitly selected loopback HTTP MCP server. Each tool call requires exact approval. No server processes are launched; approved tools retain the server's existing host and network authority.</p>
                             <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
                                 <h4 style="margin-bottom: 8px; font-size: 0.85rem;">Active Servers</h4>
                                 <div id="mcpServersList" style="display: flex; flex-direction: column; gap: 8px;">
@@ -1602,9 +1803,8 @@
                             <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
                                 <div style="display: flex; gap: 12px;">
                                     <input type="text" id="mcpServerName" class="styled-input" placeholder="Server Name (e.g. gcalendar)" style="flex: 1;">
-                                    <input type="text" id="mcpServerCommand" class="styled-input" placeholder="Run Command (e.g. npx, uvx)" style="width: 150px;">
                                 </div>
-                                <input type="text" id="mcpServerArgs" class="styled-input" placeholder="Arguments (e.g. -y @modelcontextprotocol/server-google-calendar)">
+                                <input type="url" id="mcpServerEndpoint" class="styled-input" aria-label="MCP loopback HTTP endpoint" placeholder="http://127.0.0.1:PORT/mcp">
                                 <button class="select-btn-action" onclick="addMcpServer()" style="align-self: flex-end; padding: 8px 16px;"><i class="fa-solid fa-plus"></i> Add MCP Server</button>
                             </div>
                         </div>
@@ -1614,7 +1814,34 @@
         </div>
     </div>
 
-    <script src="app.js?v=45"></script>
+    <section id="agentWorkspace" class="agent-workspace" hidden aria-label="Agent Workspace">
+        <header class="run-heading"><h1>Agent Workspace</h1><button type="button" onclick="closeAgentWorkspace()">Close workspace</button></header>
+        <div class="run-layout"><aside class="run-sidebar">
+            <form id="runForm">
+                <label>Goal<textarea id="runGoal" required></textarea></label>
+                <label>Model<input id="runModel" value="ollama/llama3.2" required></label>
+                <label>Routing policy<select id="runPolicy"><option value="local_only">Local only</option><option value="balanced">Balanced</option><option value="nvidia_only">NVIDIA only</option></select></label>
+                <p id="runCloudIndicator" class="run-warning">Cloud inference disabled</p>
+                <label>Fallback models<input id="runFallbacks" placeholder="Comma-separated model IDs"></label>
+                <label>Model call budget<input id="runBudget" type="number" min="1" max="50" value="12" required></label>
+                <label><input id="runWorkspaceConsent" type="checkbox"> Allow workspace content to selected providers</label>
+                <label><input id="runReasoningConsent" type="checkbox" disabled> Show available provider reasoning</label>
+                <button type="submit">Start run</button>
+            </form>
+            <p id="runError" role="alert"></p><div id="runList"></div>
+        </aside><main id="runDetail"></main></div>
+    </section>
+    <script src="app.js"></script>
+    <script src="artifact-state.js"></script>
+    <script src="activity-state.js"></script>
+    <script src="artifact-approval.js"></script>
+    <script src="artifact-editor.js"></script>
+    <script src="artifact-panel.js"></script>
+    <script src="artifact-integration.js"></script>
+    <script src="activity.js"></script>
+    <script src="workspace.js"></script>
+    <script src="artifact-chat.js"></script>
+    <script src="shell.js"></script>
     <!-- Service Worker Registration for PWA -->
     <script>
     // Prevent browser PWA install prompt
@@ -1646,17 +1873,13 @@
         // Handle messages from service worker
         navigator.serviceWorker.addEventListener('message', (event) => {
             if (event.data === 'skipWaiting') {
-                window.location.reload();
+                showUpdateToast();
             }
         });
 
-        // Automatically reload when service worker updates and takes control
-        let refreshing = false;
+        // Refresh is an explicit user action; activation must not abort active tasks.
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!refreshing) {
-                refreshing = true;
-                window.location.reload();
-            }
+            showUpdateToast();
         });
     }
     

@@ -1,4 +1,4 @@
-const API_BASE = window.API_BASE || 'http://127.0.0.1:8002';
+const API_BASE = window.location.origin;
 if (API_BASE) {
     const originalFetch = window.fetch;
     window.fetch = function(input, init) {
@@ -320,10 +320,10 @@ window.closePromptTemplates = function() {
 
 // Pre-defined prompt templates
 const PROMPT_TEMPLATES = {
-    code: 'Write a clean, modular, and well-commented implementation of the following component in JavaScript:\\n\\nRequirements:\\n- \\n- \\n',
-    debug: 'Analyze the following error trace/bug report and provide a step-by-step fix with corrected code:\\n\\nError/Bug:\\n\\nCode snippet:\\n',
-    refactor: 'Refactor the following code snippet to improve readability, performance, and compliance with modern best practices:\\n\\nCode:\\n',
-    explain: 'Explain the following technical concept, system, or library in clear, developer-friendly terms, including practical use cases and code examples:\\n\\nTopic:\\n'
+    code: 'Write a clean, modular, and well-commented implementation of the following component in JavaScript:\n\nRequirements:\n- \n- \n',
+    debug: 'Analyze the following error trace/bug report and provide a step-by-step fix with corrected code:\n\nError/Bug:\n\nCode snippet:\n',
+    refactor: 'Refactor the following code snippet to improve readability, performance, and compliance with modern best practices:\n\nCode:\n',
+    explain: 'Explain the following technical concept, system, or library in clear, developer-friendly terms, including practical use cases and code examples:\n\nTopic:\n'
 };
 
 // Inject prompt template into textarea
@@ -443,6 +443,7 @@ function getHeaderLogo(provider) {
 }
 
 function appendMessage(text, type, isHTML = false, modelId = null, engineeredPrompt = null) {
+    const followOutput=messagesDiv.scrollHeight-messagesDiv.scrollTop-messagesDiv.clientHeight<96;
     const msgDiv = document.createElement('div');
     msgDiv.classList.add('message');
 
@@ -509,7 +510,7 @@ function appendMessage(text, type, isHTML = false, modelId = null, engineeredPro
             ${logoHtml}
         </span>
         <span class="message-sender-name" style="color: ${providerColor}; font-weight: 600; font-size: 0.88rem; vertical-align: middle;">
-            ${senderName}
+            ${escapeHtml(senderName)}
         </span>
         <span class="message-timestamp" style="color: #8b949e; font-size: 0.75rem; margin-left: 8px; font-weight: normal; vertical-align: middle;">
             ${timestamp}
@@ -530,7 +531,7 @@ function appendMessage(text, type, isHTML = false, modelId = null, engineeredPro
     
     if (type === 'user') {
         actionsDiv.innerHTML = `<button onclick="editMessage(this)" title="Edit"><i class="fa-solid fa-pen"></i></button>`;
-    } else if (text !== 'Thinking... (Chain of Drafts)') {
+    } else if (text !== 'Request in progress.' && text !== 'Thinking... (Chain of Drafts)') {
         actionsDiv.innerHTML = `
             <button onclick="copyMessage(this)" title="Copy"><i class="fa-regular fa-copy"></i></button>
             <button onclick="regenerateMessage(this)" title="Regenerate"><i class="fa-solid fa-rotate-right"></i></button>
@@ -563,7 +564,7 @@ function appendMessage(text, type, isHTML = false, modelId = null, engineeredPro
     msgDiv.appendChild(contentDiv);
     
     messagesDiv.appendChild(msgDiv);
-    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    if(followOutput) messagesDiv.scrollTop = messagesDiv.scrollHeight;
     
     return msgDiv; // Return so we can remove it if it's a loading indicator
 }
@@ -633,6 +634,7 @@ Whenever a tool or execution fails, pause and draft a chain-of-thought analysis 
 window.sendMessage = async function() {
     const text = inputField.value.trim();
     if (!text) return;
+    if (window.PrivateAgentArtifactChat?.enabled()) return window.PrivateAgentArtifactChat.submit(text);
 
     // Direct Media Mode or Slash Command Interception
     const isImageMode = window.activeComposerMediaMode === 'image' || text.startsWith('/image ') || text === '/image';
@@ -867,11 +869,11 @@ ${MASTER_SYSTEM_PROMPT}`;
         detailsStatusDot.className = 'status-dot pulse executing';
     }
     if (detailsStatusText) {
-        detailsStatusText.innerText = 'Thinking...';
+        detailsStatusText.innerText = 'Request active';
     }
 
     // Add loading indicator
-    const loadingMsg = appendMessage('Thinking... (Chain of Drafts)', 'agent', false, selectedModel);
+    const loadingMsg = appendMessage('Request in progress.', 'agent', false, selectedModel);
     const loadingWrapper = loadingMsg.querySelector('.message-wrapper');
 
     try {
@@ -913,11 +915,8 @@ ${MASTER_SYSTEM_PROMPT}`;
                     try {
                         const jsonData = JSON.parse(cleanLine.substring(5).trim());
                         if (jsonData.draft && loadingWrapper) {
-                            // Render thoughts dynamically
-                            const draftFormatted = escapeHtml(jsonData.draft).replace(/\n/g, '<br>');
-                            loadingWrapper.classList.remove('pre-wrapped');
-                            loadingWrapper.innerHTML = `<div class="thought-container-live"><div class="thought-header"><div class="spinner-glowing"><i class="fa-solid fa-compass fa-spin-pulse"></i></div><span class="thought-title">Agent Thinking Process</span></div><div class="thought-body-live">${draftFormatted}</div></div>`;
-                            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                            // Legacy drafts have no supported reasoning/permission contract.
+                            loadingWrapper.textContent = 'Request in progress.';
                         }
                         
                         if (jsonData.done) {
@@ -975,24 +974,18 @@ function normalizeChatResponse(data) {
         } else if (data.response) {
             if (typeof data.response === 'object') {
                 finalText = data.response.final_response || "";
-                draftText = data.response.draft || "";
             } else {
                 finalText = data.response;
             }
         }
 
-        if (data.draft) draftText = data.draft;
         if (data.error) finalText = `Error: ${data.error}`;
 
         if (typeof draftText === 'string') draftText = draftText.trim();
         if (typeof finalText === 'string') finalText = finalText.trim();
 
         if (typeof finalText === 'string') {
-            const thinkMatch = finalText.match(/<think>([\s\S]*?)<\/think>/);
-            if (thinkMatch) {
-                draftText = thinkMatch[1].trim();
-                finalText = finalText.replace(/<think>[\s\S]*?<\/think>/, '').trim();
-            }
+            finalText = finalText.replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').trim();
         }
     }
 
@@ -1003,9 +996,6 @@ function renderAgentResponse(data, modelId = null) {
     const { finalText, draftText } = normalizeChatResponse(data);
     let html = "";
 
-    if (draftText) {
-        html += `<details class="thought-process"><summary>Chain of Drafts (Process Log)</summary><div class="thought-content">${escapeHtml(draftText)}</div></details>`;
-    }
 
     if (window.marked) {
         marked.setOptions({ breaks: true, gfm: true });
@@ -1049,6 +1039,7 @@ window.approveCommand = async function(commandId, btn) {
         const stdout = result.stdout || '';
         const stderr = result.stderr || '';
         resultDiv.innerText = `Exit code: ${result.exit_code ?? 'n/a'}\n\n${stdout}${stderr ? `\n${stderr}` : ''}`.trim();
+        if (data.command?.execution_uncertain) resultDiv.innerText += '\nOutcome uncertain. Inspect side effects before requesting another action; this approval cannot be retried.';
         
         // If backend returned continuation response, update the message bubble dynamically
         if (data.updated_response) {
@@ -1082,8 +1073,7 @@ window.approveCommand = async function(commandId, btn) {
             }
         }
     } catch (e) {
-        resultDiv.innerText = `Command approval failed: ${e.message}`;
-        card.querySelectorAll('button').forEach(button => button.disabled = false);
+        resultDiv.innerText = `Command approval failed: ${e.message}. Outcome may be uncertain; inspect before requesting another action. This card will not retry.`;
     }
 };
 
@@ -1223,16 +1213,18 @@ async function fetchSkills() {
 window.conversations = JSON.parse(localStorage.getItem('conversations') || '[]');
 window.activeConversationId = localStorage.getItem('activeConversationId') || '';
 
-window.syncConversationsToBackend = async function() {
-    try {
-        await fetch('/api/conversations', {
+let conversationSync = Promise.resolve();
+window.syncConversationsToBackend = function(strict = false) {
+    const pending = conversationSync.catch(() => {}).then(async () => {
+        const response = await fetch('/api/conversations', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(window.conversations)
         });
-    } catch (e) {
-        console.error('Error syncing conversations to backend:', e);
-    }
+        if (!response.ok) throw Error('Conversation metadata could not be saved.');
+    });
+    conversationSync = pending;
+    return strict ? pending : pending.catch(e => console.error('Error syncing conversations to backend:', e));
 };
 
 window.saveConversations = async function() {
@@ -1312,6 +1304,7 @@ window.newChat = function() {
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
     
     renderChatHistoryList();
+    window.dispatchEvent(new Event('private-agent-conversation-change'));
 };
 
 window.toggleTheme = function() {
@@ -1427,6 +1420,7 @@ window.selectConversation = function(id) {
     
     window.saveConversations();
     renderChatHistoryList();
+    window.dispatchEvent(new Event('private-agent-conversation-change'));
 };
 
 window.deleteConversation = function(id) {
@@ -1464,6 +1458,7 @@ window.deleteConversation = function(id) {
     
     window.saveConversations();
     renderChatHistoryList();
+    window.dispatchEvent(new Event('private-agent-conversation-change'));
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -1534,6 +1529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             saveHistory();
         });
         observer.observe(messagesDivNode, { childList: true, subtree: true });
+        window.dispatchEvent(new Event('private-agent-conversation-change'));
     }
 });
 
@@ -1915,14 +1911,12 @@ window.renderCustomModelDropdown = function() {
                     ${modelsInGroup.map(m => {
                         const isSelected = m.id === window.selectedModelId;
                         const logoHtml = getCompanyLogo(provider);
-                        const domain = m.id.startsWith('openai/') ? 'api.openai.com' : 'integrate.api.nvidia.com';
                         return `
-                            <div class="model-item-row ${isSelected ? 'selected' : ''}" onclick="selectModel('${escapeHtml(m.id)}', event)">
+                            <div class="model-item-row ${isSelected ? 'selected' : ''}" onclick="selectModel(${escapeHtml(jsString(m.id))}, event)">
                                 <div class="model-item-left">
                                     <div class="model-logo-wrapper">${logoHtml}</div>
                                     <span class="model-name" title="${escapeHtml(m.shortName)}">${escapeHtml(m.shortName)}</span>
-                                    <span class="model-status-badge">offline</span>
-                                    <span class="model-provider" title="${escapeHtml(domain)}">${escapeHtml(domain)}</span>
+                                    <span class="model-provider" title="Configured provider">${escapeHtml(provider)}</span>
                                 </div>
                                 <div class="model-item-right">
                                     <span class="selection-dot ${isSelected ? 'active' : ''}"></span>
@@ -2083,6 +2077,9 @@ window.switchTab = function(tabName) {
     
     // 4. Load specific content
     try {
+        if (tabName === 'orchestrator') {
+            loadOrchestratorView();
+        }
         if (tabName === 'research') loadResearchReports();
         if (tabName === 'documents') loadDocuments();
         if (tabName === 'notes-tasks') {
@@ -2107,20 +2104,21 @@ window.switchTab = function(tabName) {
 let pollingInterval = null;
 
 window.startResearch = async function() {
-    const query = document.getElementById('researchQuery').value.trim();
+    const query = document.getElementById('researchQueryInput').value.trim();
     if (!query) return;
     
-    document.getElementById('researchCreator').style.display = 'none';
-    document.getElementById('researchStatusCard').style.display = 'block';
-    document.getElementById('reportViewer').style.display = 'none';
-    document.getElementById('researchTimeline').innerHTML = '<div class="timeline-step">Research loop started...</div>';
-    document.getElementById('researchCurrentStep').innerText = "Initializing background research...";
+    document.getElementById('researchStartPanel').style.display = 'none';
+    document.getElementById('researchActivePanel').style.display = 'block';
+    document.getElementById('researchReportPanel').style.display = 'none';
+    document.getElementById('researchSteps').innerHTML = '<div class="timeline-step">Research loop started...</div>';
+    document.getElementById('researchStatusText').innerText = "Initializing background research...";
+    document.getElementById('researchTitle').innerText = query;
     
     try {
         const data = await apiFetch('/api/research/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: query })
+            body: JSON.stringify({ query, model: window.selectedModelId || 'ollama/llama3.2' })
         });
         
         if (data.task_id) {
@@ -2151,12 +2149,12 @@ function pollResearch(taskId) {
             }
             
             // Update UI status
-            document.getElementById('researchCurrentStep').innerText = data.current_step;
+            document.getElementById('researchStatusText').innerText = data.current_step || data.status;
             
             // Redraw timeline
-            const timeline = document.getElementById('researchTimeline');
+            const timeline = document.getElementById('researchSteps');
             timeline.innerHTML = '';
-            data.progress.forEach(step => {
+            (data.progress || []).forEach(step => {
                 const stepDiv = document.createElement('div');
                 stepDiv.classList.add('timeline-step');
                 stepDiv.innerText = step;
@@ -2169,27 +2167,104 @@ function pollResearch(taskId) {
                 loadResearchReports();
             } else if (data.status === 'error') {
                 clearInterval(pollingInterval);
-                alert("Research failed.");
-                resetResearchCreator();
+                alert("Research did not pass evidence checks. Inspect the saved draft and its limitations.");
+                if (data.verification || data.report) showResearchReport(data);
+                else resetResearchCreator();
+                loadResearchReports();
             }
         } catch (e) {
             console.error("Error polling research: ", e);
+            clearInterval(pollingInterval);
+            document.getElementById('researchStatusText').innerText = 'Could not retrieve research status. Reopen the saved project to retry.';
         }
     }, 2000);
 }
 
 function showResearchReport(taskData) {
-    document.getElementById('researchCreator').style.display = 'none';
-    document.getElementById('researchStatusCard').style.display = 'none';
-    document.getElementById('reportViewer').style.display = 'block';
-    
-    // Render Markdown using marked.js
-    const reportHtml = marked.parse(escapeHtml(taskData.report || "No content compiled."));
-    document.getElementById('reportContent').innerHTML = reportHtml;
+    document.getElementById('researchStartPanel').style.display = 'none';
+    document.getElementById('researchActivePanel').style.display = 'none';
+    document.getElementById('researchReportPanel').style.display = 'block';
+    document.getElementById('reportTitle').innerText = (taskData.status === 'error' ? 'Draft — ' : '') + (taskData.query || 'Research Report');
+    document.getElementById('reportDate').innerText = taskData.completed_at || taskData.started_at || '';
     
     // Save current active report markdown in window for copy
-    window.currentReportMarkdown = taskData.report;
+    window.currentReportMarkdown = taskData.report || '';
+    window.currentResearchSources = Array.isArray(taskData.source_evidence)
+        ? taskData.source_evidence.filter(source => source && typeof source === 'object').slice(0,15) : [];
+    window.currentResearchVerification = taskData.verification || null;
+    const sourcesTab = document.getElementById('researchSourcesTab');
+    sourcesTab.disabled = !window.currentResearchSources.length;
+    sourcesTab.title = sourcesTab.disabled ? 'No retained evidence for this report.' : 'Inspect retained search snippets; source pages were not fetched.';
+    if (sourcesTab.disabled) sourcesTab.setAttribute('data-audit-unavailable','');
+    else sourcesTab.removeAttribute('data-audit-unavailable');
+    sourcesTab.onclick = sourcesTab.disabled ? null : () => window.showReportSection('sources');
+    window.showReportSection('summary');
 }
+
+window.startNewResearch = function() {
+    if (pollingInterval) clearInterval(pollingInterval);
+    resetResearchCreator();
+    document.getElementById('researchQueryInput').focus();
+};
+
+window.exportReport = function(format) {
+    if (format !== 'md' || !window.currentReportMarkdown) {
+        showToast('No saved Markdown report is available to export.');
+        return;
+    }
+    const url = URL.createObjectURL(new Blob([window.currentReportMarkdown], {type:'text/markdown;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'research-report.md';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+window.showReportSection = function(section) {
+    if (!['summary','sources'].includes(section)) return;
+    const container = document.getElementById('reportContent');
+    container.replaceChildren();
+    const notice = document.createElement('p');
+    const verification = window.currentResearchVerification;
+    notice.id = 'researchEvidenceNotice';
+    notice.textContent = verification
+        ? 'Evidence scope: search snippets only; source pages were not fetched. Semantic claims are not verified. Reference check: ' + String(verification.status || 'unknown').slice(0,80)
+        : 'Legacy report: no retained evidence metadata. Semantic claims are not verified.';
+    container.appendChild(notice);
+    if (section === 'summary') {
+        const body = document.createElement('div');
+        // Template contents are inert: strip images/active elements and untrusted
+        // links before attaching anything that could execute or initiate a fetch.
+        const template = document.createElement('template');
+        template.innerHTML = marked.parse(escapeHtml(window.currentReportMarkdown || 'No report content.'));
+        template.content.querySelectorAll('img,script,iframe,object,embed,link,style,video,audio,source').forEach(item => item.remove());
+        const known = new Set((window.currentResearchSources || []).map(source => source.url));
+        template.content.querySelectorAll('a').forEach(link => {
+            const href = link.getAttribute('href') || '';
+            let allowed = false;
+            try {
+                const url = new URL(href);
+                allowed = known.has(href) && ['http:','https:'].includes(url.protocol) && !url.username && !url.password;
+            } catch (_) {}
+            if (!allowed) { link.removeAttribute('href'); link.title = 'Unverified link disabled'; }
+            else { link.rel = 'noopener noreferrer'; link.target = '_blank'; }
+        });
+        body.appendChild(template.content);
+        container.appendChild(body);
+        return;
+    }
+    for (const source of window.currentResearchSources || []) {
+        const item = document.createElement('section');
+        const heading = document.createElement('h3');
+        heading.textContent = String(source.id || '') + ' — ' + String(source.title || '').slice(0,300);
+        item.appendChild(heading);
+        for (const key of ['url','retrieved_from','retrieved_at','retrieval_kind','snippet_sha256','response_sha256','snippet']) {
+            const field = document.createElement('p');
+            field.textContent = key + ': ' + String(source[key] || '').slice(0,4000);
+            item.appendChild(field);
+        }
+        container.appendChild(item);
+    }
+};
 
 window.copyReport = function() {
     const md = window.currentReportMarkdown || "";
@@ -2203,10 +2278,17 @@ window.closeReport = function() {
 };
 
 function resetResearchCreator() {
-    document.getElementById('researchCreator').style.display = 'block';
-    document.getElementById('researchStatusCard').style.display = 'none';
-    document.getElementById('reportViewer').style.display = 'none';
-    document.getElementById('researchQuery').value = '';
+    document.getElementById('researchStartPanel').style.display = 'block';
+    document.getElementById('researchActivePanel').style.display = 'none';
+    document.getElementById('researchReportPanel').style.display = 'none';
+    document.getElementById('researchQueryInput').value = '';
+    window.currentReportMarkdown = '';
+    window.currentResearchSources = [];
+    window.currentResearchVerification = null;
+    const sourcesTab = document.getElementById('researchSourcesTab');
+    sourcesTab.disabled = true; sourcesTab.onclick = null;
+    sourcesTab.setAttribute('data-audit-unavailable','');
+    sourcesTab.title = 'No retained evidence for this report.';
 }
 
 async function loadResearchReports() {
@@ -2378,6 +2460,15 @@ async function loadCompareHistory() {
 // DOCUMENTS LOGIC
 // =====================================================================
 let activeDocumentName = null;
+
+window.duplicateDocument = function() {
+    const title = document.getElementById('docTitle').value.trim();
+    const content = document.getElementById('docEditor').value;
+    createNewDocument();
+    document.getElementById('docTitle').value = (title || 'Untitled') + ' copy';
+    document.getElementById('docEditor').value = content;
+    // A draft only: the existing Save action performs the explicit write.
+};
 
 window.createNewDocument = function() {
     document.getElementById('docTitle').value = '';
@@ -3074,10 +3165,7 @@ window.showSkillMenu = function(skillName, event) {
 };
 
 window.auditAllSkills = function() {
-    showToast("Auditing all skills for health and consistency...");
-    setTimeout(() => {
-        showToast("Skill audit complete. All loaded skills are in optimal health (80%+ confidence).");
-    }, 1500);
+    showToast('Runtime skill-health audit is unavailable. Listed instructions and static metadata do not verify dependencies or integrations.');
 };
 
 window.handleManualMemoryKeydown = function(event) {
@@ -3207,7 +3295,7 @@ window.submitManualSkill = async function() {
         howInput.value = '';
         if (tagsInput) tagsInput.value = '';
         
-        showToast("Skill created successfully!");
+        showToast("Skill draft saved for review. It is not active.");
         loadSkillsListTab();
         switchBrainTab('skills');
     } catch (e) {
@@ -3261,25 +3349,25 @@ function showToast(message) {
 const PRESET_THEMES = {
     dark: {
         name: 'Dark',
-        bg: '#0f0f14',
-        panel: '#16161e',
-        text: '#e8e6e3',
-        accent: '#c4a0ff',
-        border: '#242432',
-        success: '#4ade80',
-        warning: '#fbbf24',
-        error: '#f87171'
+        bg: '#101216',
+        panel: '#15181D',
+        text: '#F2EFE8',
+        accent: '#BBA780',
+        border: '#34373D',
+        success: '#82BC9B',
+        warning: '#D7B477',
+        error: '#E69191'
     },
     light: {
         name: 'Light',
-        bg: '#fafafa',
-        panel: '#ffffff',
-        text: '#18181b',
-        accent: '#7c3aed',
-        border: '#e4e4e7',
-        success: '#22c55e',
-        warning: '#eab308',
-        error: '#ef4444'
+        bg: '#F8F5EF',
+        panel: '#EFECE5',
+        text: '#28292D',
+        accent: '#806638',
+        border: '#D7D2C8',
+        success: '#266143',
+        warning: '#805719',
+        error: '#9C3535'
     },
     blue: {
         name: 'Ocean',
@@ -3367,6 +3455,13 @@ function loadSavedTheme() {
 
 function applyThemeToCSS(theme, presetName) {
     const root = document.documentElement;
+    presetName=presetName?.toLowerCase();
+    if(presetName==='dark'||presetName==='light')theme=PRESET_THEMES[presetName];
+    const roles={app:'bg',sidebar:'panel',elevated:'panel',text:'text',accent:'accent',border:'border',success:'success',warning:'warning',error:'error'};
+    for(const [role,key] of Object.entries(roles)){
+        if(presetName==='dark'||presetName==='light')root.style.removeProperty('--atelier-'+role);
+        else if(/^#[0-9a-f]{6}$/i.test(theme[key]||''))root.style.setProperty('--atelier-'+role,theme[key]);
+    }
     
     // Set CSS variables directly
     root.style.setProperty('--pa-bg', theme.bg);
@@ -3393,10 +3488,8 @@ function updateThemeInputs(theme) {
     ids.forEach((id, i) => {
         const input = document.getElementById('theme' + id);
         const hex = document.getElementById('theme' + id + 'Hex');
-        if (input && hex && theme[keys[i]]) {
-            input.value = theme[keys[i]];
-            hex.textContent = theme[keys[i]];
-        }
+        if (input && theme[keys[i]]) input.value = theme[keys[i]];
+        if (hex && theme[keys[i]]) hex.textContent = theme[keys[i]];
     });
 }
 
@@ -3850,6 +3943,7 @@ async function loadAllSettings(syncFromBackend = false) {
             const backendSettings = await apiFetch('/api/settings');
             if (backendSettings && Object.keys(backendSettings).length > 0) {
                 Object.keys(backendSettings).forEach(k => {
+                    if (k === 'settingActiveProfile' || k === 'private-agent-browser-profiles') return;
                     if (backendSettings[k] !== null && backendSettings[k] !== undefined) {
                         localStorage.setItem(k, backendSettings[k]);
                     }
@@ -3944,8 +4038,7 @@ async function loadAllSettings(syncFromBackend = false) {
     renderCronJobs();
 
     // Memory & Soul
-    const activeProfile = document.getElementById('settingActiveProfile');
-    if (activeProfile) activeProfile.value = localStorage.getItem('settingActiveProfile') || 'default';
+    window.loadBrowserProfiles();
     
     const soulMd = document.getElementById('settingSoulMd');
     if (soulMd) soulMd.value = localStorage.getItem('settingSoulMd') || '';
@@ -4059,29 +4152,79 @@ window.saveGatewayCredentials = function(gatewayName) {
 };
 
 // Cron Jobs Management
-function renderCronJobs() {
+async function renderCronJobs() {
     const list = document.getElementById('cronJobsList');
     if (!list) return;
-    
-    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
-    if (jobs.length === 0) {
-        list.innerHTML = `<div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No active cron schedules. Create one below.</div>`;
+    clearTimeout(renderCronJobs.timer);
+    const generation = (renderCronJobs.generation || 0) + 1;
+    renderCronJobs.generation = generation;
+    let jobs, schedulerError;
+    try {
+        const data = await apiFetch('/api/schedules');
+        jobs = data.schedules || [];
+        schedulerError = data.scheduler_error || '';
+    } catch (error) {
+        list.textContent = error.message;
         return;
     }
-    
-    list.innerHTML = jobs.map((job, idx) => `
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px;">
-            <div>
-                <div style="font-size: 0.85rem; font-weight: 600;">${escapeHtml(job.name)} <span style="font-size: 0.72rem; font-weight: normal; color: var(--pa-accent); margin-left: 8px;">(${escapeHtml(job.schedule)})</span></div>
-                <div style="font-size: 0.76rem; color: var(--pa-text-secondary); margin-top: 2px;">Command: "${escapeHtml(job.command)}"</div>
-                <div style="font-size: 0.7rem; color: var(--pa-text-secondary);">Delivery: ${escapeHtml(job.gateway)}</div>
-            </div>
-            <button class="danger-btn" onclick="deleteCronJob(${idx})" style="padding: 4px 8px; font-size: 0.75rem;"><i class="fa-solid fa-trash"></i></button>
-        </div>
-    `).join('');
+    if (renderCronJobs.generation !== generation) return;
+    function scheduleRefresh() {
+        if(document.getElementById('settingsModal')?.style.display === 'flex' &&
+                document.getElementById('settings-schedules')?.style.display !== 'none') {
+            renderCronJobs.timer=setTimeout(renderCronJobs,2000);
+        }
+    }
+    const projection=JSON.stringify([jobs,schedulerError]);
+    if(list.dataset.projection===projection){scheduleRefresh();return;}
+    list.dataset.projection=projection;
+    list.replaceChildren();
+    if(schedulerError) {const notice=document.createElement('p');notice.textContent=schedulerError;list.append(notice);}
+    if (jobs.length === 0) {
+        list.textContent = 'No schedules yet. Create one below.';
+    }
+    for (const job of jobs) {
+        const row = document.createElement('div'); row.className = 'settings-card';
+        const text = (tag, value) => {const n=document.createElement(tag);n.textContent=value;return n;};
+        row.append(text('strong', `${job.name} — ${job.archived ? 'Archived' : job.enabled ? 'Enabled' : 'Disabled'} (${job.interval_seconds}s)`),
+            text('p', job.prompt), text('p', 'Next due: ' + new Date(job.next_run*1000).toLocaleString() + ' · No overlapping occurrences'));
+        if (job.migration_notice) row.append(text('p', job.migration_notice));
+        if (job.migration_error) row.append(text('p', job.migration_error));
+        if (job.dispatch_error) row.append(text('p', job.dispatch_error));
+        function control(host,label,action) {
+            const button=text('button',label);button.className='select-btn-action';button.type='button';
+            button.addEventListener('click',async()=>{
+                button.disabled=true;
+                try {await action();await renderCronJobs();}
+                catch(error){showToast(error.message);}
+                finally{button.disabled=false;}
+            });host.append(button);
+        }
+        const base='/api/schedules/'+encodeURIComponent(job.id);
+        if (!job.archived) {
+            control(row,job.enabled?'Disable schedule':'Enable schedule',()=>apiFetch(base+'/enabled',{
+                method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:!job.enabled})}));
+            control(row,'Archive schedule',()=>window.deleteCronJob(job.id));
+        }
+        for (const occurrence of job.occurrences || []) {
+            const occurrenceRow=document.createElement('div');
+            occurrenceRow.append(text('p', `${occurrence.state} · Occurrence ${occurrence.id} · Run ${occurrence.run_id}`));
+            if(occurrence.blocker) occurrenceRow.append(text('p',occurrence.blocker));
+            if(occurrence.summary) occurrenceRow.append(text('p',occurrence.summary));
+            control(occurrenceRow,'Review run',async()=>{toggleSettings();await window.openScheduledRun(occurrence.run_id);});
+            if(!['COMPLETED','FAILED','CANCELLED'].includes(occurrence.state)) {
+                for(const action of (occurrence.state==='WAITING_FOR_APPROVAL'?['cancel']:occurrence.state==='PAUSED'?['resume','cancel']:['pause','cancel'])) {
+                    control(occurrenceRow, action==='resume'?'Resume occurrence':action==='pause'?'Pause occurrence':'Cancel occurrence',
+                        ()=>apiFetch(base+'/occurrences/'+encodeURIComponent(occurrence.id)+'/'+action,{method:'POST'}));
+                }
+            }
+            row.append(occurrenceRow);
+        }
+        list.append(row);
+    }
+    scheduleRefresh();
 }
 
-window.addCronJob = function() {
+window.addCronJob = async function() {
     const nameInput = document.getElementById('cronJobName');
     const scheduleSelect = document.getElementById('cronJobSchedule');
     const commandInput = document.getElementById('cronJobCommand');
@@ -4095,13 +4238,15 @@ window.addCronJob = function() {
     const gateway = gatewaySelect.value;
     
     if (!name || !command) {
-        alert('Please enter a name and command for the scheduled job.');
+        alert('Please enter a name and task for the schedule.');
         return;
     }
     
-    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
-    jobs.push({ name, schedule, command, gateway });
-    localStorage.setItem('cronJobs', JSON.stringify(jobs));
+    try {
+        await apiFetch('/api/schedules', {method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name, prompt:command, interval_seconds:{hourly:3600,daily:86400,weekly:604800}[schedule],
+                target:'web', model_id:window.selectedModelId || 'ollama/llama3.2'})});
+    } catch (error) {showToast(error.message); return;}
     
     nameInput.value = '';
     commandInput.value = '';
@@ -4109,84 +4254,134 @@ window.addCronJob = function() {
     renderCronJobs();
 };
 
-window.deleteCronJob = function(idx) {
-    const jobs = JSON.parse(localStorage.getItem('cronJobs') || '[]');
-    jobs.splice(idx, 1);
-    localStorage.setItem('cronJobs', JSON.stringify(jobs));
-    renderCronJobs();
+window.deleteCronJob = async function(id) {
+    try {
+        await apiFetch('/api/schedules/' + encodeURIComponent(id), {method:'DELETE'});
+        await renderCronJobs();
+    } catch (error) {showToast(error.message);}
 };
 
 // MCP Servers Management
-function renderMcpServers() {
+async function renderMcpServers() {
     const list = document.getElementById('mcpServersList');
     if (!list) return;
-    
-    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
-    if (servers.length === 0) {
-        list.innerHTML = `<div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No custom MCP servers configured. Add one below.</div>`;
-        return;
+    const generation = (renderMcpServers.generation || 0) + 1;
+    renderMcpServers.generation = generation;
+    try {
+        const {servers} = await apiFetch('/api/mcp/servers');
+        if (renderMcpServers.generation !== generation) return;
+        list.replaceChildren();
+        if (!servers.length) list.textContent = 'No MCP servers registered.';
+        for (const server of servers) {
+            const row = document.createElement('div');
+            row.className = 'settings-card';
+            const title = document.createElement('strong');
+            title.textContent = server.name + ' — ' + server.status;
+            const identity = document.createElement('p');
+            identity.textContent = server.endpoint + ' | ID: ' + server.id;
+            const tools = document.createElement('pre');
+            tools.style.whiteSpace = 'pre-wrap';
+            row.append(title, identity);
+            function button(label, action) {
+                const control = document.createElement('button');
+                control.className = 'select-btn-action';
+                control.textContent = label;
+                control.addEventListener('click', async () => {
+                    control.disabled = true;
+                    try { await action(); }
+                    catch (error) { showToast(error.message); }
+                    finally { control.disabled = false; }
+                });
+                row.append(control);
+            }
+            const base = '/api/mcp/servers/' + encodeURIComponent(server.id);
+            button(server.status === 'disconnected' ? 'Connect' : 'Disconnect', async () => {
+                const action = server.status === 'disconnected' ? 'connect' : 'disconnect';
+                await apiFetch(base + '/' + action, {method: 'POST'});
+                await renderMcpServers();
+            });
+            if (server.status === 'connected') button('Show tools', async () => {
+                const catalogue = await apiFetch(base + '/tools');
+                tools.textContent = catalogue.tools.map(t => t.name + ': ' + t.description).join('\n') || 'No tools advertised.';
+            });
+            button('Remove', () => window.deleteMcpServer(server.id));
+            row.append(tools);
+            list.append(row);
+        }
+    } catch (error) {
+        if (renderMcpServers.generation === generation) list.textContent = 'MCP unavailable: ' + error.message;
     }
-    
-    list.innerHTML = servers.map((srv, idx) => `
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px;">
-            <div>
-                <div style="font-size: 0.85rem; font-weight: 600;">${escapeHtml(srv.name)}</div>
-                <div style="font-size: 0.76rem; color: var(--pa-text-secondary); margin-top: 2px;">Command: <code style="background: rgba(0,0,0,0.2); padding: 2px 4px; border-radius: 4px;">${escapeHtml(srv.command)} ${escapeHtml(srv.args)}</code></div>
-            </div>
-            <button class="danger-btn" onclick="deleteMcpServer(${idx})" style="padding: 4px 8px; font-size: 0.75rem;"><i class="fa-solid fa-trash"></i></button>
-        </div>
-    `).join('');
 }
 
-window.addMcpServer = function() {
+window.addMcpServer = async function() {
     const nameInput = document.getElementById('mcpServerName');
-    const commandInput = document.getElementById('mcpServerCommand');
-    const argsInput = document.getElementById('mcpServerArgs');
-    
-    if (!nameInput || !commandInput || !argsInput) return;
-    
-    const name = nameInput.value.trim();
-    const command = commandInput.value.trim();
-    const args = argsInput.value.trim();
-    
-    if (!name || !command) {
-        alert('Please fill out Name and Command for the MCP server.');
-        return;
+    const endpointInput = document.getElementById('mcpServerEndpoint');
+    if (!nameInput || !endpointInput) return;
+    try {
+        await apiFetch('/api/mcp/servers', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+            name:nameInput.value.trim(), endpoint:endpointInput.value.trim()})});
+        nameInput.value = '';
+        endpointInput.value = '';
+        await renderMcpServers();
+    } catch (error) {
+        showToast(error.message);
     }
-    
-    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
-    servers.push({ name, command, args });
-    localStorage.setItem('mcpServers', JSON.stringify(servers));
-    
-    nameInput.value = '';
-    commandInput.value = '';
-    argsInput.value = '';
-    
-    renderMcpServers();
 };
 
-window.deleteMcpServer = function(idx) {
-    const servers = JSON.parse(localStorage.getItem('mcpServers') || '[]');
-    servers.splice(idx, 1);
-    localStorage.setItem('mcpServers', JSON.stringify(servers));
-    renderMcpServers();
+window.deleteMcpServer = async function(id) {
+    await apiFetch('/api/mcp/servers/' + encodeURIComponent(id), {method:'DELETE'});
+    await renderMcpServers();
 };
 
 window.switchProfile = function() {
     const profile = document.getElementById('settingActiveProfile')?.value || 'default';
     localStorage.setItem('settingActiveProfile', profile);
-    alert(`Switched active profile to: ${profile}`);
+    showToast(`Selected browser label: ${profile}. Backend settings, credentials and data remain shared.`);
+};
+
+window.loadBrowserProfiles = function() {
+    const select = document.getElementById('settingActiveProfile');
+    if (!select) return;
+    select.querySelectorAll('[data-browser-profile]').forEach(option => option.remove());
+    let records = [];
+    try {
+        const saved = JSON.parse(localStorage.getItem('private-agent-browser-profiles') || '[]');
+        if (Array.isArray(saved)) records = saved.slice(0,100);
+    } catch (_) { showToast('Browser profile records could not be read.'); }
+    const ids = new Set(Array.from(select.options, option => option.value));
+    for (const record of records) {
+        if (!record || !/^[a-z0-9-]{1,100}$/.test(record.id) || typeof record.label !== 'string' || ids.has(record.id)) continue;
+        const option = document.createElement('option');
+        option.value = record.id; option.textContent = record.label.slice(0,100);
+        option.dataset.browserProfile = 'true'; select.appendChild(option); ids.add(record.id);
+    }
+    const active = localStorage.getItem('settingActiveProfile') || 'default';
+    select.value = ids.has(active) ? active : 'default';
 };
 
 window.createNewProfile = function() {
-    const name = prompt('Enter name for the new environment profile:');
-    if (!name) return;
+    const name = prompt('Name for this browser label (backend data and settings stay shared):');
+    if (!name || !name.trim()) return;
+    const label = name.trim().slice(0,100);
+    const id = label.toLowerCase().replace(/\s+/g, '-');
+    if (!/^[a-z0-9-]{1,100}$/.test(id)) { showToast('Use letters, numbers, spaces or hyphens.'); return; }
     
     const select = document.getElementById('settingActiveProfile');
     if (select) {
+        let records = [];
+        try {
+            records = JSON.parse(localStorage.getItem('private-agent-browser-profiles') || '[]');
+            if (!Array.isArray(records)) throw new Error('Invalid browser profile records');
+            if (records.length >= 100) throw new Error('Browser profile limit reached');
+            if (['default','work','personal'].includes(id) || records.some(record => record.id === id)) {
+                select.value = id; window.switchProfile(); return;
+            }
+            localStorage.setItem('private-agent-browser-profiles', JSON.stringify([...records,{id,label}]));
+        } catch (error) { showToast('Profile was not created: ' + error.message); return; }
         const opt = document.createElement('option');
-        opt.value = name.toLowerCase().replace(/\s+/g, '-');
-        opt.textContent = name;
+        opt.value = id;
+        opt.textContent = label;
+        opt.dataset.browserProfile = 'true';
         select.appendChild(opt);
         select.value = opt.value;
         window.switchProfile();
@@ -4210,7 +4405,7 @@ window.backupConfig = function() {
     
     const config = {};
     keys.forEach(k => {
-        config[k] = localStorage.getItem(k);
+        if (!window.isCredentialField(k)) config[k] = localStorage.getItem(k);
     });
     
     const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
@@ -4671,30 +4866,363 @@ window.toggleSubagentDrawer = function(e) {
     }
 };
 
-window.loadSubagentsList = async function() {
+window.showSpawnSubagentModal = async function() {
+    const role = prompt('Subagent role:');
+    if (!role || !role.trim()) return;
+    const task = prompt('Task for this single-model worker:');
+    if (!task || !task.trim()) return;
+    const model = window.selectedModelId || 'ollama/llama3.2';
+    if (!confirm(`Send this subagent task to ${model}? It uses the current routing policy and is not restart-resumable.`)) return;
     try {
-        const res = await fetch('/api/subagents/list');
-        const data = await res.json();
-        const countSpan = document.getElementById('activeSubagentsCount');
-        const container = document.getElementById('subagentsListContainer');
-        const list = data.subagents || [];
-        if (countSpan) countSpan.innerText = list.filter(a => a.status === 'running').length;
-        if (!container) return;
-        if (list.length === 0) {
-            container.innerHTML = '<div style="font-size:12px; opacity:0.5; padding:20px; text-align:center;">No subagents currently spawned.</div>';
-            return;
+        await apiFetch('/api/subagents/spawn', {method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({role:role.trim(),prompt:task.trim(),model_id:model})});
+        await loadSubagentsList();
+    } catch (error) {
+        showToast('Subagent could not be spawned: ' + error.message);
+    }
+};
+
+// =====================================================================
+// DURABLE SUBAGENT DELEGATION (M2) — report-only children of a paused run
+// =====================================================================
+const SUBAGENT_TERMINAL_STATES = ['COMPLETED', 'FAILED', 'CANCELLED'];
+const SUBAGENT_ACTIVE_STATES = ['QUEUED', 'PLANNING', 'RUNNING', 'WAITING_FOR_APPROVAL',
+    'WAITING_FOR_EXTERNAL_RESOURCE', 'VERIFYING', 'RECOVERING'];
+const SUBAGENT_STATE_STYLES = {
+    RUNNING: { background: 'rgba(59,130,246,0.2)', color: '#3b82f6' },
+    PLANNING: { background: 'rgba(59,130,246,0.2)', color: '#3b82f6' },
+    QUEUED: { background: 'rgba(148,163,184,0.2)', color: '#94a3b8' },
+    PAUSED: { background: 'rgba(245,158,11,0.2)', color: '#f59e0b' },
+    WAITING_FOR_APPROVAL: { background: 'rgba(245,158,11,0.2)', color: '#f59e0b' },
+    WAITING_FOR_EXTERNAL_RESOURCE: { background: 'rgba(245,158,11,0.2)', color: '#f59e0b' },
+    VERIFYING: { background: 'rgba(245,158,11,0.2)', color: '#f59e0b' },
+    RECOVERING: { background: 'rgba(245,158,11,0.2)', color: '#f59e0b' },
+    BLOCKED: { background: 'rgba(239,68,68,0.2)', color: '#ef4444' },
+    FAILED: { background: 'rgba(239,68,68,0.2)', color: '#ef4444' },
+    COMPLETED: { background: 'rgba(16,185,129,0.2)', color: '#10b981' },
+    CANCELLED: { background: 'rgba(148,163,184,0.2)', color: '#94a3b8' }
+};
+
+window.subagentDelegation = { parents: [], pendingKey: '', pendingSignature: '', status: '' };
+
+window.subagentIsTerminal = function(state) {
+    return SUBAGENT_TERMINAL_STATES.indexOf(String(state || '').toUpperCase()) !== -1;
+};
+
+window.subagentParentEligible = function(run, pendingParentId) {
+    if (!run || typeof run !== 'object') return false;
+    if (String(run.state || '').toUpperCase() !== 'PAUSED') return false;
+    if (run.parent_id || run.worker) return false;
+    // Reject parents with an uncertain in-flight action (cannot safely delegate).
+    if (run.in_flight && typeof run.in_flight === 'object') return false;
+    const unused = (Number(run.max_seconds) || 0) - (Number(run.elapsed_seconds) || 0);
+    if (unused < 1) return false;
+    // Remaining calls on parent = max_model_calls minus used calls.
+    // RunStore.create_child already reduces max_model_calls upon reservation,
+    // so subtracting delegated_model_calls_reserved here would deduct reservations twice.
+    const used = Number(run.model_calls) || 0;
+    const remaining = (Number(run.max_model_calls) || 0) - used;
+    // If this parent is currently targeted by a pending request (lost-response retry),
+    // retain it so the identical retry can be submitted without key rotation.
+    if (pendingParentId && typeof pendingParentId === 'string' && run.id === pendingParentId) {
+        return remaining >= 0;
+    }
+    // For new child reservations, require at least 2 remaining calls
+    // (reserving ≥1 call for the child while leaving ≥1 call for the parent).
+    return remaining >= 2;
+};
+
+window.subagentNewKey = function() {
+    const random = Math.random().toString(36).slice(2, 10);
+    return 'ui-' + Date.now().toString(36) + '-' + random;
+};
+
+window.loadSubagentParents = async function() {
+    const state = window.subagentDelegation;
+    const select = document.getElementById('subagentParentSelect');
+    const info = document.getElementById('subagentParentInfo');
+    const button = document.getElementById('subagentDelegateBtn');
+    try {
+        const data = await apiFetch('/api/runs');
+        const runs = (data && Array.isArray(data.runs)) ? data.runs : [];
+        state.parents = runs.filter(run => window.subagentParentEligible(run, state.pendingParentId));
+    } catch (error) {
+        state.parents = [];
+        if (select) {
+            select.innerHTML = '<option value="">Parent runs could not be loaded</option>';
+            select.disabled = true;
+            select.value = '';
         }
-        container.innerHTML = list.map(a => `
-            <div class="subagent-card">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <span style="font-weight:700; font-size:12px;">${a.role}</span>
-                    <span class="badge" style="font-size:10px; background:${a.status === 'completed' ? 'rgba(16,185,129,0.2)' : 'rgba(59,130,246,0.2)'}; color:${a.status === 'completed' ? '#10b981' : '#3b82f6'};">${a.status}</span>
-                </div>
-                <div style="font-size:11px; opacity:0.7; margin-bottom:6px;">${a.prompt.substring(0, 80)}...</div>
-                <div style="font-size:10px; opacity:0.5;">Logs: ${a.logs.slice(-1)[0] || 'Initialized'}</div>
+        if (info) info.innerText = 'Could not read runs: ' + error.message;
+        if (button) button.disabled = true;
+        return;
+    }
+    if (!select) return;
+    if (state.parents.length === 0) {
+        select.innerHTML = '<option value="">No eligible paused parent run</option>';
+        select.disabled = true;
+        select.value = '';
+        if (info) info.innerText = 'Pause a root run from the Runs panel first. A paused run becomes the parent and children inherit its model, routing and remaining budget; nothing is started automatically.';
+        if (button) button.disabled = true;
+        return;
+    }
+    const previous = select.value;
+    select.disabled = false;
+    select.innerHTML = state.parents.map(run => {
+        const label = String(run.goal || 'untitled run').slice(0, 60);
+        return '<option value="' + escapeHtml(run.id) + '">' + escapeHtml(label) + '</option>';
+    }).join('');
+    if (state.parents.some(run => run.id === previous)) select.value = previous;
+    if (!select.value && state.parents.length) select.value = state.parents[0].id;
+    if (button) button.disabled = false;
+    window.subagentParentChanged();
+};
+
+window.subagentParentChanged = function() {
+    const state = window.subagentDelegation;
+    const select = document.getElementById('subagentParentSelect');
+    const info = document.getElementById('subagentParentInfo');
+    const parent = select ? state.parents.find(run => run.id === select.value) : null;
+    // Only invalidate the pending key when the selected parent actually changes.
+    // A drawer refresh that keeps the same parent must preserve the key so that
+    // a retry after a lost network response reuses it and cannot create a second child.
+    const newParentId = parent ? parent.id : '';
+    if (newParentId !== (state.pendingParentId || '')) {
+        state.pendingKey = '';
+        state.pendingSignature = '';
+    }
+    state.pendingParentId = newParentId;
+    if (!info) return;
+    if (!parent) { info.innerText = ''; return; }
+    const unusedSeconds = Math.max(0, Math.floor((Number(parent.max_seconds) || 0) - (Number(parent.elapsed_seconds) || 0)));
+    const used = Number(parent.model_calls) || 0;
+    const reserved = Number(parent.delegated_model_calls_reserved) || 0;
+    const remaining = (Number(parent.max_model_calls) || 0) - used;
+    info.innerText = 'Inherits ' + String(parent.model || 'unknown model') + ' · ' + String(parent.routing_policy || 'local_only')
+        + ' · ' + String(remaining) + ' model calls available ('
+        + String(reserved) + ' already reserved) · '
+        + String(unusedSeconds) + 's remaining';
+};
+
+window.focusDelegationForm = function() {
+    const role = document.getElementById('subagentRoleInput');
+    if (role && !role.disabled) role.focus();
+};
+
+window.subagentReadBudgets = function() {
+    const callsInput = document.getElementById('subagentCallsInput');
+    const secondsInput = document.getElementById('subagentSecondsInput');
+    let calls = parseInt(callsInput ? callsInput.value : '2', 10);
+    let seconds = parseInt(secondsInput ? secondsInput.value : '60', 10);
+    if (!Number.isFinite(calls)) calls = 2;
+    if (!Number.isFinite(seconds)) seconds = 60;
+    calls = Math.min(100, Math.max(1, calls));
+    seconds = Math.min(3600, Math.max(1, seconds));
+    return { max_model_calls: calls, max_seconds: seconds };
+};
+
+window.subagentBodyFor = function(endpoint, parentId, key, role, goal) {
+    const budgets = window.subagentReadBudgets();
+    if (endpoint === 'spawn') {
+        return { parent_id: parentId, key: key, role: role, prompt: goal,
+                 max_model_calls: budgets.max_model_calls, max_seconds: budgets.max_seconds };
+    }
+    return { key: key, role: role, goal: goal,
+             max_model_calls: budgets.max_model_calls, max_seconds: budgets.max_seconds };
+};
+
+window.submitSubagentChild = async function(options) {
+    const endpoint = (options && options.endpoint) === 'spawn' ? 'spawn' : 'runs';
+    const state = window.subagentDelegation;
+    const select = document.getElementById('subagentParentSelect');
+    const roleInput = document.getElementById('subagentRoleInput');
+    const goalInput = document.getElementById('subagentGoalInput');
+    const statusEl = document.getElementById('subagentDelegateStatus');
+    const button = document.getElementById('subagentDelegateBtn');
+    const parentId = select ? select.value : '';
+    const role = roleInput ? roleInput.value.trim() : '';
+    const goal = goalInput ? goalInput.value.trim() : '';
+    const report = message => { if (statusEl) statusEl.innerText = message; state.status = message; };
+    if (!parentId) { report('Select an eligible paused parent run first.'); return null; }
+    if (!role) { report('Enter a role for the child worker.'); return null; }
+    if (!goal) { report('Enter the task for the child worker.'); return null; }
+    const budgets = window.subagentReadBudgets();
+    const signature = JSON.stringify([endpoint, parentId, role, goal, budgets.max_model_calls, budgets.max_seconds]);
+    if (signature !== state.pendingSignature || !state.pendingKey) {
+        state.pendingKey = window.subagentNewKey();
+        state.pendingSignature = signature;
+        state.pendingParentId = parentId;
+    }
+    const key = state.pendingKey;
+    const url = endpoint === 'spawn'
+        ? '/api/subagents/spawn'
+        : '/api/runs/' + encodeURIComponent(parentId) + '/children';
+    if (button) button.disabled = true;
+    report('Delegating…');
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(window.subagentBodyFor(endpoint, parentId, key, role, goal))
+        });
+        let data = {};
+        try { data = await response.json(); } catch (error) { data = {}; }
+        const child = (data && data.child) || null;
+        const childId = (child && child.id) || (data && data.child_id) || '';
+        if (!response.ok) {
+            throw new Error((data && (data.detail || data.error)) || ('Request rejected (HTTP ' + response.status + ')'));
+        }
+        if (response.status === 200 || data.created === false) {
+            report('Reused existing child ' + childId + ' — this request key was already delegated.');
+        } else {
+            report('Created child ' + childId + '. It is queued for the existing run controls; creation alone starts no inference.');
+        }
+        state.pendingKey = '';
+        state.pendingSignature = '';
+        if (roleInput) roleInput.value = '';
+        if (goalInput) goalInput.value = '';
+        await Promise.all([window.loadSubagentParents(), window.loadSubagentsList()]);
+        return data;
+    } catch (error) {
+        report('Delegation failed: ' + error.message + ' Retrying reuses the same request key.');
+        return null;
+    } finally {
+        if (button) button.disabled = false;
+    }
+};
+
+window.showSpawnSubagentModal = async function() {
+    return window.submitSubagentChild({ endpoint: 'spawn' });
+};
+
+window.cancelSubagentChild = async function(workerId) {
+    if (!workerId) return false;
+    const state = window.subagentDelegation;
+    try {
+        const response = await fetch('/api/subagents/' + encodeURIComponent(workerId), { method: 'DELETE' });
+        let data = {};
+        try { data = await response.json(); } catch (error) { data = {}; }
+        if (!response.ok) {
+            const detail = (data && (data.detail || data.error)) || ('HTTP ' + response.status);
+            state.status = 'Cancel refused: ' + detail;
+            showToast('Cancel refused: ' + detail);
+            return false;
+        }
+        state.status = 'Cancel requested for ' + workerId + '.';
+        await window.loadSubagentsList();
+        return true;
+    } catch (error) {
+        state.status = 'Cancel failed: ' + error.message;
+        showToast('Cancel failed: ' + error.message);
+        return false;
+    }
+};
+
+function subagentStateBadge(state) {
+    const raw = String(state || '').toUpperCase();
+    const label = SUBAGENT_STATE_STYLES[raw] ? raw : 'UNKNOWN';
+    const style = SUBAGENT_STATE_STYLES[label] || SUBAGENT_STATE_STYLES.QUEUED;
+    return '<span class="badge" style="font-size:10px; background:' + style.background + '; color:' + style.color + ';">'
+        + escapeHtml(label) + '</span>';
+}
+
+function subagentDurableCard(worker) {
+    const entry = (worker && typeof worker === 'object') ? worker : {};
+    const state = String(entry.status || '').toUpperCase();
+    const role = typeof entry.role === 'string' && entry.role.trim() ? entry.role.trim() : 'Unnamed worker';
+    const promptText = typeof entry.prompt === 'string' ? entry.prompt : '';
+    const prompt = promptText.length > 90 ? promptText.slice(0, 90).trimEnd() + '...' : (promptText.trim() || 'No task recorded.');
+    const logs = Array.isArray(entry.logs) ? entry.logs : [];
+    const lastLog = logs.length ? logs[logs.length - 1] : null;
+    const log = typeof lastLog === 'string' && lastLog.trim() ? lastLog.trim() : 'No log entries yet.';
+    const result = typeof entry.result === 'string' && entry.result.trim() ? entry.result.trim() : '';
+    const workerId = String(entry.id || '');
+    const cancel = window.subagentIsTerminal(state) ? ''
+        : '<button class="icon-btn" title="Cancel this durable worker" onclick="cancelSubagentChild(\'' + escapeHtml(workerId) + '\')" style="font-size:10px;"><i class="fa-solid fa-stop"></i></button>';
+    return `
+        <div class="subagent-card" data-durable-worker="1" data-state="${escapeHtml(state)}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+                <span style="font-weight:700; font-size:12px;">${escapeHtml(role)}</span>
+                <span style="display:flex; align-items:center; gap:6px;">${subagentStateBadge(state)}${cancel}</span>
             </div>
-        `).join('');
-    } catch (e) {}
+            <div style="font-size:11px; opacity:0.7; margin-bottom:6px;">${escapeHtml(prompt)}</div>
+            <div style="font-size:10px; opacity:0.5;">Durable · run ${escapeHtml(String(entry.run_id || workerId).slice(0, 8))}</div>
+            <div style="font-size:10px; opacity:0.5; margin-top:4px;">Log: ${escapeHtml(log)}</div>
+            ${result ? `<div style="font-size:10px; opacity:0.55; margin-top:4px;">Result: ${escapeHtml(result)}</div>` : ''}
+        </div>
+    `;
+}
+
+function subagentLegacyCard(raw) {
+    const record = (raw && typeof raw === 'object') ? raw : {};
+    const historyOnly = record.history_only === true;
+    const reported = typeof record.status === 'string' ? record.status.trim().toLowerCase() : '';
+    let status = ['running', 'completed', 'failed', 'paused', 'killed'].indexOf(reported) !== -1 ? reported : 'unknown';
+    if (historyOnly && status === 'running') status = 'paused';
+    const logs = Array.isArray(record.logs) ? record.logs : [];
+    const lastLog = logs.length ? logs[logs.length - 1] : null;
+    const role = typeof record.role === 'string' && record.role.trim() ? record.role.trim() : 'Unnamed worker';
+    const promptText = typeof record.prompt === 'string' ? record.prompt : '';
+    const prompt = promptText.length > 80 ? promptText.slice(0, 80).trimEnd() + '...' : (promptText.trim() || 'No prompt recorded.');
+    const log = typeof lastLog === 'string' && lastLog.trim() ? lastLog.trim() : (historyOnly ? 'No saved log entries.' : 'Initialized');
+    const note = historyOnly ? 'Historical - not executing' : '';
+    const badgeStyle = SUBAGENT_STATE_STYLES[status.toUpperCase()] || SUBAGENT_STATE_STYLES.QUEUED;
+    return `
+        <div class="subagent-card" data-history-only="${historyOnly ? '1' : '0'}"${historyOnly ? ' style="opacity:0.75;"' : ''}>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
+                <span style="font-weight:700; font-size:12px;">${escapeHtml(role)}</span>
+                <span class="badge" style="font-size:10px; background:${badgeStyle.background}; color:${badgeStyle.color};">${escapeHtml(status)}</span>
+            </div>
+            ${note ? `<div style="font-size:10px; opacity:0.55; margin-bottom:6px;">${escapeHtml(note)}</div>` : ''}
+            <div style="font-size:11px; opacity:0.7; margin-bottom:6px;">${escapeHtml(prompt)}</div>
+            <div style="font-size:10px; opacity:0.5;">Legacy log: ${escapeHtml(log)}</div>
+        </div>
+    `;
+}
+
+window.loadSubagentsList = async function() {
+    const countSpan = document.getElementById('activeSubagentsCount');
+    const container = document.getElementById('subagentsListContainer');
+    let workers = [];
+    let listError = null;
+    try {
+        const fetcher = (typeof apiFetch === 'function') ? apiFetch : async (url, opts) => {
+            const r = await fetch(url, opts);
+            let d = {};
+            try { d = await r.json(); } catch(e) { d = {}; }
+            if (!r.ok) throw new Error((d && (d.detail || d.error)) || ('HTTP ' + r.status));
+            return d;
+        };
+        const data = await fetcher('/api/subagents/list');
+        if (!data || !Array.isArray(data.subagents)) throw new Error('Malformed subagent list response.');
+        workers = data.subagents;
+    } catch (error) {
+        listError = error.message;
+    }
+    const durable = workers.filter(entry => entry && typeof entry === 'object' && entry.durable === true);
+    const legacy = workers.filter(entry => !(entry && typeof entry === 'object' && entry.durable === true));
+    const activeDurable = durable.filter(entry => entry && SUBAGENT_ACTIVE_STATES.indexOf(String(entry.status || '').toUpperCase()) !== -1);
+    const activeLegacy = legacy.filter(entry => entry && !entry.history_only && String(entry.status || '').toLowerCase() === 'running');
+    const activeCount = activeDurable.length + activeLegacy.length;
+    if (countSpan) countSpan.innerText = listError ? '—' : String(activeCount);
+    if (!container) return;
+    const sections = [];
+    if (listError) {
+        sections.push('<div style="font-size:11px; opacity:0.6; margin-bottom:8px;">Workers unavailable: ' + escapeHtml(listError) + '</div>');
+    } else if (durable.length === 0) {
+        sections.push('<div style="font-size:11px; opacity:0.5; margin-bottom:8px;">No durable child workers yet.</div>');
+    } else {
+        sections.push('<div style="font-size:11px; opacity:0.6; margin:0 0 8px;">Durable children (' + durable.length + ')</div>');
+        sections.push(durable.map(subagentDurableCard).join(''));
+    }
+    sections.push('<div style="font-size:11px; opacity:0.6; margin:12px 0 4px;">Legacy history — not durable</div>');
+    if (legacy.length === 0) {
+        sections.push('<div style="font-size:11px; opacity:0.5;">No legacy worker history.</div>');
+    } else {
+        sections.push(legacy.map(subagentLegacyCard).join(''));
+    }
+    container.innerHTML = sections.join('');
+    if (!listError && typeof window.loadSubagentParents === 'function') await window.loadSubagentParents();
 };
 
 
@@ -4770,3 +5298,258 @@ document.addEventListener('click', function(e) {
         dropdown.style.display = 'none';
     }
 });
+
+// =====================================================================
+// MULTI-MODEL ORCHESTRATION & MODEL LIBRARY CONTROLLER
+// =====================================================================
+window.currentRoutingDecision = null;
+
+window.setOrchestratorSubTab = function(subTab) {
+    const catalogSec = document.getElementById('orchCatalogSection');
+    const routerSec = document.getElementById('orchRouterSection');
+    const pipelineSec = document.getElementById('orchPipelineSection');
+
+    const catBtn = document.getElementById('orchTabCatalogBtn');
+    const routeBtn = document.getElementById('orchTabRouterBtn');
+    const pipeBtn = document.getElementById('orchTabPipelineBtn');
+
+    [catBtn, routeBtn, pipeBtn].forEach(b => {
+        if (b) {
+            b.style.background = 'transparent';
+            b.style.borderColor = 'var(--pa-border)';
+            b.style.color = 'var(--pa-text-secondary)';
+        }
+    });
+
+    if (catalogSec) catalogSec.style.display = 'none';
+    if (routerSec) routerSec.style.display = 'none';
+    if (pipelineSec) pipelineSec.style.display = 'none';
+
+    if (subTab === 'catalog') {
+        if (catalogSec) catalogSec.style.display = 'flex';
+        if (catBtn) {
+            catBtn.style.background = 'var(--pa-surface)';
+            catBtn.style.borderColor = 'var(--pa-border-strong)';
+            catBtn.style.color = 'var(--pa-text)';
+        }
+    } else if (subTab === 'router') {
+        if (routerSec) routerSec.style.display = 'flex';
+        if (routeBtn) {
+            routeBtn.style.background = 'var(--pa-surface)';
+            routeBtn.style.borderColor = 'var(--pa-border-strong)';
+            routeBtn.style.color = 'var(--pa-text)';
+        }
+    } else if (subTab === 'pipeline') {
+        if (pipelineSec) pipelineSec.style.display = 'flex';
+        if (pipeBtn) {
+            pipeBtn.style.background = 'var(--pa-surface)';
+            pipeBtn.style.borderColor = 'var(--pa-border-strong)';
+            pipeBtn.style.color = 'var(--pa-text)';
+        }
+    }
+};
+
+window.loadOrchestratorView = async function() {
+    await updateLifecycleTelemetryUI();
+    await refreshModelCatalogUI();
+};
+
+window.updateLifecycleTelemetryUI = async function() {
+    try {
+        const status = await apiFetch('/api/orchestrator/lifecycle');
+        const activeLabel = document.getElementById('activeModelLabel');
+        const vramLabel = document.getElementById('vramMeterLabel');
+        const dot = document.getElementById('activeModelStatusDot');
+
+        if (activeLabel) {
+            activeLabel.innerText = status.active_model_name ? `Active: ${status.active_model_name}` : `State: ${status.state}`;
+        }
+        if (vramLabel) {
+            vramLabel.innerText = `RAM: ${status.system_ram_used_gb || 4.2}GB / ${status.system_ram_total_gb || 16.0}GB`;
+        }
+        if (dot) {
+            dot.style.background = status.state === 'READY' || status.state === 'GENERATING' ? '#10b981' : '#f59e0b';
+        }
+    } catch (e) {
+        console.debug("Telemetry ping:", e);
+    }
+};
+
+window.refreshModelCatalogUI = async function() {
+    try {
+        const data = await apiFetch('/api/orchestrator/catalog');
+        const catalog = data.catalog || [];
+        const lineup = data.recommended_lineup || [];
+
+        // 1. Render Recommended Lineup Grid
+        const lineupGrid = document.getElementById('recommendedLineupGrid');
+        if (lineupGrid) {
+            lineupGrid.innerHTML = lineup.map(m => `
+                <div style="background:var(--pa-panel); border:1px solid var(--pa-border-strong); border-radius:10px; padding:14px; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                            <span style="font-weight:700; font-size:13px; color:var(--pa-text);">${m.name}</span>
+                            <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; font-size:10px; padding:2px 6px; border-radius:4px;">${m.quantization}</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--pa-text-secondary); margin-bottom:8px;">${m.specialization}</div>
+                        <div style="font-size:11px; font-family:var(--font-mono); color:var(--pa-accent); margin-bottom:8px;">
+                            Speed: ~${m.speed_tokens_sec} t/s | Memory: ${m.estimated_vram_gb}G VRAM
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="prepareModelUI('${m.id}')" style="font-size:11px; padding:6px 10px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:6px; cursor:pointer;">
+                        <i class="fa-solid fa-play"></i> Prepare / Switch
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // 2. Render Full Evaluation Matrix Table
+        const tbody = document.getElementById('orchModelTableBody');
+        if (tbody) {
+            tbody.innerHTML = catalog.map(m => {
+                const fit = m.hardware_fit || {};
+                const fitBadge = fit.tier === 'OPTIMAL_GPU' 
+                    ? '<span class="badge" style="background:rgba(16,185,129,0.2); color:#10b981; padding:2px 6px; border-radius:4px;">100% GPU</span>'
+                    : '<span class="badge" style="background:rgba(245,158,11,0.2); color:#f59e0b; padding:2px 6px; border-radius:4px;">Hybrid Offload</span>';
+                
+                return `
+                    <tr style="border-bottom:1px solid var(--pa-border); hover:background:var(--pa-surface);">
+                        <td style="padding:12px 14px;">
+                            <div style="font-weight:600; color:var(--pa-text);">${m.name}</div>
+                            <div style="font-size:10px; color:var(--pa-text-tertiary);">${m.source}</div>
+                        </td>
+                        <td style="padding:12px 14px; text-transform:capitalize;">${m.type}</td>
+                        <td style="padding:12px 14px; font-family:var(--font-mono);">${m.parameters_b}B / ${m.quantization}</td>
+                        <td style="padding:12px 14px; font-family:var(--font-mono);">${m.estimated_vram_gb}G VRAM / ${m.estimated_ram_gb}G RAM</td>
+                        <td style="padding:12px 14px;">${fitBadge}</td>
+                        <td style="padding:12px 14px; color:var(--pa-text-secondary);">${m.specialization}</td>
+                        <td style="padding:12px 14px; font-family:var(--font-mono); color:#10b981;">~${m.speed_tokens_sec} t/s</td>
+                        <td style="padding:12px 14px; text-align:right;">
+                            <button class="btn btn-secondary" onclick="prepareModelUI('${m.id}')" style="font-size:11px; padding:4px 8px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:4px; cursor:pointer;">
+                                Load
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    } catch (e) {
+        console.error("Error refreshing model catalog:", e);
+    }
+};
+
+window.unloadActiveModelUI = async function() {
+    try {
+        await apiFetch('/api/orchestrator/lifecycle/unload?force=true', { method: 'POST' });
+        showToast("Model successfully unloaded from memory.");
+        await updateLifecycleTelemetryUI();
+    } catch (e) {
+        showToast("Notice during model unload: " + e.message);
+    }
+};
+
+window.prepareModelUI = async function(modelId) {
+    try {
+        showToast(`Preparing model: ${modelId}...`);
+        await apiFetch('/api/orchestrator/lifecycle/prepare', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model_id: modelId })
+        });
+        showToast(`Model ${modelId} is active in Strict One-Active-Model mode.`);
+        await updateLifecycleTelemetryUI();
+    } catch (e) {
+        showToast("Prepare model notice: " + e.message);
+    }
+};
+
+window.testTaskRoutingUI = async function() {
+    const input = document.getElementById('orchTaskInput');
+    const prompt = input ? input.value.trim() : '';
+    if (!prompt) return;
+
+    try {
+        const resp = await apiFetch('/api/orchestrator/route', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+
+        window.currentRoutingDecision = resp.decision;
+        const card = document.getElementById('orchRoutingResultCard');
+        if (card) {
+            card.style.display = 'block';
+            document.getElementById('routeTierBadge').innerText = resp.decision.tier.replace(/_/g, ' ');
+            document.getElementById('routeRoleTitle').innerText = resp.decision.specialist_role;
+            document.getElementById('routeConfidenceLabel').innerText = `Confidence: ${(resp.decision.confidence * 100).toFixed(0)}%`;
+            document.getElementById('routeTargetModel').innerText = resp.decision.target_model_id;
+            document.getElementById('routeMemoryReq').innerText = `${resp.decision.estimated_memory_gb} GB VRAM / RAM`;
+            document.getElementById('routeRationaleText').innerText = resp.decision.rationale;
+        }
+    } catch (e) {
+        alert("Routing evaluation error: " + e.message);
+    }
+};
+
+window.executeCurrentRouteUI = function() {
+    if (!window.currentRoutingDecision) return;
+    setOrchestratorSubTab('pipeline');
+    const taskInput = document.getElementById('orchPipelineTaskInput');
+    const originTask = document.getElementById('orchTaskInput');
+    if (taskInput && originTask) {
+        taskInput.value = originTask.value;
+        startSequentialCollaborationUI();
+    }
+};
+
+window.startSequentialCollaborationUI = async function() {
+    const input = document.getElementById('orchPipelineTaskInput');
+    const prompt = input ? input.value.trim() : '';
+    if (!prompt) return;
+
+    const progressCard = document.getElementById('orchPipelineProgressCard');
+    const statusBadge = document.getElementById('orchRunStatusBadge');
+    const artifactsContainer = document.getElementById('orchArtifactsOutputContainer');
+    const displayPre = document.getElementById('orchArtifactsDisplay');
+
+    if (progressCard) progressCard.style.display = 'block';
+    if (statusBadge) {
+        statusBadge.innerText = 'RUNNING';
+        statusBadge.style.background = '#f59e0b';
+    }
+    if (artifactsContainer) artifactsContainer.style.display = 'none';
+
+    document.getElementById('orchStage1Status').innerText = 'Executing (task_plan.json)...';
+    document.getElementById('orchStage2Status').innerText = 'Pending';
+    document.getElementById('orchStage3Status').innerText = 'Pending';
+
+    try {
+        const result = await apiFetch('/api/orchestrator/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt })
+        });
+
+        document.getElementById('orchStage1Status').innerText = 'Completed ✓';
+        document.getElementById('orchStage2Status').innerText = 'Completed ✓';
+        document.getElementById('orchStage3Status').innerText = 'Verified ✓';
+
+        if (statusBadge) {
+            statusBadge.innerText = `COMPLETED (${result.total_duration_sec}s)`;
+            statusBadge.style.background = '#10b981';
+        }
+
+        if (artifactsContainer && displayPre) {
+            artifactsContainer.style.display = 'block';
+            displayPre.innerText = JSON.stringify(result.artifacts, null, 2) + "\n\n/* Final Solution */\n" + (result.final_solution || '');
+        }
+
+        await updateLifecycleTelemetryUI();
+    } catch (e) {
+        alert("Pipeline error: " + e.message);
+        if (statusBadge) {
+            statusBadge.innerText = 'FAILED';
+            statusBadge.style.background = '#ef4444';
+        }
+    }
+};

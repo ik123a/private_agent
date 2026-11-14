@@ -1,12 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+from pathlib import Path
+import sys
+
+ROOT = Path(SPECPATH).resolve()
+sys.path.insert(0, str(ROOT))
+from build import resource_files
+
 a = Analysis(
-    ['backend\\api\\main.py'],
-    pathex=[],
+    [str(ROOT / 'backend' / 'api' / 'main.py')],
+    pathex=[str(ROOT)],
     binaries=[],
-    datas=[],
-    hiddenimports=['uvicorn', 'fastapi', 'chromadb'],
+    datas=resource_files(ROOT),
+    hiddenimports=['uvicorn', 'uvicorn.logging', 'uvicorn.loops.auto',
+                   'uvicorn.protocols.http.auto', 'uvicorn.protocols.websockets.auto',
+                   'uvicorn.lifespan.on', 'fastapi', 'chromadb', 'imageio_ffmpeg'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

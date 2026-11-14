@@ -1,0 +1,87 @@
+.activity-panel {--activity-accent:var(--atelier-accent);--activity-muted:var(--atelier-secondary);--pa-text:var(--atelier-text);--pa-panel:var(--atelier-elevated);--pa-surface:var(--atelier-elevated);--pa-border:var(--atelier-border);--pa-border-strong:var(--atelier-secondary);--pa-error:var(--atelier-error);color:var(--pa-text);background:var(--atelier-app);font:14px/1.55 var(--atelier-font);border-block:1px solid var(--pa-border);letter-spacing:0;min-width:0;padding:var(--atelier-space-4) 0;box-shadow:var(--atelier-shadow);}
+.activity-panel [hidden] {display:none !important;}
+.activity-header {display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:36px;}
+.activity-title {font-weight:600;font-size:13px;}
+.activity-status {color:var(--atelier-info);font-size:12px;display:inline-flex;gap:6px;align-items:center;}
+.activity-panel[data-state="COMPLETED"] .activity-status {color:var(--atelier-success);}
+.activity-panel[data-state="FAILED"] .activity-status,.activity-panel[data-state="BLOCKED"] .activity-status {color:var(--atelier-error);}
+.activity-panel[data-state="PAUSED"] .activity-status,.activity-panel[data-state="WAITING_FOR_APPROVAL"] .activity-status,.activity-panel[data-state="WAITING_FOR_EXTERNAL_RESOURCE"] .activity-status {color:var(--atelier-warning);}
+.activity-panel[data-state="CANCELLED"] .activity-status {color:var(--activity-muted);}
+.activity-panel[data-active="true"] .activity-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:activity-breathe 1.4s ease-in-out infinite;}
+.activity-panel .activity-button {display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:6px 9px;background:transparent;border:1px solid transparent;color:var(--pa-text);border-radius:var(--atelier-radius);cursor:pointer;font:inherit;transition:background-color var(--atelier-motion) ease,border-color var(--atelier-motion) ease;}
+.activity-panel .activity-button:hover {background:var(--pa-surface);border-color:var(--pa-border-strong);}
+.activity-panel .activity-button:disabled {opacity:.45;cursor:wait;}
+.activity-panel .activity-button:focus-visible,.activity-panel select:focus-visible,.activity-panel input:focus-visible,.activity-panel summary:focus-visible {outline:var(--atelier-focus);outline-offset:3px;}
+.activity-panel .activity-button:hover {color:var(--atelier-accent-hover);}
+.activity-toggle i {transition:transform .15s ease;}
+.activity-toggle[aria-expanded="false"] i {transform:rotate(-90deg);}
+.activity-display {display:flex !important;align-items:center;gap:6px !important;margin-left:auto;font-size:12px;}
+.activity-panel select {width:auto;max-width:112px;min-height:32px;padding:4px 6px;background:var(--pa-panel);border:1px solid var(--pa-border-strong);color:var(--pa-text);border-radius:4px;font:inherit;}
+.activity-controls {display:flex;gap:2px;align-items:center;}
+.activity-body {padding-top:var(--atelier-space-3);}
+.activity-meta {display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--activity-muted);font-size:12px;margin-bottom:12px;overflow-wrap:anywhere;}
+.activity-meta>span:first-child {color:var(--pa-text);font-weight:500;}
+.activity-panel pre {font:13px/1.65 var(--atelier-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;border:0 !important;padding:8px 0 !important;margin:6px 0;background:transparent !important;box-shadow:none !important;color:inherit !important;letter-spacing:0 !important;}
+.activity-panel .activity-answer,.activity-panel .activity-final {font-family:var(--font-sans,system-ui,sans-serif) !important;font-size:14px !important;line-height:1.7;border-radius:0 !important;}
+.activity-final {max-height:400px;overflow:auto;}
+.activity-timeline {list-style:none;padding:0;margin:16px 0 8px;}
+.activity-tool {border-top:1px solid var(--pa-border);padding:9px 0;}
+.activity-panel summary {cursor:pointer;overflow-wrap:anywhere;}
+.activity-tool summary {font-size:13px;display:list-item;}
+.activity-tool-status {font-size:12px;color:var(--activity-muted);margin-left:12px;}
+.activity-tool[data-status="verified"] .activity-tool-status {color:var(--atelier-success);}
+.activity-tool[data-status="failed"] .activity-tool-status {color:var(--pa-error);}
+.activity-tool time {font-size:12px;color:var(--activity-muted);float:right;margin-left:12px;}
+.activity-panel h4 {font-size:12px;font-weight:500;color:var(--activity-muted);margin:12px 0 0;}
+.activity-reason-toggle {display:flex !important;flex-direction:row;align-items:center;gap:8px !important;font-size:12px;margin:10px 0;}
+.activity-panel input[type="checkbox"] {width:16px;height:16px;margin:0;accent-color:var(--activity-accent);}
+.activity-reasoning,.activity-events,.activity-attempts {font-size:12px;margin:12px 0;}
+.activity-reasoning {border-left:2px solid var(--pa-border-strong);padding-left:12px;}
+.activity-reasoning pre,.activity-events pre {max-height:240px;overflow:auto;}
+.activity-attempts>div {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--activity-muted);padding-top:8px;}
+.activity-transitions {font-size:12px;margin:12px 0;}
+.activity-transitions ol {padding-left:18px;}
+.activity-transitions li {padding:4px 0;overflow-wrap:anywhere;}
+.activity-transitions time {color:var(--activity-muted);margin-left:12px;}
+.activity-panel h4 {letter-spacing:0 !important;}
+.activity-error {color:var(--pa-error);font-size:13px;overflow-wrap:anywhere;margin:12px 0;}
+.activity-approval {border-left:2px solid var(--atelier-warning);padding:10px 14px;margin:14px 0;}
+.activity-approval pre {max-height:200px;overflow:auto;}
+.activity-approval-actions {display:flex;gap:8px;}
+.activity-panel .activity-command {border-color:var(--pa-border-strong);}
+.activity-verification,.activity-secondary {font-size:12px;color:var(--activity-muted);}
+.activity-panel[data-mode="off"] .activity-title,.activity-panel[data-mode="off"] .activity-status,.activity-panel[data-mode="off"] .activity-toggle {display:none;}
+.activity-panel[data-mode="compact"] .activity-meta,.activity-panel[data-mode="compact"] .activity-tool h4,.activity-panel[data-mode="compact"] .activity-tool pre {display:none;}
+#chatActivityHost {flex:none;max-height:48vh;overflow:auto;padding:0 var(--atelier-space-6);min-width:0;background:var(--atelier-app);color:var(--atelier-text);}
+#chatActivityHost:empty {display:none;}
+#chatActivityHost .activity-final {max-height:220px;}
+.activity-chat-title {font-size:13px;font-weight:500;overflow-wrap:anywhere;margin:12px 0 6px;}
+.run-detail-top {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+@keyframes activity-breathe {0%,100%{opacity:.4;}50%{opacity:1;}}
+body.has-task-activity .main-content {min-width:0;}
+@media(max-width:700px) {
+    body.has-task-activity .main-content {min-width:0;flex:1 1 0;}
+    body.has-task-activity .sidebar.collapsed {flex:0 0 64px;width:64px !important;min-width:64px !important;padding:12px 6px !important;}
+    body.has-task-activity .sidebar.collapsed .sidebar-footer span {display:none;}
+    body.has-task-activity .details-panel:not(.collapsed) {position:fixed;right:0;top:54px;bottom:0;width:min(300px,85vw);z-index:200;}
+    body.has-task-activity #chatView {min-width:0;}
+    body.has-task-activity #chatView .top-nav {padding:0 8px !important;gap:4px;}
+    body.has-task-activity #chatView .subagent-monitor-btn span,body.has-task-activity #chatView .details-panel-toggle-btn span {display:none;}
+    body.has-task-activity #chatView .input-container {padding:8px !important;}
+    body.has-task-activity #chatView .input-toolbar {flex-wrap:wrap !important;gap:8px;}
+    body.has-task-activity #chatView .toolbar-left {flex-wrap:wrap !important;gap:4px;min-width:0;}
+    body.has-task-activity #chatView .toolbar-right {margin-left:auto;}
+    .activity-header {gap:6px;}
+    .activity-title {flex-basis:auto;}
+    .activity-display {margin-left:0;}
+    .activity-controls {margin-left:auto;}
+    .activity-tool time {float:none;display:block;margin:3px 0 0;}
+    #chatActivityHost {max-height:32vh;padding:0 12px;}
+    .activity-panel .activity-button {min-width:36px;min-height:36px;}
+}
+@media(pointer:coarse) {.activity-panel .activity-button {min-width:44px;min-height:44px;} .activity-panel select{min-height:44px;}}
+@media(prefers-reduced-motion:reduce) {.activity-panel *, .activity-panel *::before {animation:none !important;transition:none !important;}}
+
+/* Source review stays inert and readable independently of legacy code-block rules. */
+body.atelier #artifactSourceText {background:var(--atelier-elevated)!important;color:var(--atelier-text)!important;border:0!important;border-radius:0!important;padding:16px!important;box-shadow:none!important;}
+body.atelier #artifactSourceReview .shell-command-header button {margin-left:auto;}

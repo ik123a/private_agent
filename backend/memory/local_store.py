@@ -2,13 +2,16 @@ import chromadb
 import os
 import uuid
 from datetime import datetime
+from backend.core.paths import DATA_DIR
 
 class LocalMemoryStore:
     """
     Manages local, embedded vector database using ChromaDB to store 
     lessons for the self-improvement loop.
     """
-    def __init__(self, db_path="./chroma_db"):
+    def __init__(self, db_path=None):
+        if db_path is None:
+            db_path = os.getenv('PRIVATE_AGENT_MEMORY_DIR') or str(DATA_DIR.parent / 'chroma_db')
         self.db_path = os.path.abspath(db_path)
         os.makedirs(self.db_path, exist_ok=True)
         # Initialize an embedded ChromaDB client
@@ -30,7 +33,6 @@ class LocalMemoryStore:
             ids=[lesson_id]
         )
         self.lesson_count += 1
-        print(f"Learned new lesson: {lesson_text}")
         return lesson_id
 
     def retrieve_relevant_lessons(self, query: str, n_results: int = 2):

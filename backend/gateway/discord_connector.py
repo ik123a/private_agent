@@ -11,4 +11,5 @@ async def discord_webhook(request: Request):
     """
     data = await request.json()
     
-    return {"status": "Message received by Discord Gateway"}
+    from fastapi import HTTPException
+    raise HTTPException(501, 'Discord event execution is not implemented.')

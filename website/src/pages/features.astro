@@ -1,0 +1,252 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import artifactsImg from "../assets/f5-workspace-dark-1440.png";
+
+const groups = [
+  {
+    title: "Agent execution",
+    intro:
+      "The RunEngine is the core: bounded durable tasks that plan, call typed tools, spend within budgets and produce a replayable record.",
+    items: [
+      ["Durable task lifecycle", "Create, pause, resume, cancel; restart recovery and replay of runs, events and approvals.", "Available"],
+      ["Exact action approvals", "Full JSON payload + fingerprint shown before execution; 15-minute expiry; denial cancels the action.", "Available"],
+      ["Budgets & bounded recovery", "Model-call limits, protocol error recovery, uncertain side effects block instead of retrying.", "Available"],
+      ["Schedules", "Interval schedules reuse the same engine: atomic occurrences, no self-overlap, retained history.", "Available"],
+      ["Semantic goal completion", "A COMPLETED label reflects the model's claim plus output checks — it is not proof your goal was met.", "Honest limit"],
+    ],
+  },
+  {
+    title: "Artifacts",
+    intro:
+      "Validated, immutable, versioned outputs — the agent's work product lives in a gallery you control.",
+    items: [
+      ["Interactive charts & diagrams", "Bar/line/scatter charts with point interactions; structured diagrams with node selection.", "Available"],
+      ["Restricted HTML dashboards", "Guest JavaScript executes only in a bounded QuickJS VM with time/memory limits and disposal.", "Available"],
+      ["Versioned source editing", "Optimistic version checks, conflict retention, restore-with-confirmation, per-version download.", "Available"],
+      ["Conversation cards", "Artifacts surface as cards in chat; reopening a task restores its context.", "Available"],
+    ],
+  },
+  {
+    title: "Models & providers",
+    intro:
+      "Bring the models you already use — or run local. Routing is a policy you set, not a silent default.",
+    items: [
+      ["Five adapter families", "Ollama, NVIDIA, OpenAI, Anthropic and custom OpenAI-compatible endpoints.", "Available"],
+      ["Capability registry", "Structured capability records require evidence; fabricated capability claims are rejected in tests.", "Available"],
+      ["Local-only default", "Cloud selection requires explicit policy + credentials. Scheduled execution uses local Ollama.", "Available"],
+      ["Live provider certification", "No provider integration has been certified against live services — fixtures and probes only.", "Honest limit"],
+    ],
+  },
+  {
+    title: "Knowledge & content",
+    intro: "Persistence you can inspect on disk, not a black-box vector you have to trust.",
+    items: [
+      ["Documents, notes, tasks", "Markdown/text CRUD, note colors, task priority and completion — file-backed.", "Available"],
+      ["Session search & export", "Search conversations, filter by date, export, continue later.", "Available"],
+      ["Chroma memory", "Lesson storage with semantic search, import/export. Source-verified; live embedding readiness unverified.", "Experimental"],
+      ["Skills catalogue", "141 instruction packages with collision-checked activation. Instructions, not auto-enabled executable tools.", "Experimental"],
+    ],
+  },
+];
+
+const legend = [
+  ["Available", "Integration-verified against real components in controlled tests."],
+  ["Experimental", "Implemented and exercised, with known gaps — described honestly."],
+  ["Honest limit", "A boundary we state explicitly instead of marketing around."],
+];
+---
+
+<Base
+  title="Features — Private Agent"
+  description="Durable agent runs, exact approvals, immutable artifacts, schedules, loopback MCP tools and five model adapter families — every claim labeled with its verification status."
+  path="features"
+>
+<section class="hero-f">
+  <div class="container">
+    <p class="eyebrow reveal">Features</p>
+    <h1 class="display f-title reveal" style="--reveal-delay: 0.06s">Capabilities with <em>receipts</em></h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Private Agent's repository carries a 138-capability audit where every
+      claim maps to source, tests and evidence. This page summarizes the parts
+      that matter to you — with the same status discipline.
+    </p>
+    <div class="legend reveal" style="--reveal-delay: 0.18s">
+      {legend.map(([k, v]) => (
+        <div class="legend__item">
+          <span class:list={["pill", k === "Available" && "pill--available", k === "Experimental" && "pill--experimental"]}>{k}</span>
+          <span>{v}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+{groups.map((g, gi) => (
+  <section class:list={["section", gi % 2 === 1 && "section--deep"]}>
+    <div class="container">
+      <div class="fgroup reveal">
+        <p class="mono-label">{String(gi + 1).padStart(2, "0")}</p>
+        <h2 class="h2">{g.title}</h2>
+        <p class="lede">{g.intro}</p>
+      </div>
+      <div class="frows">
+        {g.items.map(([name, desc, status], i) => (
+          <article class="frow reveal" style={`--reveal-delay: ${i * 0.04}s`}>
+            <h3>{name}</h3>
+            <p>{desc}</p>
+            <span class:list={["pill", status === "Available" && "pill--available", status === "Experimental" && "pill--experimental", status === "Honest limit" && "pill--limit"]}>{status}</span>
+          </article>
+        ))}
+      </div>
+      {gi === 1 && (
+        <figure class="fgroup__visual reveal">
+          <div class="app-frame">
+            <div class="app-frame__bar" aria-hidden="true">
+              <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+              <span class="app-frame__title">Artifact — chart · verified creation</span>
+            </div>
+            <Image src={artifactsImg} alt="A durable run creating a chart artifact, verified with output checks, opened in the preview panel" widths={[640, 960, 1140]} sizes="(max-width: 900px) 100vw, 1100px" format="webp" quality={80} loading="lazy" />
+          </div>
+          <figcaption class="mono-label">Real frame · scripted fixture data</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+))}
+
+<section class="section section--deep">
+  <div class="container notyet">
+    <p class="eyebrow reveal">Deliberately not advertised</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">What Private Agent <em class="display">does not do</em> (yet)</h2>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      The audit found these gaps. We list them because a harness that hides its
+      boundaries is a harness you cannot trust with your machine.
+    </p>
+    <ul class="notyet__list reveal" style="--reveal-delay: 0.18s">
+      <li>No OS-level sandbox — security boundaries are application-level (auth, origin checks, workspace containment).</li>
+      <li>No typed workspace text search or existing-file patch tool today.</li>
+      <li>No GitHub, Slack or Discord agent execution.</li>
+      <li>General MCP transports (stdio, SSE, Streamable HTTP) beyond the JSON HTTP subset are missing.</li>
+      <li>Terminal execution exists but is disabled by default, and requires opt-in.</li>
+      <li>Document tabs, research export/share and some settings controls are known-broken and are being repaired.</li>
+    </ul>
+    <div class="hero__actions reveal" style="--reveal-delay: 0.24s">
+      <a class="btn btn-ghost" href="/security">Read the full security & limitations page</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-f {
+    padding: clamp(130px, 17vh, 180px) 0 10px;
+    background: radial-gradient(1000px 460px at 70% -10%, rgba(147, 181, 174, 0.06), transparent 60%);
+  }
+  .f-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .f-title em {
+    color: var(--brass);
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 38px;
+  }
+  .legend__item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    color: var(--muted);
+    font-size: 14px;
+    border-top: 1px solid var(--line-strong);
+    padding-top: 16px;
+  }
+
+  .fgroup {
+    max-width: 72ch;
+  }
+  .fgroup .mono-label {
+    color: var(--brass);
+  }
+  .fgroup h2 {
+    margin: 12px 0 14px;
+  }
+  .fgroup__visual {
+    margin: 44px 0 0;
+  }
+  .fgroup__visual figcaption {
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  .frows {
+    margin-top: 36px;
+  }
+  .frow {
+    display: grid;
+    grid-template-columns: 260px 1fr auto;
+    gap: 22px;
+    align-items: baseline;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .frow:last-child {
+    border-bottom: none;
+  }
+  .frow h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+  }
+  .frow p {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .pill--limit {
+    color: var(--danger);
+    border-color: rgba(201, 138, 122, 0.4);
+  }
+  .pill--limit::before {
+    background: var(--danger);
+  }
+
+  .notyet__list {
+    margin: 30px 0 26px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 36px;
+  }
+  .notyet__list li {
+    color: var(--muted);
+    font-size: 14.5px;
+    padding-left: 22px;
+    position: relative;
+  }
+  .notyet__list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 10px;
+    height: 1.5px;
+    background: var(--danger);
+  }
+
+  @media (max-width: 860px) {
+    .legend {
+      grid-template-columns: 1fr;
+    }
+    .frow {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .notyet__list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</Base>

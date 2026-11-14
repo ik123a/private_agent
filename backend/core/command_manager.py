@@ -4,6 +4,7 @@ import re
 import shlex
 import subprocess
 import uuid
+import threading
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
@@ -45,6 +46,7 @@ class CommandManager:
     """Stores model-requested commands until the user explicitly approves them."""
 
     _pending: Dict[str, Dict[str, str]] = {}
+    _claim_lock = threading.Lock()
     timeout_seconds = int(os.getenv("PRIVATE_AGENT_COMMAND_TIMEOUT", "20"))
 
     @classmethod
@@ -74,7 +76,8 @@ class CommandManager:
         if raw_response:
             item["raw_response"] = raw_response
             
-        cls._pending[command_id] = item
+        with cls._claim_lock:
+            cls._pending[command_id] = item
         return item
 
     @classmethod
@@ -86,24 +89,39 @@ class CommandManager:
 
     @classmethod
     def reject(cls, command_id: str) -> Dict[str, str]:
-        item = cls.get_pending(command_id)
-        if not item:
-            raise KeyError("Command not found or already handled.")
-        item["status"] = "rejected"
-        item["handled_at"] = datetime.now().isoformat()
-        cls._pending.pop(command_id, None)
+        with cls._claim_lock:
+            item = cls.get_pending(command_id)
+            if not item:
+                raise KeyError("Command not found or already handled.")
+            item["status"] = "rejected"
+            item["handled_at"] = datetime.now().isoformat()
+            cls._pending.pop(command_id, None)
         return item
 
     @classmethod
     async def approve(cls, command_id: str) -> Dict[str, object]:
-        item = cls.get_pending(command_id)
-        if not item:
-            raise KeyError("Command not found or already handled.")
-
-        result = await cls.execute(item["command"])
-        item["status"] = "approved"
-        item["handled_at"] = datetime.now().isoformat()
-        cls._pending.pop(command_id, None)
+        # Synchronous claim also covers callers on different event-loop threads.
+        # Never reopen an ID after dispatch: cancellation of to_thread cannot stop
+        # the underlying process, and a timeout/error cannot prove no side effect.
+        with cls._claim_lock:
+            item = cls.get_pending(command_id)
+            if not item:
+                raise KeyError("Command not found or already handled.")
+            item['status'] = 'executing'
+            item['execution_uncertain'] = True
+        try:
+            result = await cls.execute(item['command'])
+        except BaseException:
+            with cls._claim_lock:
+                item.update(status='blocked', handled_at=datetime.now().isoformat())
+            raise
+        with cls._claim_lock:
+            uncertain = not result.get('security_rejected') and (
+                result.get('timed_out') or result.get('exit_code') != 0)
+            item.update(status='blocked' if uncertain else 'rejected' if result.get('security_rejected') else 'approved',
+                        execution_uncertain=bool(uncertain), handled_at=datetime.now().isoformat())
+            if not uncertain:
+                cls._pending.pop(command_id, None)
         return {"command": item, "execution_result": result}
 
     @classmethod
@@ -156,7 +174,11 @@ class CommandManager:
         Uses shell=False with proper argument splitting where possible.
         Falls back to shell=True only for whitelisted commands that need it.
         """
-        # Validate first
+        if os.getenv('PRIVATE_AGENT_ALLOW_HOST_COMMANDS', '').lower() != 'true':
+            return {'command': command, 'exit_code': None, 'stdout': '',
+                    'stderr': 'Host commands are disabled. An OS sandbox is not configured. Set PRIVATE_AGENT_ALLOW_HOST_COMMANDS=true only for explicitly approved host execution.',
+                    'timed_out': False, 'security_rejected': True}
+        # Validation is only a supplemental check, not an OS sandbox.
         is_safe, reason = cls.validate_command(command)
         if not is_safe:
             return {

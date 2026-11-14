@@ -1,0 +1,3789 @@
+{
+  "schema_version": 1,
+  "status": "static-only",
+  "scope": "plugins/**/SKILL.md",
+  "limitations": [
+    "Static-only inventory, not full validation, security certification or runtime readiness.",
+    "No plugin execution/import, dependency installation, network calls or credential validation.",
+    "Never reads .env or .env.*; skips hidden files/directories, symlinks and dependency caches.",
+    "Credential indicators are lexical matches; only file and line numbers are emitted, never values.",
+    "Local Markdown links and explicit scripts/references/docs/lib/assets paths are heuristic; templates and host paths need manual review.",
+    "Python scripts are parsed with ast only; other executable types are inventoried without syntax validation.",
+    "Manifests are inventoried and hashed, not resolved; imported modules need not be installable packages.",
+    "Snapshot includes local dirty skill content; no plugin or user data is modified."
+  ],
+  "skill_count": 141,
+  "skills": [
+    {
+      "path": "plugins/skills/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/scripts/analyze_pae.py",
+          "sha256": "d2626f03a13568b06611780013bfabdec11018d2ba4426bf834e7e30fcd2408b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "itertools",
+            "json",
+            "os"
+          ]
+        },
+        {
+          "path": "plugins/skills/scripts/analyze_plddt.py",
+          "sha256": "3d2331a25ce9fe0f66f542aba3b22d42ba15787c4a91e21c5835060eff1b6172",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/scripts/fetch_structure.py",
+          "sha256": "b8453a40d91a13ed7292adfd08f6caf740f01a4037d5a351b73de887535d965d",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/analyze_pae.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/analyze_plddt.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/fetch_structure.py",
+          "status": "exists"
+        }
+      ],
+      "name": "alphafold-database-fetch-and-analyze",
+      "sha256": "ceda79d0f588bf973316470d191ec4a5c5b7267b40ea3bdf13eacc647924c2f0",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/ai-slop-cleaner/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "ai-slop-cleaner",
+      "sha256": "27bc14e534574066638c3e146f110b8cc93fd6ac0fa07257a1bba5ae1d36a4e1",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/alphafold_database_fetch_and_analyze/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/alphafold_database_fetch_and_analyze/scripts/analyze_pae.py",
+          "sha256": "d2626f03a13568b06611780013bfabdec11018d2ba4426bf834e7e30fcd2408b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "itertools",
+            "json",
+            "os"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphafold_database_fetch_and_analyze/scripts/analyze_plddt.py",
+          "sha256": "3d2331a25ce9fe0f66f542aba3b22d42ba15787c4a91e21c5835060eff1b6172",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphafold_database_fetch_and_analyze/scripts/fetch_structure.py",
+          "sha256": "b8453a40d91a13ed7292adfd08f6caf740f01a4037d5a351b73de887535d965d",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/analyze_pae.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/analyze_plddt.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/fetch_structure.py",
+          "status": "exists"
+        }
+      ],
+      "name": "alphafold-database-fetch-and-analyze",
+      "sha256": "ceda79d0f588bf973316470d191ec4a5c5b7267b40ea3bdf13eacc647924c2f0",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/alphagenome_single_variant_analysis/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/analyze_ism.py",
+          "sha256": "6382595f5dbd81453e3c2968bc01837cefc806aaab0ac5ab3f5215718f5d317e",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "alphagenome",
+            "argparse",
+            "dotenv",
+            "numpy",
+            "os",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/generate_ontology_mapping.py",
+          "sha256": "a49450071b8fce34c98a32a77b60ebf5fb0077de174391374e5ec811b6be7fe6",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "alphagenome",
+            "dotenv",
+            "json",
+            "logging",
+            "os",
+            "pandas"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/interpret_splicing.py",
+          "sha256": "04598d8ad5ac8b7e8e2bd8e5549483ddc96a6c8b8e5a0b76d92ad8ae3aa754ff",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "alphagenome",
+            "argparse",
+            "dotenv",
+            "numpy",
+            "os",
+            "pandas",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/lookup_gene_info.py",
+          "sha256": "db1da1f773b73940c6c63332c6faed38ebfa89eefee842bf16ff0d8fe922f522",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "alphagenome",
+            "argparse",
+            "dotenv",
+            "os",
+            "pandas",
+            "re",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/resolve_ontology_terms.py",
+          "sha256": "2060e47cbde8eb089d98a404710bc57782bf2c8d7040dc39b077fd497b79f88f",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "re",
+            "sys",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/visualize_genome_tracks.py",
+          "sha256": "5ecca8a002e1c9d983fdf436176d9f3637ad16ceac08ec1265024f7243904551",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "alphagenome",
+            "argparse",
+            "dotenv",
+            "numpy",
+            "os",
+            "pandas"
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/visualize_variant_effects.py",
+          "sha256": "cda0505bec3e8898b37c53d935ab7efdc64cc48afb402d8316ebf9943ec32024",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "alphagenome",
+            "argparse",
+            "dotenv",
+            "matplotlib",
+            "numpy",
+            "os",
+            "pandas",
+            "typing"
+          ]
+        }
+      ],
+      "dependency_manifests": [
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/pyproject.toml",
+          "sha256": "19c607f9cb9ab1d139537fd948764306f791c40703739f5e1d6add13505a7385"
+        }
+      ],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/SKILL.md",
+          "lines": [
+            26,
+            36,
+            39,
+            41,
+            45,
+            57,
+            58,
+            176
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/analyze_ism.py",
+          "lines": [
+            184,
+            185,
+            186,
+            190
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/generate_ontology_mapping.py",
+          "lines": [
+            123,
+            125,
+            126,
+            128,
+            129,
+            134
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/interpret_splicing.py",
+          "lines": [
+            114,
+            115,
+            116,
+            118
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/visualize_genome_tracks.py",
+          "lines": [
+            66,
+            67,
+            68,
+            70
+          ]
+        },
+        {
+          "path": "plugins/skills/alphagenome_single_variant_analysis/scripts/visualize_variant_effects.py",
+          "lines": [
+            1017,
+            1018,
+            1019,
+            1022
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "docs/alphagenome-api.md",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/model_limitation_RNU4ATAC/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/negative_result_GATA4/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/negative_result_TGFB3/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/polyadenylation_HBA2/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/regulatory/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/examples/splicing/",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/interpretation-guide.md",
+          "status": "exists"
+        },
+        {
+          "reference": "docs/report-templates.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/lookup_gene_info.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/resolve_ontology_terms.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/visualize_variant_effects.py",
+          "status": "exists"
+        }
+      ],
+      "name": "alphagenome-single-variant-analysis",
+      "sha256": "9dd82a17fd4daaa988feb5e8b3fd6d5f2783665681ff9715e48e63bec3160e81",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/ask/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "ask",
+      "sha256": "7d46d2ad08dfcf1dae3449e283ecb385dc99e4663b1d3e8a61ac0cacff932a47",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/autopilot/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "autopilot",
+      "sha256": "12404bcac10a15865b48e45389fcfc573c38c32c5c1ad9b27aa57c63183d956f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/cancel/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "cancel",
+      "sha256": "4b62e3b88b9f7c887b6c2069af5e84361941c9840381eb55603e9aa2236736f7",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/ccg/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "ccg",
+      "sha256": "04075eec42dca53df44cbcdb00970ce91f395dbc5406ee6f773568fba84ac114",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/chembl_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/chembl_database/scripts/chembl_api.py",
+          "sha256": "d0712ac566de52235e701a1a1e3cab2ac1abc6f54993caf49b37c33c536f11d0",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/api_endpoints.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/chembl_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "chembl-database",
+      "sha256": "671056465ed56f1ed1c78405cb693cf86eb31e7062158832d4dbe712e0774077",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/clinical_trials_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/clinical_trials_database/scripts/clinical_trials_api.py",
+          "sha256": "aefd234cfd2e5919ff3b3998360fe4c7f6c5d85abea8709414f895accd2f47cf",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/clinical_trials_database/SKILL.md",
+          "lines": [
+            38,
+            66,
+            113,
+            148,
+            149,
+            328,
+            329,
+            341
+          ]
+        },
+        {
+          "path": "plugins/skills/clinical_trials_database/scripts/clinical_trials_api.py",
+          "lines": [
+            128,
+            129,
+            217,
+            218,
+            219
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/clinical_trials_api.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/studies_schema.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/clinical_trials_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "clinical-trials-database",
+      "sha256": "1aec54af542e431170e5573305a5816dd67c5e613b18a87cf642a2ab4a7ed088",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/clinvar_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/clinvar_database/scripts/clinvar_api.py",
+          "sha256": "19c1c9275969e98e954f9eea24cb82cedd6e922b9e7b32cf188d73f7a29a6fe8",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/clinvar_database/SKILL.md",
+          "lines": [
+            21,
+            31,
+            34,
+            36,
+            38,
+            96,
+            361,
+            383
+          ]
+        },
+        {
+          "path": "plugins/skills/clinvar_database/scripts/clinvar_api.py",
+          "lines": [
+            63,
+            66,
+            83,
+            84,
+            101
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "scripts/clinvar_api.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/dbsnp_cli.py",
+          "status": "missing"
+        }
+      ],
+      "name": "clinvar-database",
+      "sha256": "83d3975e3c6f715c0a541100b87122c28d59e0b0edef72b205d72982d80f412f",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/configure-notifications/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/configure-notifications/SKILL.md",
+          "lines": [
+            34,
+            35,
+            77,
+            84,
+            88,
+            94,
+            98,
+            100,
+            102,
+            120,
+            122,
+            163,
+            165,
+            172,
+            204,
+            209,
+            226,
+            245,
+            258,
+            310,
+            332,
+            424,
+            431,
+            507,
+            1015,
+            1019
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "configure-notifications",
+      "sha256": "7c83ba8a36f85f929f9cb0a94a1a9fd68ef7b977f06c2b0b35c4ac430fdeb276",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/dbsnp_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/dbsnp_database/scripts/dbsnp_cli.py",
+          "sha256": "ff805050662c5cde8b7e083ed26dfcaaf72a12e3053885f24aaee6f80fc044da",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/dbsnp_database/SKILL.md",
+          "lines": [
+            23,
+            33,
+            36,
+            38,
+            40,
+            319
+          ]
+        },
+        {
+          "path": "plugins/skills/dbsnp_database/scripts/dbsnp_cli.py",
+          "lines": [
+            57,
+            58,
+            90,
+            91,
+            93,
+            104,
+            105
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/api-notes.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/dbsnp_cli.py",
+          "status": "exists"
+        }
+      ],
+      "name": "dbsnp-database",
+      "sha256": "f7f9942ed73eaa832df2a3c0e26e36a48f06d14133666cfaea30bf90debfbb00",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/deep-dive/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/deep-dive/SKILL.md",
+          "lines": [
+            59,
+            364
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "deep-dive",
+      "sha256": "e4a9b7dd2df298a19cd962b9f9e6f4608f7a90cbcfaa9136632314b8b21bec8b",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/deep-interview/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "deep-interview",
+      "sha256": "6bd47e268d15032927a4f4ddcf31dbc38953b0d328b1543dbb6c97576730254f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/deepinit/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "docs/AGENTS.md",
+          "status": "missing"
+        }
+      ],
+      "name": "deepinit",
+      "sha256": "99d13c92dfcca1564f3412cabab3afd07d036a13a0fa9813cd336bfc0686fb20",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/embl_ebi_ols/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/get_individual.py",
+          "sha256": "fb619b1b337163a3b711933632646aaa463a8777f14a61114a1008a08402d816",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/get_ontology.py",
+          "sha256": "3e560a11fae37c6332edf658372bd836f5c91d1d36eddcb5c009aa9e6731b06a",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/get_property.py",
+          "sha256": "4f32cbb407b9865c7d4642f62daf7a628fc2dcfcad695de463597aadba406c62",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "sys",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/get_stats.py",
+          "sha256": "1f670818bc4de4bc7f65fe2753962c5867648a6b3cd60e58ad4a37b2f7e684bd",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/get_term.py",
+          "sha256": "bd2b63bfc9281dca26ae7445b819a6dd628424248c5f449e0a2546ddb498192d",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/ols_utils.py",
+          "sha256": "0b8f86f69926218925c84479224ec8fd5708de2c679a94275913d02be8e752c6",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "json",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/search_ols.py",
+          "sha256": "be62c0a0020ad74f11c5071d7c3ba8dd8c01f915ac6b273f911c12308b07f41e",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/embl_ebi_ols/scripts/suggest_ols.py",
+          "sha256": "02a71e1e51f0e691ecf0c1e703e5d6620c1e05a13bc766161567905cd5859338",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "ols_utils",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/api_reference.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_individual.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_ontology.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_property.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_stats.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_term.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/search_ols.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/suggest_ols.py",
+          "status": "exists"
+        }
+      ],
+      "name": "embl-ebi-ols",
+      "sha256": "24669c1be13259c5e73362e889d953903df5942ad47a1abe2b6926b0bf34eb03",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/encode_ccres_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/encode_ccres_database/scripts/encode_portal_api.py",
+          "sha256": "de7f328eb7191c74ef1636367f5bbe6dc6a9fed6968e1db381c52c971f71c2bf",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills"
+          ]
+        },
+        {
+          "path": "plugins/skills/encode_ccres_database/scripts/screen_api.py",
+          "sha256": "b7fd972e2d95e09a6d2586c273f3797773efc54a06c97f8376efd500de6a2797",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/graphql_schema.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/json_output_structure.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/encode_portal_api.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/screen_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "encode-ccres-database",
+      "sha256": "a6dc09a21fb27735b501f76c5675f732b2cb537e821352c4052a1dc8116714b2",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/ensembl_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/ensembl_database/scripts/ensembl_api.py",
+          "sha256": "c7f26965ebf8fba9a89dc7b7e3a9887a8a0506d02a206ee69a434093f23de22a",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "tempfile"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/ensembl_rest_api_reference.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/ensembl_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "ensembl-database",
+      "sha256": "bb88430ca5fb2c294edbe8abea8cca6bb6e9434b5b0a9adf7ffc1699eac420a7",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/external-context/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/external-context/SKILL.md",
+          "lines": [
+            21
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "url",
+          "status": "missing"
+        }
+      ],
+      "name": "external-context",
+      "sha256": "34303b3e62f5f5643a735ea640425ab221b2b8900bb1e8005a486becb0fe73eb",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/foldseek_structural_search/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/foldseek_structural_search/scripts/search.py",
+          "sha256": "4ebd6cbac77f804a6a6ab6ba454e299b0a3f0b12fb9509dc8e4fa92f1af2f4a4",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "time",
+            "uuid"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/search.py",
+          "status": "exists"
+        }
+      ],
+      "name": "foldseek-structural-search",
+      "sha256": "793869070b5e69be9a2039301caebc16b9130b1b832131ca95e738c3c46ab334",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/gnomad_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/gnomad_database/scripts/get_gene_constraint.py",
+          "sha256": "15bb422a40d219bec6afa2e2b802ebf84df243a155307d1f626aaadec3f7b8d1",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills"
+          ]
+        },
+        {
+          "path": "plugins/skills/gnomad_database/scripts/get_variant_frequency.py",
+          "sha256": "6debc81fafd27f8352f2c05158c385ca481ed7c18635d568198a33338f6e6971",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/gnomad_database/scripts/search_variants.py",
+          "sha256": "01f6010586f0a373beecfa8211e53451eb4ac49b5d137accb1f71694944e43ed",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/get_gene_constraint.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_variant_frequency.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/search_variants.py",
+          "status": "exists"
+        }
+      ],
+      "name": "gnomad-database",
+      "sha256": "d2e00e16b6ba2d538f51481886466a030a2aa9ef5b2062ddf153d6a0b97265b5",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/gsd-add-backlog/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-add-backlog",
+      "sha256": "67a9e5b9fcdb5df167b9376955f80ba4551539aa04915c7cca5a05a81f1df612",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-add-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-add-phase",
+      "sha256": "baced1c8ff4f59890a46a999f8f19674b4f7a573d3eca7bf2623f41871914cea",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-add-tests/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-add-tests",
+      "sha256": "dbc5ef8b041148962272e072162dc4ce09a00169303c35af9703e3619a24c777",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-add-todo/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-add-todo",
+      "sha256": "adbb3fd3bfedea7774959b95b54ba3798b36a523bbfc4498fed39bda257c56c6",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-analyze-dependencies/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-analyze-dependencies",
+      "sha256": "000221fbc4f3377a000b2e2ca9242a64532f20e89f5502dab5d2b3278a488c2f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-audit-fix/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-audit-fix",
+      "sha256": "6e361a2bdb7d8978df9ac3a7b467f384ff1583612b1062fe9ff57ebcc55b5708",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-audit-milestone/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-audit-milestone",
+      "sha256": "7128cab04f8fa8c1407143f5230d374c4ca09370a526d80356cc389a75c0e620",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-audit-uat/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-audit-uat",
+      "sha256": "266faf60c0fd4df43ee4a10e3b7bfd2c90be7b6a97ad0d02bbcd60f9bcb91563",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-autonomous/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-autonomous",
+      "sha256": "60accd8c7f4124cedc1fc8756520add6dc0d4c469c2086a203f02ced2994fa12",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-check-todos/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-check-todos",
+      "sha256": "7870d6b6e9ee09035364c3e773c4d763ca099cae63e4c6d3e1bfd38fe6ff4bba",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-cleanup/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-cleanup",
+      "sha256": "c9fd8da70282e14413dfa00978bec5a1a42d162d5e4ffb424619e7c907702c3d",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-code-review-fix/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-code-review-fix",
+      "sha256": "77a7676002e995b3431088e08a8933585dce055e4324ba75b70c08e123ce2094",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-code-review/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-code-review",
+      "sha256": "1e7186b2b77d82934492796b7dfe9b7bcf0b1a7fe3f3dd01953c0eb750d1f12f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-complete-milestone/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-complete-milestone",
+      "sha256": "b44f7563946848c8f608e768c4bc761a199be6839c3de558db2077820655b13a",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-debug/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-debug",
+      "sha256": "17308f9f2523d6a3e92501f68e3541614c554174842f9c3e3daa0d83f2e8072d",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-discuss-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-discuss-phase",
+      "sha256": "c87e59bbbc9f6cb7d46e99e9fd2027387fcd59136deac2e37a8d26e91bedd966",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-do/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-do",
+      "sha256": "a89f778789c9dad7dab3f72694e6633956ad12d8a41184d9e8cd1acc8fc35bcd",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-docs-update/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/gsd-docs-update/SKILL.md",
+          "lines": [
+            21,
+            40,
+            41,
+            42
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "gsd-docs-update",
+      "sha256": "9ad288dade26666bd4a3768acd4648a2a54ced12178374fb6945d67a480adce6",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-execute-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/gsd-execute-phase/SKILL.md",
+          "lines": [
+            28,
+            49,
+            52,
+            53,
+            54
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "gsd-execute-phase",
+      "sha256": "b5bb749f1563f071d2f0ef937a98b7d2f0b11fe6c972974a78c8074131cf2ae2",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-explore/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-explore",
+      "sha256": "56288722db7f580cd2b639658416025e3597edd365fdfa607e7294e0810a5a1d",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-fast/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-fast",
+      "sha256": "d5d3b54e8fc0e60cd0adab50c3048768816359d49502620d2e690710cfb42c0a",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-forensics/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-forensics",
+      "sha256": "9433fac40ccd29be836dc8e1af52f47b0ed8cc4bbde6602a5c7b98e0b7056fe9",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-health/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-health",
+      "sha256": "2deba81780ec735f2a1ada84af034ef12146e115b6cee3843801e894604b85f3",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-help/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-help",
+      "sha256": "3e00ac9eddbf1c5a77e6373bc49e5f901accb6fc6e77c39bea5ca758002db4aa",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-import/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-import",
+      "sha256": "cc2631686699752ddf321bb74d4fcc7c64443526a9886d13233cae5381e6f0af",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-insert-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-insert-phase",
+      "sha256": "a98342f41523c9190f43deb40c7963abe2ccbf509def7de0d42109af18372c67",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-intel/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-intel",
+      "sha256": "e636732051cae7a963d99ae3fd0d06d0904d57eb5649c62f604a24ca608c9688",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-join-discord/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-join-discord",
+      "sha256": "9ac388d3f0f89dd7c7f6771323d371a4a2529687121935520bb29c75ffda0092",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-list-phase-assumptions/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-list-phase-assumptions",
+      "sha256": "6c0925f7c15bc77163cd22a56da23698e01a4392d76f25eb11fa4cf8c675723e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-list-workspaces/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-list-workspaces",
+      "sha256": "4c756d29c7871f65860485452688c1c74923c7c8687ce2c8029cd14c945d925b",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-manager/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-manager",
+      "sha256": "b3dd13377de0035695eb184018c0aedf395d5800e4d8562cbd53a8110937da4e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-map-codebase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-map-codebase",
+      "sha256": "4fa042d9187ff2cd7ef1c0de000e45996b67b949f41ac1cbb458511e8b877fe1",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-milestone-summary/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-milestone-summary",
+      "sha256": "b68d0ea3c31c0f93e8c60ceec9fec52db4e51483903fc161059e461306db921d",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-new-milestone/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-new-milestone",
+      "sha256": "f7023f1b8d3062a098054935f35d133dbb22182f373669d27aa84ae26a81f236",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-new-project/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-new-project",
+      "sha256": "77fac9edacebd9e0ef7553943974d8568979102c730c6e63a4f5bbc79ecde214",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-new-workspace/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-new-workspace",
+      "sha256": "3d82b450e97a1965d42aa27631fb8d0b1a78367edcc0ff601a2b192ece6efdc5",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-next/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-next",
+      "sha256": "9aaf6cae52200a1153bf39b02509b9318bec0b245767bcf0f10adf12fcdee667",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-note/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-note",
+      "sha256": "f4e13ced73a24d98bf5bea8a8f5bdc28884e991dd1f50ed47264e5574d1d8c52",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-pause-work/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-pause-work",
+      "sha256": "cc07ac8211205add16a16b38807442c1ad3314511194c28a090786cfbe44de10",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-plan-milestone-gaps/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-plan-milestone-gaps",
+      "sha256": "5e861a7d8189fcff9a95ccd763c02b1463a749cd9d628f99c6f36af8b1134ce9",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-plan-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-plan-phase",
+      "sha256": "3a951dfde86663e68add0ea54b9bfcce7e16f78a3fa96d2295eb3233bfdb3fef",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-plant-seed/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-plant-seed",
+      "sha256": "29a4ec10a785ef00175bdc6b65e1e5f05a2f96ecaa6d3041a838162039d97828",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-pr-branch/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-pr-branch",
+      "sha256": "f1155a2e180d372262bb8dc354f2c24a5e036b51f6b8657b24ab10e9fc09bd5b",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-profile-user/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-profile-user",
+      "sha256": "8b89c48146c74d21f64e733330edb920879d2256f41c3b528d040c4cbbcf8715",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-progress/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-progress",
+      "sha256": "03642e2b720b3fc6431909407a0be2ab688579b1fd25ac3ffb290a3e89fecd4a",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-quick/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-quick",
+      "sha256": "d39bf07146b4777411c7900d1c81f1b8bf4d159b971009a78350e01965856d65",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-reapply-patches/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-reapply-patches",
+      "sha256": "ed08bd46dafb1b82f249a9377a790c250e93d9b9440cf4ca88c54739bc1c57a7",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-remove-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-remove-phase",
+      "sha256": "91c83d35deb0bdc67aa9377d2c688b5bc977c6130b40fe5aeacf567d339935d5",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-remove-workspace/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-remove-workspace",
+      "sha256": "181558a180eaeb28493f22ea02f882df96f311458d2e6aac503fcd7fd2e121c7",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-research-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-research-phase",
+      "sha256": "ad15444c09d0985dfc968a801cf663f0af48a1199b4db3915fb347d15d1f17c8",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-resume-work/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-resume-work",
+      "sha256": "79b07462e5635271a33a95cf56e9377fa432005c8d926956720fc8a7d76ea3f9",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-review-backlog/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-review-backlog",
+      "sha256": "33bd2a32b9b10acf3bcb0e4a2c75618034924274a5395fedcfbae62cd44fc18e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-review/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-review",
+      "sha256": "91387a4055680182ec821df1dead00a93fc9a7d13c34fa8f202499f29f4bfe19",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-scan/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-scan",
+      "sha256": "c5458845b49dfbdfed63c1c01536fca2a14e1bfdac190362286f3dbcb49483d5",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-secure-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-secure-phase",
+      "sha256": "27e7e5fbf6d3378d09b1887447ad0d98cd7952aa0d096949cc845693ea95f4c2",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-session-report/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/gsd-session-report/SKILL.md",
+          "lines": [
+            3
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "gsd-session-report",
+      "sha256": "81a0e4d27bfa76692088c8b48302290b1861a0cc0dee72a6a0380d1e6237a4c5",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-set-profile/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-set-profile",
+      "sha256": "7bc87f87ba3ff5e25062f4fb34851c0772fe8bc1745f57ec735f9a9e499b6146",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-settings/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-settings",
+      "sha256": "b7259da0bd523c80e6b8ee1947cd58dc0cba510f96face156ec6d08fde8eccd3",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-ship/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-ship",
+      "sha256": "b2ebd94b77bb075497641b712d8158344736ddd668d4fc67c8e07ca0574d293e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-stats/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-stats",
+      "sha256": "c07135acb61efc31d3632a9e6b74b136d981c89eb409ca63fa77e99af2a32313",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-thread/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-thread",
+      "sha256": "b38e20480f1b9f719045c71c4c29839691df810e4cdb15f0ba7d6bde3c68661a",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-ui-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-ui-phase",
+      "sha256": "746bfc1bb4f3ce6fae2e464bdab2f48d8c9d4f3137d08b88b4d2932176ac5e63",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-ui-review/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-ui-review",
+      "sha256": "1d8647713ab108f8c1e795c96760438f0c496c248563327bb98e8784b0b56887",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-undo/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-undo",
+      "sha256": "239849bab5429f5b27a8406839953db03308bf31a781700e8bed04d2707302cb",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-update/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-update",
+      "sha256": "951bae07a8de42e3278064dfcf6ced656de8219ecf36666c508c7b760ab22dac",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-validate-phase/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-validate-phase",
+      "sha256": "74679ee53b024ad835c23d9af4d0d13ddae8b3fe11e51e4a0e8e3e15278b84e1",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-verify-work/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-verify-work",
+      "sha256": "1d86063f1d0c84315a340b9bf182e2599aa47de62424956d0d3e3d0dd7e0ce9d",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gsd-workstreams/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "gsd-workstreams",
+      "sha256": "7bdf822fb19886e026b03aa817c20f42b7b270da562c8423cf8738d1cffef8e7",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/gtex_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/gtex_database/scripts/gtex_cli.py",
+          "sha256": "b6df48b5d4e299f71949c89118064ec1d33356cad4a5a7293953b464317d6995",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/gtex_cli.py",
+          "status": "exists"
+        }
+      ],
+      "name": "gtex-database",
+      "sha256": "78a460cf471b9f8d31c276d3a8c14084d9d8a9684084befc02a2ec95ab5ac861",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/hud/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "hud",
+      "sha256": "9869e131db50ac87766dd86e8257dca6c3a8b927b97c00a3756406f924d9427e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/human_protein_atlas_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/human_protein_atlas_database/scripts/hpa_cli.py",
+          "sha256": "8e5f36c3874779bf0cce13db720329442d508cc19401e3da07b1c30120ef4b15",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/search-api.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/hpa_cli.py",
+          "status": "exists"
+        }
+      ],
+      "name": "human-protein-atlas-database",
+      "sha256": "01e90cd3ce70eedccf11f848a94e6fcb308177c0579c125d24c7316609efa1f0",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/humanizer/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "humanizer",
+      "sha256": "7c249bd0248dd642ff8aed9c6480803837b35eae50a2f8ed57eaa0b34a4d4e08",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/interpro_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/interpro_database/scripts/interpro_client.py",
+          "sha256": "7f9c0edfc7af833e9e3322b320d66ad0b6df47571136d85693baa64fdd61f3c4",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "collections",
+            "json",
+            "science_skills",
+            "sys",
+            "time",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/api_reference.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/example_responses.tsv",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/interpro_client.py",
+          "status": "exists"
+        }
+      ],
+      "name": "interpro-database",
+      "sha256": "8368e6a5c630572d68d0c1078bb0ca13ea5ee04ba8f6b5d4483191d9cafce30c",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/jaspar_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/jaspar_database/scripts/jaspar_api.py",
+          "sha256": "91715305637cb32d9003e156540868512c706fa98083f443278935e82fb955f8",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "math",
+            "re",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/jaspar_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "jaspar-database",
+      "sha256": "da7842d2bd59a056624d5564f92716a6ade1e3ebbab37e7f8b73f381e38a12ba",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/learner/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "learner",
+      "sha256": "79ee405c490d363cc981f6339cdc1ba3bd25b8a615287dc45d600828fa29be0c",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/literature_search_arxiv/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/literature_search_arxiv/scripts/download_paper.py",
+          "sha256": "8743357bbff8e3888c2b6d1d53c442e50f7080c819a5dfbfb6ed181b26cda31b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "os",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/literature_search_arxiv/scripts/download_paper_source.py",
+          "sha256": "a5c2998c931ee94952eaf1b2b61d8356763e24b0f1eae341d5e626de68456ebb",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "os",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/literature_search_arxiv/scripts/search_arxiv.py",
+          "sha256": "6f52549c7c9c7d3ce3ed83aefcce192e66a2321b700c2a592372e190a1f8ed6b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/query_syntax.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/download_paper.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/download_paper_source.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/search_arxiv.py",
+          "status": "exists"
+        }
+      ],
+      "name": "literature-search-arxiv",
+      "sha256": "7f59ade54d832aa0f967c7f700a1b2e6b438be6e64d9fce5ae6fc43d322f1963",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/literature_search_biorxiv/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/literature_search_biorxiv/scripts/search_by_dates.py",
+          "sha256": "b490eb7a84be9846a47889a4ae96d3e46fd2a4c8d39f7d45fa30fb7d32aa19ee",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/literature_search_biorxiv/scripts/search_by_doi.py",
+          "sha256": "96a73428eb623a0c95e642c89dc4e9d815fde4404b985bd468afb8f1f20cf1fa",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/search_by_dates.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/search_by_doi.py",
+          "status": "exists"
+        }
+      ],
+      "name": "literature-search-biorxiv",
+      "sha256": "eb25e67894896996df51d2f49196421c1a5731ba1d72dea2a309d06577f20e01",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/literature_search_europepmc/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/literature_search_europepmc/scripts/europepmc_api.py",
+          "sha256": "8dac9cb0c0791ab8f1cae1e252aa332d4e8784150c565122ccc59a92ecb127ba",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "json",
+            "os",
+            "re",
+            "science_skills",
+            "sys",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/europepmc_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "literature-search-europepmc",
+      "sha256": "ba9fd9798e05312e2bb159c10747eceeb1bc157f82355e5fdd69e6d357d2e369",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/literature_search_openalex/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/literature_search_openalex/scripts/openalex_cli.py",
+          "sha256": "d76df61f8611c492d85920b4720826e6285d2ff88286fc1e03b267f7b1a7f519",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "dotenv",
+            "json",
+            "logging",
+            "os",
+            "re",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/literature_search_openalex/SKILL.md",
+          "lines": [
+            25,
+            33,
+            36,
+            38,
+            55,
+            76
+          ]
+        },
+        {
+          "path": "plugins/skills/literature_search_openalex/scripts/openalex_cli.py",
+          "lines": [
+            91,
+            92,
+            99,
+            102,
+            103,
+            105,
+            108,
+            114,
+            124,
+            138,
+            152,
+            156,
+            210,
+            218,
+            259,
+            277,
+            332,
+            343,
+            351,
+            389,
+            396,
+            424,
+            429,
+            441,
+            477,
+            485,
+            491,
+            513,
+            531,
+            533,
+            537,
+            538
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/authors.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/geo_and_language.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/institutions.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/publishers_funders.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/sources.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/taxonomy.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/topics.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/type_values.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/works.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/openalex_cli.py",
+          "status": "exists"
+        }
+      ],
+      "name": "literature-search-openalex",
+      "sha256": "8e6b12d9830de7e99ba721ab51e7bdeec35ec9cff040761bd22996a1061c6ef3",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/mcp-setup/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/mcp-setup/SKILL.md",
+          "lines": [
+            51,
+            53,
+            56,
+            70,
+            82,
+            163,
+            176,
+            177
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "mcp-setup",
+      "sha256": "2143f8ffafb065a017876183fc9bf703774869a87ff46c7c921055ffdd225cb2",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/ncbi_sequence_fetch/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/ncbi_sequence_fetch/scripts/ncbi_fetch.py",
+          "sha256": "4e4a814502bb70e42bac65e1eab7b290e6fc2528d7953f364e57153a35ff75d3",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "re",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/ncbi_sequence_fetch/SKILL.md",
+          "lines": [
+            24,
+            34,
+            37,
+            39,
+            47
+          ]
+        },
+        {
+          "path": "plugins/skills/ncbi_sequence_fetch/scripts/ncbi_fetch.py",
+          "lines": [
+            21,
+            126,
+            127,
+            145,
+            146,
+            147
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "scripts/ncbi_fetch.py",
+          "status": "exists"
+        }
+      ],
+      "name": "ncbi-sequence-fetch",
+      "sha256": "48f9fc40c1ec6113f5e3184c327002691dcba6d2da1415a6923290329520cf95",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/omc-doctor/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "omc-doctor",
+      "sha256": "d7be9be8108d228229556e380cb71b24647843b5fd962b569f20d4b866ea5f6b",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/omc-plan/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/omc-plan/SKILL.md",
+          "lines": [
+            122
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "omc-plan",
+      "sha256": "9f7fc9a210508329b995bf1a3baf8681c11a128cd093762df5147b8107882052",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/omc-reference/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "docs/research",
+          "status": "missing"
+        }
+      ],
+      "name": "omc-reference",
+      "sha256": "c2cc27e1984f11c781f9828f9bc7d52421d558a37e2daba29e9ce62c4321b491",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/omc-setup/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/omc-setup/SKILL.md",
+          "lines": [
+            188
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "omc-setup",
+      "sha256": "15176fe1e131292946756f063ebb1a0efd07d91084c20d4ed3beee71b613a934",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/omc-teams/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "omc-teams",
+      "sha256": "6218bcad5d3ee84f716bccfc6db85d036d8e24fbdcf626aaa75c86e6bcf36b16",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/openfda_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/openfda_database/scripts/openfda_query.py",
+          "sha256": "4a18a98895c23a1a41b83a99a4f0ea663a01c132706edad63e65d014e20050a8",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "typing"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/openfda_database/SKILL.md",
+          "lines": [
+            23,
+            33,
+            36,
+            38,
+            58,
+            106
+          ]
+        },
+        {
+          "path": "plugins/skills/openfda_database/scripts/openfda_query.py",
+          "lines": [
+            82,
+            83,
+            88,
+            148,
+            160,
+            168,
+            170,
+            227,
+            233,
+            242,
+            272,
+            280,
+            315,
+            341,
+            385,
+            434,
+            437
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/api_endpoints.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/recipes.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/openfda_query.py",
+          "status": "exists"
+        }
+      ],
+      "name": "openfda-database",
+      "sha256": "3e0689ec5e2a8ef646f29892484329304ff4aa877b3ddcca27f092e808e375ab",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/opentargets_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/opentargets_database/scripts/query_opentargets.py",
+          "sha256": "89eadec9734ce49aa07887692a6ff8def84a45df8141e26c0acc66f5720e671f",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "re",
+            "science_skills",
+            "sys",
+            "typing"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/OpenTargets_GraphQL_Guide",
+          "status": "missing"
+        },
+        {
+          "reference": "references/OpenTargets_GraphQL_Guide.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/query_opentargets.py",
+          "status": "exists"
+        }
+      ],
+      "name": "opentargets-database",
+      "sha256": "913f317bb208b9fa2eb6d1cce4588ceecaa1dea96cea03808da8a2d3a47a671c",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/pdb_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/pdb_database/scripts/download_coordinate_files.py",
+          "sha256": "2c78359e9ca9bc21ad39e0f25997952daf077aa0724b015ca0d6a6bf58dabdcb",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "os",
+            "science_skills",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/pdb_database/scripts/fetch_pdb_metadata.py",
+          "sha256": "186b427d9bc8971e250dc278875881bfcbcc2b9bac98f524b2c5920bf79988ae",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/pdb_database/scripts/fetch_schema.py",
+          "sha256": "81cb9f1b4576d06fb0223b215a09d1ce1484257b9228e0626e4958e3b80f99eb",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "science_skills",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/pdb_database/scripts/search_pdb.py",
+          "sha256": "a11f3ec238e0b8908d78194b847517899377038b00781c8ab886d498b50a7f4a",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/download_coordinate_files.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/fetch_pdb_metadata.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/fetch_schema.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/search_pdb.py",
+          "status": "exists"
+        }
+      ],
+      "name": "pdb-database",
+      "sha256": "66a27110c56fd03330638cc3571825f5bcd1b49b4af1b70c83363a674222db05",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/project-session-manager/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/project-session-manager/psm.sh",
+          "sha256": "70e2538914043839d2d81808fd1b0c4d7fac12a72aa2ec7d0e5190607771cdf5",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/config.sh",
+          "sha256": "73930872d2bfe501620effcb464c4563301fc6adb3b37b7e550bfcbf211c95ba",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/parse.sh",
+          "sha256": "b1079454cfe3886f25706121cab08714fdcbb3d5868e1b0abbf1ce308d307cca",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/session.sh",
+          "sha256": "1d9ac137e50536c6088d3f2f1f0f20feb373e0b16d1329c9e71f6c8112b826cd",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/tmux.sh",
+          "sha256": "c6c8c3af930f318871fa934a95f4d5ca11fc189559ab2140e595d72f9d6a3148",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/worktree.sh",
+          "sha256": "10bcbb095cfc1f0fcfe08111f46a7ba4065122e524d555b902466470f01b8370",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/azure-devops.sh",
+          "sha256": "a170ac68712307af359df97878c369a2ba953ed3f2f50dc89ac4280796e8f0ce",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/bitbucket.sh",
+          "sha256": "1423a57ce9732922e21dc17beda51722e6eeeaa7cb93ab4d482e16fc335315a3",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/gitea.sh",
+          "sha256": "fefbfd720659717ca036fd4715aed64790bda88c120c30ccb592306e5dbdd8ca",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/github.sh",
+          "sha256": "fa6e07e96da250b9c21fa492b601842495ceeb3a19dd2da9cdeea93928858295",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/gitlab.sh",
+          "sha256": "def064e466dd5d0f806a97f4f489bf9d6b3406b8dc0a9dd9825cbde3bb85de38",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/interface.sh",
+          "sha256": "e3b75baa4ea4ad4d59a3529d45c8eccca4e4fe6e2209b446e4bf9ddd88b2bbc7",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/jira.sh",
+          "sha256": "0410bae600b060dd6092ea881dd16344c9121c86446a2d34da61bb178ab4cbb2",
+          "syntax": "not-checked"
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/bitbucket.sh",
+          "lines": [
+            17,
+            18,
+            19,
+            20
+          ]
+        },
+        {
+          "path": "plugins/skills/project-session-manager/lib/providers/gitea.sh",
+          "lines": [
+            17,
+            18,
+            36,
+            56,
+            69,
+            83
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "project-session-manager",
+      "sha256": "886d10844915cc9e54404659cd2b7c9902aa0092ad50bd9b5402a1507c77a060",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/protein_sequence_msa/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/protein_sequence_msa/scripts/msa_align.py",
+          "sha256": "8ed2d9edbe0c2879799c4e8372aa297d4b8744812f2d59e818eacbfe3b2ee948",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "dotenv",
+            "os",
+            "science_skills",
+            "sys",
+            "time",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/protein_sequence_msa/SKILL.md",
+          "lines": [
+            35,
+            37
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "scripts/msa_align.py",
+          "status": "exists"
+        }
+      ],
+      "name": "protein-sequence-msa",
+      "sha256": "4f7c3cbd496f1f7853511f5fe355db622573ad157a5d82639a0f9f6ea65d016b",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/protein_sequence_similarity_search/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/protein_sequence_similarity_search/scripts/mmseqs2_search.py",
+          "sha256": "f5acbdd593447f00ac092ed9c1c919edcadd871406608d8071189acbcabc431c",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "shutil",
+            "sys",
+            "tarfile",
+            "tempfile",
+            "time",
+            "urllib"
+          ]
+        },
+        {
+          "path": "plugins/skills/protein_sequence_similarity_search/scripts/uniprot_blast.py",
+          "sha256": "84e98bb2fdf45a1f5fbb532264776d884650a2a9268dfe1843635fef87424d19",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "dotenv",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "time",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/protein_sequence_similarity_search/SKILL.md",
+          "lines": [
+            34,
+            36
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "scripts/mmseqs2_search.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/uniprot_blast.py",
+          "status": "exists"
+        }
+      ],
+      "name": "protein-sequence-similarity-search",
+      "sha256": "1e0fb74193855a17b46505118be1bdef898d98d2dd35048f662f1f2962cdfe24",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/pubchem_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/pubchem_database/scripts/pubchem_api.py",
+          "sha256": "4f9ba017dc9b81a9045141e3650163b94d05e0b28178ce98e295b1980f01df48",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/endpoints.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/workflows.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/pubchem_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "pubchem-database",
+      "sha256": "5b445100b2cb0be61fbad9e9080570523360c86d63b57b0e4f094f0c3659084f",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/pubmed_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/pubmed_database/scripts/pubmed_api.py",
+          "sha256": "2f7e119f4994cdd2c9f07c2cf39a892b1d47c3f45d14186c9aeaaacdfeca7e5b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "dotenv",
+            "inspect",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "urllib",
+            "xml"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/pubmed_database/SKILL.md",
+          "lines": [
+            26,
+            40,
+            47,
+            49,
+            60
+          ]
+        },
+        {
+          "path": "plugins/skills/pubmed_database/scripts/pubmed_api.py",
+          "lines": [
+            60,
+            69,
+            83,
+            88,
+            89
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/bulk-workflows.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/cross-database-linking.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/fetch-and-resolve.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/search-and-discovery.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/utilities.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/pubmed_api.py",
+          "status": "exists"
+        }
+      ],
+      "name": "pubmed-database",
+      "sha256": "9f03c6d6357dff6683a76a2ab71a7dfc28d4ffcdfcb30d419d9915d12de15c7a",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/pymol/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/PYMOL_REFERENCE.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/RECIPES.md",
+          "status": "exists"
+        }
+      ],
+      "name": "pymol",
+      "sha256": "f32aa72c36292ab39148d3aa5cb95506a75d4c51a25a9babb2ecb10e77cc187e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/quickgo_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/quickgo_database/scripts/quickgo_tool.py",
+          "sha256": "7bfdf567ecc6361bc31ae3628a2589c6b16f8eaa5fb639b1b838e25776e83e46",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "science_skills",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/annotations.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/eco_terms.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/gene_products.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/go_terms.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/quickgo_tool.py",
+          "status": "exists"
+        }
+      ],
+      "name": "quickgo-database",
+      "sha256": "9fd7a9a823868432f124551fdabcb4cb9ecc83ce0210c7ad1a2822382ab93c5d",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/ralph/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/ralph/SKILL.md",
+          "lines": [
+            199
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "docs/shared/agent-tiers.md",
+          "status": "missing"
+        }
+      ],
+      "name": "ralph",
+      "sha256": "6ad000e976043a627e4f007c7a75b38c8e9889bb119ef9b6a79a25d23e4d14a0",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/ralplan/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "ralplan",
+      "sha256": "50c0dd9f144bb142c24bbe7cfc347babcda7f8b1e72e9835bb8c885a0f7b66a7",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/reactome_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/reactome_database/scripts/reactome_analysis.py",
+          "sha256": "6b0cc3704a8eb8093deb35060c3380b850f4621dca37cd06cf8b0ccf5c09a2df",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "json",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/reactome_database/SKILL.md",
+          "lines": [
+            6,
+            35,
+            153,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            167,
+            168,
+            169,
+            170,
+            243
+          ]
+        },
+        {
+          "path": "plugins/skills/reactome_database/scripts/reactome_analysis.py",
+          "lines": [
+            20,
+            230,
+            232,
+            352,
+            353,
+            354,
+            360,
+            362,
+            374,
+            377,
+            384,
+            387,
+            393,
+            395,
+            400,
+            402,
+            407,
+            409,
+            414,
+            415,
+            416,
+            420,
+            422,
+            428,
+            430,
+            455,
+            457,
+            462,
+            465,
+            472,
+            473,
+            474,
+            480,
+            486,
+            493,
+            516,
+            533,
+            636
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/api_reference.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/reactome_analysis.py",
+          "status": "exists"
+        }
+      ],
+      "name": "reactome-database",
+      "sha256": "76d1c01ef62b652fdb57e9d3651d1fa1539384f6c6e185761a4cbc78092b9d5b",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/release/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "docs/CLAUDE.md",
+          "status": "missing"
+        }
+      ],
+      "name": "release",
+      "sha256": "ba55f3bf109d56bda15b7471855f6fed17f043c121dbfb47b8cb77c804bac960",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/science_skills_common/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/science_skills_common/__init__.py",
+          "sha256": "a5dc26acedd3f5d6cfac7333b1e6cc16321e75739e23f54b71e18a877ed46fc5",
+          "syntax": "parsed-not-executed",
+          "imports": []
+        },
+        {
+          "path": "plugins/skills/science_skills_common/http_client.py",
+          "sha256": "b7067c015df94b9d94b0c30cb29246f7b19f7b561f3f3bd083fec68165b9a78a",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "contextlib",
+            "datetime",
+            "email",
+            "fcntl",
+            "gzip",
+            "http",
+            "json",
+            "logging",
+            "os",
+            "random",
+            "re",
+            "time",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [
+        {
+          "path": "plugins/skills/science_skills_common/pyproject.toml",
+          "sha256": "5c5d0d34765c9a916d01b3e8169270d2b67d60004bcfaa6876cb959760d4c641"
+        }
+      ],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "science-skills-common",
+      "sha256": "3f3841cda98969cfb62d6969412f8eb26383284c141d980286350b3d02114410",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/sciomc/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/sciomc/SKILL.md",
+          "lines": [
+            158
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "[\\s\\S]*?",
+          "status": "template-or-host-path"
+        },
+        {
+          "reference": "figures/figure-1.png",
+          "status": "missing"
+        },
+        {
+          "reference": "figures/figure-2.png",
+          "status": "missing"
+        }
+      ],
+      "name": "sciomc",
+      "sha256": "924954b1a1ddd65004a443e442f19455c5a457d49fa831c74d1ca153147291fd",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/self-improve/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/self-improve/scripts/plot_progress.py",
+          "sha256": "fabe68160a19b5e955a13ea5c16144ad0ebafc00c3816d5f46b994bdfba1548f",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "matplotlib",
+            "pathlib",
+            "sys"
+          ]
+        },
+        {
+          "path": "plugins/skills/self-improve/scripts/validate.sh",
+          "sha256": "90d075e5cbe3a25ca8ecd6c6e7bd2bae4e257f17e6817ed6efa143de5e86216e",
+          "syntax": "not-checked"
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/validate.sh",
+          "status": "exists"
+        }
+      ],
+      "name": "self-improve",
+      "sha256": "e243424b39adc234a307a66881a2457a5b4ee8905aa57d642178ede08fcfa183",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/setup/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/setup/SKILL.md",
+          "lines": [
+            25,
+            26
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "setup",
+      "sha256": "feeae6ab9cbbf7b23ecbe71ca1bd7691a0117a74eb63c56ff8f5653206eead41",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/skill/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/skill/SKILL.md",
+          "lines": [
+            732
+          ]
+        }
+      ],
+      "path_references": [],
+      "name": "skill",
+      "sha256": "c398c96c40142f06e6427308d644627227c9c2f00fe55466a9b3a09b13986b59",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/string_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/string_database/scripts/string_cli.py",
+          "sha256": "99a21ad635037040746e55cade529a6bde858ae457da08dc39df0ffe6454a094",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "time",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/string_database/scripts/string_cli.py",
+          "lines": [
+            203,
+            214,
+            295,
+            301,
+            338
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/enrichment.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/interactions.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/mapping.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/valuesranks.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/string_cli.py",
+          "status": "exists"
+        }
+      ],
+      "name": "string-database",
+      "sha256": "e0879d0aa4cb340af744ae91c3c71027a89c6a368d0f38717b020c28c7ea04df",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/taste/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "taste",
+      "sha256": "63613ef308c2410861173f05c1739bcf5a15655bff77da3366e83cbe5acb972a",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/team/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "team",
+      "sha256": "65fa3d0c6fe1bda00e36befc8eb27f74d18ed9ea9da0febfe62247b5273457fd",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/trace/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "trace",
+      "sha256": "ebbb0296f63e7800172c29572c578eefba7fe9316a2ff915da025618b12f4c9b",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/ucsc_conservation_and_tfbs/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/ucsc_conservation_and_tfbs/scripts/get_conservation.py",
+          "sha256": "c8154043b859d907bae724e3ea74609e2d17a1ecae8a7f3642e8a64c100ae04e",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "re",
+            "science_skills",
+            "sys",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/ucsc_conservation_and_tfbs/scripts/get_tfbs.py",
+          "sha256": "f2e8e789540372b8281c6fb4ab8183f733f0e0f384fabef61fea8923630216d1",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "re",
+            "science_skills",
+            "sys",
+            "typing"
+          ]
+        },
+        {
+          "path": "plugins/skills/ucsc_conservation_and_tfbs/scripts/list_tracks.py",
+          "sha256": "9b19015fe939ac292e23a8ddcad143da0910d9f693a8a7add70e523e1988fc4b",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "typing"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "scripts/get_conservation.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/get_tfbs.py",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/list_tracks.py",
+          "status": "exists"
+        }
+      ],
+      "name": "ucsc-conservation-and-tfbs",
+      "sha256": "aee058bdf569fc303ab6786182905669cc0190a85e067998cf6332e7f6f342e2",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/ultraqa/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "ultraqa",
+      "sha256": "6086192291dcc6f9d91367b0842de9d3845b6d67e04fd7bc60dbdcb0b0a8445e",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/ultrawork/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/ultrawork/SKILL.md",
+          "lines": [
+            27
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "docs/shared/agent-tiers.md",
+          "status": "missing"
+        }
+      ],
+      "name": "ultrawork",
+      "sha256": "2393f11d0ca3c610eceb3521f31b883d04c13a33c7c4260b81bf68fa67aee61f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/unibind_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/unibind_database/scripts/unibind_api.py",
+          "sha256": "dadec5f4094ec80195803c5bc17926197ef782a17507680c5a3aaf000b5b77c6",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "json",
+            "os",
+            "science_skills",
+            "sys",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "unibind-database",
+      "sha256": "71ad4809adced1cdea0df1eaafddd311647094503e65751fe63a87d998ce7e3a",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/uniprot_database/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/uniprot_database/scripts/uniprot_tools.py",
+          "sha256": "4b02f51984ea8e61dcbaa49bd20181ccd9afd3c319fdbfcf6716e303779ac9d7",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "__future__",
+            "argparse",
+            "gzip",
+            "json",
+            "re",
+            "science_skills",
+            "sys",
+            "time",
+            "typing",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [
+        {
+          "reference": "references/id_mapping_documentation.md",
+          "status": "missing"
+        },
+        {
+          "reference": "references/search_query_fields.md",
+          "status": "exists"
+        },
+        {
+          "reference": "references/sparql_examples.md",
+          "status": "exists"
+        },
+        {
+          "reference": "scripts/uniprot_tools.py",
+          "status": "exists"
+        }
+      ],
+      "name": "uniprot-database",
+      "sha256": "0aa705969d0efbfa1d00f3ab532cee45cc6f98728e105ec674368549e7594212",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/uv/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "uv",
+      "sha256": "0c8cfa3e8aadfea0088405e6da35769a8811ce6063529ca9bb170a96300e7e0f",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/visual-verdict/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "visual-verdict",
+      "sha256": "c123870970056561cc8e92313532993c6d2aaa9599629b9e185b8db4c69454f9",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/wiki/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "wiki",
+      "sha256": "1b95d2da6a18d8fc2a274b34b75e681bf0d69897fe8daf2fafa0b303f34db423",
+      "kind": "instruction-only"
+    },
+    {
+      "path": "plugins/skills/workflow_skill_creator/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/workflow_skill_creator/references/cli_script_template.py",
+          "sha256": "8e85e845697fd44401c2d8ec471d61526465970206b60c37141757b289a8d4fe",
+          "syntax": "parsed-not-executed",
+          "imports": [
+            "argparse",
+            "json",
+            "sys",
+            "time",
+            "urllib"
+          ]
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [
+        {
+          "path": "plugins/skills/workflow_skill_creator/SKILL.md",
+          "lines": [
+            203
+          ]
+        }
+      ],
+      "path_references": [
+        {
+          "reference": "references/cli_script_template.py",
+          "status": "exists"
+        }
+      ],
+      "name": "workflow-skill-creator",
+      "sha256": "14a4086265b52a4c385ee61045ede3a9464c5f5d4872c6b646354d3f00bec566",
+      "kind": "instruction-with-executables"
+    },
+    {
+      "path": "plugins/skills/writer-memory/SKILL.md",
+      "status": "static-only",
+      "issues": [],
+      "executables": [
+        {
+          "path": "plugins/skills/writer-memory/lib/character-tracker.ts",
+          "sha256": "e97d52d0ace9162532153a9bd0b9135887683b40f71d36dc5431c25ca08e3aeb",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/writer-memory/lib/memory-manager.ts",
+          "sha256": "536d60b7164215adc2592aa22fb12de27f0f424b1c78956c4ee6d06010d7c4c9",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/writer-memory/lib/relationship-graph.ts",
+          "sha256": "cafd4eb3efe8fc4db41d6a8b94c8253f06cbfd2eaa75fe284d161112081ef27b",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/writer-memory/lib/scene-organizer.ts",
+          "sha256": "ac10096c371c11f6ef00fcd441c410dc8bf8faf3a93e2b641cc4e00270ff53a0",
+          "syntax": "not-checked"
+        },
+        {
+          "path": "plugins/skills/writer-memory/lib/synopsis-builder.ts",
+          "sha256": "c536206ed72b65f1550cc1bcb60983a2c1fc5eed91ba0aa18aac02bcf55373dc",
+          "syntax": "not-checked"
+        }
+      ],
+      "dependency_manifests": [],
+      "credential_indicators": [],
+      "path_references": [],
+      "name": "writer-memory",
+      "sha256": "f8da9933ed403caa7b142023367d950a71e0e4ccea9c859696b277e7eb5f5ebd",
+      "kind": "instruction-with-executables"
+    }
+  ],
+  "duplicate_names": {
+    "alphafold-database-fetch-and-analyze": [
+      "plugins/skills/SKILL.md",
+      "plugins/skills/alphafold_database_fetch_and_analyze/SKILL.md"
+    ]
+  },
+  "duplicate_content": {
+    "ceda79d0f588bf973316470d191ec4a5c5b7267b40ea3bdf13eacc647924c2f0": [
+      "plugins/skills/SKILL.md",
+      "plugins/skills/alphafold_database_fetch_and_analyze/SKILL.md"
+    ]
+  },
+  "unowned_files": []
+}

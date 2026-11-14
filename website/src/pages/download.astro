@@ -1,0 +1,302 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import approvalImg from "../assets/workspace-approval-desktop.png";
+import manifest from "../data/releases.json";
+---
+
+<Base
+  title="Download Private Agent"
+  description="Get Private Agent: run it from source on Windows today, with a checksummed installer to come. No fake download buttons — the page mirrors the real release state."
+  path="download"
+>
+<section class="hero-dl">
+  <div class="container">
+    <p class="eyebrow reveal">Download center</p>
+    <h1 class="display dl-title reveal" style="--reveal-delay: 0.06s">Get Private Agent</h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      This page reflects the actual release state — it will never show a button
+      that downloads a file that does not exist.
+    </p>
+
+    <div class="state-banner reveal" style="--reveal-delay: 0.18s" role="status">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.8v3.6M8 10.9v.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <p>
+        <strong>No packaged builds are published yet.</strong>
+        The source-install process is tested and documented, but the
+        repository is currently private pending release. A packaged installer
+        will be listed here with its SHA-256 checksum once it is built, signed
+        and reviewed.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section dl-platforms" aria-label="Platforms">
+  <div class="container">
+    <div class="dl-grid">
+      {manifest.platforms.map((p, i) => (
+        <article class:list={["plat", "reveal", { "plat--primary": p.status === "source" }]} style={`--reveal-delay: ${i * 0.06}s`}>
+          <header class="plat__head">
+            <h2>{p.label}</h2>
+            {p.status === "downloadable" && <span class="pill pill--available">Available</span>}
+            {p.status === "source" && <span class="pill pill--available">Install method</span>}
+            {p.status === "unavailable" && <span class="pill">Not available</span>}
+          </header>
+
+          <dl class="plat__meta">
+            <div><dt>OS</dt><dd>{p.os}</dd></div>
+            <div><dt>Architecture</dt><dd>{p.arch}</dd></div>
+            <div><dt>Kind</dt><dd>{p.kind}</dd></div>
+            {p.size && <div><dt>Size</dt><dd>{p.size}</dd></div>}
+          </dl>
+
+          {p.status === "downloadable" && (
+            <div class="plat__actions">
+              <a class="btn btn-solid" href={p.url} rel="noopener">Download</a>
+              <code class="plat__sha" title="SHA-256">{p.sha256}</code>
+            </div>
+          )}
+
+          {p.status === "source" && (
+            <div class="plat__actions">
+              <a class="btn btn-solid" href={p.instructions}>Install from source</a>
+            </div>
+          )}
+
+          {p.status === "unavailable" && (
+            <div class="plat__actions">
+              <button class="btn btn-ghost" disabled aria-disabled="true" title={p.reason}>Download</button>
+              <p class="plat__reason">{p.reason}</p>
+            </div>
+          )}
+
+          {p.verifiedBy && <p class="plat__verify mono-label">Verified: {p.verifiedBy}</p>}
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section section--deep">
+  <div class="container dl-cols">
+    <div class="reveal">
+      <p class="eyebrow">Verification</p>
+      <h2 class="h3 display" style="margin: 16px 0 18px">What is actually verified</h2>
+      <table class="spec-table">
+        <tbody>
+          <tr><td>Version</td><td><code>{manifest.version}</code> — from the backend health payload, verified in source</td></tr>
+          <tr><td>Test checkpoint</td><td>{manifest.verification.testsAtAudit}</td></tr>
+          <tr><td>Live providers</td><td>{manifest.verification.liveProviderVerification}</td></tr>
+          <tr><td>Frozen executable</td><td>{manifest.verification.frozenExecutable}</td></tr>
+          <tr><td>Release channel</td><td>{manifest.channel}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="reveal" style="--reveal-delay: 0.08s">
+      <p class="eyebrow">Release workflow</p>
+      <h2 class="h3 display" style="margin: 16px 0 18px">How a build becomes <em>downloadable</em></h2>
+      <ol class="workflow">
+        {manifest.releaseWorkflow.map((step) => (
+          <li>{step}</li>
+        ))}
+      </ol>
+      <p class="dl-note">
+        Publication requires explicit human authorization at the final gate.
+        This website updates its manifest (<code>src/data/releases.json</code>)
+        only after a release is approved, and a validation test
+        (<code>npm test</code>) refuses to build a page whose manifest claims
+        downloads that do not exist.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container checksum">
+    <div class="reveal">
+      <p class="eyebrow">Integrity</p>
+      <h2 class="h3 display" style="margin: 16px 0 14px">Checksums, honestly explained</h2>
+      <p class="lede" style="font-size: 16px">
+        When binaries are published, each artifact will ship with a SHA-256
+        checksum generated by the release workflow, and the download page will
+        offer one-click copy and verification instructions. A checksum proves
+        that what you downloaded matches what was published — it is
+        <strong>not</strong> a digital signature. Signature verification
+        (Authenticode or equivalent) will be claimed only if and when the
+        installer is actually signed.
+      </p>
+    </div>
+    <figure class="checksum__visual reveal" style="--reveal-delay: 0.1s">
+      <div class="app-frame">
+        <div class="app-frame__bar" aria-hidden="true">
+          <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+          <span class="app-frame__title">What you are installing — Agent Workspace</span>
+        </div>
+        <Image src={approvalImg} alt="The Private Agent workspace awaiting an approval, the safest possible view of what the software does" widths={[640, 960]} sizes="(max-width: 900px) 100vw, 460px" format="webp" quality={80} loading="lazy" />
+      </div>
+    </figure>
+  </div>
+</section>
+
+</Base>
+
+<style>
+  .hero-dl {
+    padding: clamp(130px, 17vh, 180px) 0 20px;
+    background: radial-gradient(1000px 460px at 22% -10%, rgba(213, 182, 138, 0.07), transparent 60%);
+  }
+  .dl-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .state-banner {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-top: 30px;
+    padding: 18px 22px;
+    border: 1px solid rgba(213, 182, 138, 0.35);
+    border-radius: var(--radius);
+    background: rgba(213, 182, 138, 0.06);
+    color: var(--muted);
+    max-width: 760px;
+  }
+  .state-banner svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--brass);
+  }
+  .state-banner strong {
+    color: var(--text);
+  }
+
+  .dl-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .plat {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .plat--primary {
+    border-color: rgba(213, 182, 138, 0.4);
+    background: linear-gradient(180deg, rgba(213, 182, 138, 0.05), transparent 46%), var(--surface);
+  }
+  .plat__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 12px;
+  }
+  .plat__head h2 {
+    font-size: 18.5px;
+    font-weight: 600;
+  }
+  .plat__meta {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+  }
+  .plat__meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .plat__meta dt {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .plat__meta dd {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .plat__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+  }
+  .plat__reason {
+    color: var(--faint);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .plat__verify {
+    color: var(--faint);
+    line-height: 1.7;
+  }
+  .plat__sha {
+    font-size: 11px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .dl-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: start;
+  }
+  .workflow {
+    list-style: none;
+    counter-reset: wf;
+    margin: 0;
+    padding: 0;
+  }
+  .workflow li {
+    counter-increment: wf;
+    padding: 10px 0 10px 40px;
+    position: relative;
+    color: var(--muted);
+    font-size: 14.5px;
+    border-bottom: 1px solid var(--line);
+  }
+  .workflow li::before {
+    content: counter(wf, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--brass);
+  }
+  .workflow li:last-child {
+    border-bottom: none;
+  }
+  .dl-note {
+    margin-top: 18px;
+    color: var(--faint);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .checksum {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 56px;
+    align-items: center;
+  }
+
+  @media (max-width: 900px) {
+    .dl-grid,
+    .dl-cols,
+    .checksum {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+</style>

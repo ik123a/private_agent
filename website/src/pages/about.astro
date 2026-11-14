@@ -1,0 +1,153 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="About — Private Agent"
+  description="Why Private Agent is developed audit-first: every capability verified against source and tests before it is described — including the missing ones."
+  path="about"
+>
+<section class="hero-a">
+  <div class="container">
+    <p class="eyebrow reveal">About</p>
+    <h1 class="display a-title reveal" style="--reveal-delay: 0.06s">A harness built the <em>slow, honest way</em></h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Private Agent exists because local AI workspaces tend to promise more
+      than they verify. This one is developed the other way around: every
+      capability is audited against source and tests before it is described —
+      including the ones that are still missing.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container about-grid">
+    <div class="reveal">
+      <p class="mono-label">How it is developed</p>
+      <h2 class="h3 display" style="margin: 14px 0 16px">Audit-first, approval-gated</h2>
+      <p class="about-p">
+        Development proceeds in small, verified milestones. A capability enters
+        these pages only after a controlled test run exercises it against real
+        components — actual file systems, actual schedulers, actual MCP
+        servers on loopback. A 138-capability matrix maps every claim to
+        source and evidence, and the changelog records the test runs behind
+        each checkpoint.
+      </p>
+      <p class="about-p">
+        The current focus (v2.0) is the durable execution core: typed tool
+        receipts, approval expiry, bounded admission and — next — durable
+        subagent delegation that survives restarts.
+      </p>
+    </div>
+    <div class="reveal" style="--reveal-delay: 0.08s">
+      <p class="mono-label">What it will never do</p>
+      <h2 class="h3 display" style="margin: 14px 0 16px">Silent escalation</h2>
+      <p class="about-p">
+        No capability is advertised as working until it is verified. No
+        download button appears before an artifact exists. No "fully private,
+        fully offline" claim — because choosing a cloud model sends content to
+        that provider, and saying otherwise would be a lie wrapped in a
+        privacy badge.
+      </p>
+      <p class="about-p">
+        If a control is broken, the documentation says so. Several do, today,
+        and they are listed on the features page rather than hidden.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--deep">
+  <div class="container creator">
+    <div class="reveal">
+      <p class="mono-label">Creator</p>
+      <h2 class="h3 display" style="margin: 14px 0 16px">One independent developer</h2>
+      <p class="about-p">
+        Private Agent is designed, built and audited by an independent
+        developer working in the open about what works and what doesn't.
+        The source repository is currently private while the packaging and
+        release process is finalized; it will be linked from this site and
+        the footer when it becomes public.
+      </p>
+      <p class="about-p">
+        Questions about the project, licensing or the release timeline can
+        currently be raised through the repository once it is published.
+      </p>
+    </div>
+    <div class="creator__facts reveal" style="--reveal-delay: 0.1s">
+      <div class="creator__fact">
+        <span class="facts__big display">138</span>
+        <span>capabilities audited, each mapped to evidence</span>
+      </div>
+      <div class="creator__fact">
+        <span class="facts__big display">0</span>
+        <span>unverified claims on this website</span>
+      </div>
+      <div class="creator__fact">
+        <span class="facts__big display">127.0.0.1</span>
+        <span>where the workspace lives — no account required</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-a {
+    padding: clamp(130px, 17vh, 180px) 0 10px;
+    background: radial-gradient(1000px 460px at 40% -10%, rgba(213, 182, 138, 0.06), transparent 60%);
+  }
+  .a-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .a-title em {
+    color: var(--brass);
+  }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+  .about-p {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 14px;
+    max-width: 58ch;
+  }
+  .creator {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 64px;
+    align-items: start;
+  }
+  .creator__facts {
+    display: flex;
+    flex-direction: column;
+  }
+  .creator__fact {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .creator__fact:last-child {
+    border-bottom: none;
+  }
+  .facts__big {
+    font-size: 34px;
+    color: var(--brass);
+    min-width: 130px;
+  }
+  .creator__fact span:last-child {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  @media (max-width: 860px) {
+    .about-grid,
+    .creator {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+  }
+</style>

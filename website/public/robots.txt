@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://private-agent-website.pages.dev/sitemap-index.xml

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# The installer lives at /download/. Crawlers should not fetch binaries.
+Disallow: /download/

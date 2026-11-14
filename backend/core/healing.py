@@ -1,6 +1,10 @@
-from backend.core.router import router, RateLimitError
 import asyncio
-from typing import Optional, List, Any
+import math
+from typing import List, Optional
+
+from backend.core.router import router, RateLimitError
+from backend.core.provider_policy import check_provider_chain
+
 
 class HealingModule:
     @staticmethod
@@ -9,97 +13,50 @@ class HealingModule:
         max_retries: int = 3,
         model_id: str = "nvidia/llama-3.1-8b",
         images: Optional[List[str]] = None,
+        fallback_models: Optional[List[str]] = None,
+        routing_policy: Optional[str] = None,
+        before_attempt=None,
+        allow_cross_provider_fallback=False,
         **kwargs
     ) -> str:
-        """
-        Wrapper that catches errors from the LLM call, diagnoses them,
-        and applies a healing strategy (rate limit, fallback model, exponential backoff).
-        """
-        attempts = 0
-        fallback_model = "openai/gpt-4o-mini"
-        current_model = model_id
-        rate_limit_delays = [5, 15, 30]
-        last_successful_response = None
-        
-        while attempts <= max_retries:
-            try:
-                print(f"Attempt {attempts + 1}/{max_retries + 1}: Calling {current_model}...")
-                response_content = await router.call_model(
-                    prompt=prompt,
-                    model_id=current_model,
-                    images=images,
-                    **kwargs
-                )
-                
-                last_successful_response = response_content
-                print(f"[OK] Model responded successfully.")
-                return response_content
-                
-            except RateLimitError as rle:
-                print(f"[RATE LIMIT] {rle.message}")
-                delay = rle.retry_after if rle.retry_after else rate_limit_delays[min(attempts, len(rate_limit_delays)-1)]
-                print(f"  -> Rate limited. Waiting {delay}s before retry...")
-                await asyncio.sleep(delay)
-                attempts += 1
-                continue
-                
-            except ValueError as ve:
-                error_str = str(ve)
-                if "429" in error_str:
-                    print(f"[RATE LIMIT] HTTP 429 - Too Many Requests")
-                    if attempts < len(rate_limit_delays):
-                        delay = rate_limit_delays[attempts]
-                        print(f"  -> Waiting {delay}s before retry...")
-                        await asyncio.sleep(delay)
-                        attempts += 1
-                        continue
-                    else:
-                        if current_model != fallback_model and fallback_model:
-                            print(f"[FALLBACK] Switching to {fallback_model}...")
-                            current_model = fallback_model
-                            attempts = 0
-                            continue
-                        else:
-                            return f"[RATE LIMIT EXHAUSTED] Could not complete request after {max_retries + 1} attempts.\n\nContext preserved from last successful step:\n{last_successful_response or 'No previous response available.'}"
-                
-                print(f"[HEALING] Diagnosis: Bad Output / Config Error - {ve}")
-                repair_prompt = f"The following prompt resulted in an error. Please fix it. Original prompt: {prompt}"
+        """Use at most three retries per model and three explicit fallbacks."""
+        if not isinstance(max_retries, int) or max_retries < 0:
+            raise ValueError("max_retries must be a nonnegative integer")
+        if fallback_models is not None and (
+            not isinstance(fallback_models, (list, tuple))
+            or any(not isinstance(model, str) or not model for model in fallback_models)
+        ):
+            raise ValueError("fallback_models must be a list of model identifiers")
+        retries = min(max_retries, 3)
+        models = list(dict.fromkeys([model_id, *(fallback_models or [])]))[:4]
+        # The dispatcher still enforces the configured default policy. This check
+        # adds fallback authorization without changing legacy default dispatch.
+        check_provider_chain(model_id, fallback_models, routing_policy or 'balanced', allow_cross_provider_fallback)
+        for current_model in models:
+            for attempt in range(retries + 1):
+                if before_attempt is not None:
+                    await before_attempt(current_model)
                 try:
-                    repair_response = await router.call_model(repair_prompt, model_id=current_model, is_repair=True)
-                    print("[OK] Repair successful.")
-                    last_successful_response = repair_response
-                    return repair_response
-                except Exception as repair_error:
-                    print(f"[HEALING] Repair failed: {repair_error}")
-                    attempts += 1
-                    
-            except Exception as e:
-                error_str = str(e)
-                print(f"[HEALING] Diagnosis: Connection/General Error - {e}")
-                if "429" in error_str:
-                    print(f"[RATE LIMIT] Detected in exception, applying backoff...")
-                    if attempts < len(rate_limit_delays):
-                        delay = rate_limit_delays[attempts]
-                        await asyncio.sleep(delay)
-                        attempts += 1
-                        continue
-                    elif current_model != fallback_model and fallback_model:
-                        current_model = fallback_model
-                        attempts = 0
-                        continue
-                
-                backoff_delay = 2 ** attempts
-                print(f"  -> Backing off {backoff_delay}s before retry...")
-                await asyncio.sleep(backoff_delay)
-                attempts += 1
-                
-                if attempts > max_retries and current_model != fallback_model and fallback_model:
-                    print(f"[FALLBACK] All retries exhausted on {current_model}, switching to {fallback_model}...")
-                    current_model = fallback_model
-                    attempts = 0
-                    continue
-
-        final_message = f"Error: Could not complete request after {max_retries + 1} attempts."
-        if last_successful_response:
-            final_message += f"\n\nContext preserved:\n{last_successful_response}"
-        return final_message
+                    return await router.call_model(
+                        prompt=prompt, model_id=current_model, images=images,
+                        routing_policy=routing_policy, **kwargs
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except PermissionError:
+                    raise PermissionError("Routing policy denied provider request") from None
+                except ValueError:
+                    break
+                except Exception as error:
+                    if attempt == retries:
+                        break
+                    delay = float(2 ** attempt)
+                    if isinstance(error, RateLimitError):
+                        try:
+                            retry_after = float(error.retry_after)
+                            if math.isfinite(retry_after) and retry_after >= 0:
+                                delay = retry_after
+                        except (TypeError, ValueError, OverflowError):
+                            pass
+                    await asyncio.sleep(min(delay, 30.0))
+        raise RuntimeError("Provider request failed after bounded recovery") from None

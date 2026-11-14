@@ -1,0 +1,830 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import approvalImg from "../assets/workspace-approval-desktop.png";
+import chatImg from "../assets/step-e-chat-dark-1440.png";
+import artifactsImg from "../assets/f5-workspace-dark-1440.png";
+
+const facts = [
+  { value: "138", label: "capabilities audited against source" },
+  { value: "444", label: "Python + Node tests passed at last checkpoint" },
+  { value: "10", label: "typed, approval-gated tools" },
+  { value: "141", label: "skill instruction packages loadable" },
+];
+---
+
+<Base
+  title="Private Agent — Your AI. Your workspace. Your control."
+  description="A local-first AI workspace: durable agent runs, exact approvals, immutable artifacts and loopback MCP tools — on your machine, under your control."
+>
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="container">
+    <p class="eyebrow reveal">Local-first AI workspace</p>
+    <h1 class="display hero__title reveal" style="--reveal-delay: 0.08s">
+      Your AI.<br />
+      Your workspace.<br />
+      <em>Your control.</em>
+    </h1>
+    <p class="lede reveal" style="--reveal-delay: 0.16s">
+      Private Agent brings models, conversations, tools, durable agent runs and
+      interactive artifacts into one workspace that runs on your machine — where
+      every consequential action waits for your explicit approval.
+    </p>
+    <div class="hero__actions reveal" style="--reveal-delay: 0.24s">
+      <a class="btn btn-solid" href="/download">
+        Download Private Agent
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M3 13h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="/features">Explore features</a>
+    </div>
+    <p class="hero__meta reveal" style="--reveal-delay: 0.3s">
+      <span><code>v2.0-private-agent</code></span>
+      <span aria-hidden="true">·</span>
+      <span>Windows — run from source</span>
+      <span aria-hidden="true">·</span>
+      <span>packaged installer in preparation</span>
+    </p>
+
+    <figure class="hero__visual reveal" style="--reveal-delay: 0.38s">
+      <div class="app-frame">
+        <div class="app-frame__bar" aria-hidden="true">
+          <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+          <span class="app-frame__title">Private Agent — Agent Workspace · 127.0.0.1:8002</span>
+        </div>
+        <Image
+          src={approvalImg}
+          alt="Private Agent Agent Workspace showing a durable run paused at an approval: the exact JSON of a write_file action with its fingerprint, Approve action and Reject buttons"
+          widths={[640, 960, 1140, 1440]}
+          sizes="(max-width: 900px) 100vw, 1140px"
+          format="webp"
+          quality={82}
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+      <figcaption class="mono-label">
+        Actual interface · scripted fixture data · every write waits for an exact approval
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= VERIFIED FACTS ================= -->
+<section class="section facts" aria-label="Verified facts">
+  <div class="container facts__grid">
+    {facts.map((f, i) => (
+      <div class="facts__item reveal" style={`--reveal-delay: ${i * 0.06}s`}>
+        <span class="facts__value display">{f.value}</span>
+        <span class="facts__label">{f.label}</span>
+      </div>
+    ))}
+  </div>
+  <div class="container">
+    <p class="facts__source">
+      Counts from the repository's own capability audit (<code>docs/architecture/COMPLETE_CAPABILITY_MATRIX.json</code>) and its 2026‑11‑11 checkpoint — not marketing projections.
+    </p>
+  </div>
+</section>
+
+<!-- ================= PRODUCT PREVIEW ================= -->
+<section class="section section--deep preview" id="product">
+  <div class="container">
+    <p class="eyebrow reveal">The workspace</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">Three surfaces, one <em class="display">execution loop</em></h2>
+
+    <div class="tabs reveal" style="--reveal-delay: 0.12s">
+      <div class="tabs__list" role="tablist" aria-label="Product surfaces">
+        <button role="tab" id="tab-approval" aria-selected="true" aria-controls="panel-approval">Agent Workspace</button>
+        <button role="tab" id="tab-chat" aria-selected="false" aria-controls="panel-chat" tabindex="-1">Chat</button>
+        <button role="tab" id="tab-artifacts" aria-selected="false" aria-controls="panel-artifacts" tabindex="-1">Artifacts</button>
+      </div>
+
+      <div role="tabpanel" id="panel-approval" aria-labelledby="tab-approval">
+        <div class="app-frame">
+          <div class="app-frame__bar" aria-hidden="true">
+            <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+            <span class="app-frame__title">Approval requested — write_file</span>
+          </div>
+          <Image src={approvalImg} alt="Agent Workspace: a run paused at WAITING_FOR_APPROVAL with the exact write_file payload, SHA-256 fingerprint and Approve/Reject controls" widths={[640, 960, 1140]} sizes="(max-width: 900px) 100vw, 1100px" format="webp" quality={80} loading="lazy" />
+        </div>
+        <p class="preview__caption">
+          Durable runs pause at every consequential action. You see the exact
+          tool, arguments and fingerprint — approve once, reject, or let the
+          15‑minute approval window lapse and re-propose later.
+        </p>
+      </div>
+
+      <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" hidden>
+        <div class="app-frame">
+          <div class="app-frame__bar" aria-hidden="true">
+            <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+            <span class="app-frame__title">Chat & Agent — local model</span>
+          </div>
+          <Image src={chatImg} alt="Chat & Agent view with conversation history, model selector, tool rail and Agent/Chat mode toggle" widths={[640, 960, 1140]} sizes="(max-width: 900px) 100vw, 1100px" format="webp" quality={80} loading="lazy" />
+        </div>
+        <p class="preview__caption">
+          Stored conversations with model selection, prompt modes, session
+          search, export and continuation. Switch between free-form chat and
+          the bounded agent mode per conversation.
+        </p>
+      </div>
+
+      <div role="tabpanel" id="panel-artifacts" aria-labelledby="tab-artifacts" hidden>
+        <div class="app-frame">
+          <div class="app-frame__bar" aria-hidden="true">
+            <span class="app-frame__dot"></span><span class="app-frame__dot"></span><span class="app-frame__dot"></span>
+            <span class="app-frame__title">Artifact — Revenue chart · v1</span>
+          </div>
+          <Image src={artifactsImg} alt="A completed run whose artifact_create step was verified, with an interactive chart artifact open in the preview panel" widths={[640, 960, 1140]} sizes="(max-width: 900px) 100vw, 1100px" format="webp" quality={80} loading="lazy" />
+        </div>
+        <p class="preview__caption">
+          Artifacts are immutable and versioned — charts, diagrams, dashboards
+          and HTML apps that execute inside a restricted QuickJS sandbox, with
+          source history, conflict detection and restore.
+        </p>
+      </div>
+    </div>
+    <p class="mono-label preview__note">
+      Screenshots are real frames of the application captured during verified test checkpoints; conversations and model names are scripted fixtures, and no visitor connection to any live backend exists on this site.
+    </p>
+  </div>
+</section>
+
+<!-- ================= PHILOSOPHY ================= -->
+<section class="section" id="philosophy">
+  <div class="container">
+    <p class="eyebrow reveal">Principles</p>
+    <div class="philosophy">
+      <article class="philosophy__item reveal">
+        <span class="mono-label">01 — Control</span>
+        <h3 class="h3 display">Nothing consequential happens <em>silently</em></h3>
+        <p>
+          Writes, MCP calls and terminal requests surface as exact, typed
+          approvals with arguments and fingerprints. Uncertain side effects
+          block instead of retrying. Approval is an intervention point, not a
+          rubber stamp.
+        </p>
+      </article>
+      <article class="philosophy__item reveal" style="--reveal-delay: 0.08s">
+        <span class="mono-label">02 — Flexibility</span>
+        <h3 class="h3 display">Your models, <em>your routing</em></h3>
+        <p>
+          Adapters ship for Ollama, NVIDIA, OpenAI, Anthropic and
+          OpenAI-compatible endpoints. Local-only routing is the default —
+          selecting a cloud model requires an explicit policy and credentials.
+        </p>
+      </article>
+      <article class="philosophy__item reveal" style="--reveal-delay: 0.16s">
+        <span class="mono-label">03 — Visibility</span>
+        <h3 class="h3 display">The loop is <em>legible</em></h3>
+        <p>
+          Plans, actions, model attempts, checkpoints and tool receipts are
+          stored and replayable — including after restart. A run's history is
+          an audit trail, not a black box.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="section section--deep" id="features">
+  <div class="container">
+    <p class="eyebrow reveal">Capabilities</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">Built for work that <em class="display">survives a restart</em></h2>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Every item below maps to a capability in the repository's audit. Status
+      labels are taken from verification evidence, not from ambition.
+    </p>
+
+    <div class="features">
+      <article class="feature feature--wide reveal">
+        <header>
+          <h3>Durable agent runs</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Bounded typed tasks with plans, budgets, pause/resume/cancel, exact
+          restart replay and protection against uncertain side effects. One
+          run never overlaps itself; concurrent runs stay independent.
+        </p>
+        <p class="feature__ref mono-label">RUN-001…008 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.06s">
+        <header>
+          <h3>Exact approvals</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Every write, MCP call and terminal request shows its full JSON
+          payload and fingerprint before execution. Approvals expire after
+          15 minutes and survive restarts.
+        </p>
+        <p class="feature__ref mono-label">RUN-003 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.12s">
+        <header>
+          <h3>Immutable artifacts</h3>
+          <span class="pill pill--available">Available · opt-in</span>
+        </header>
+        <p>
+          Charts, diagrams, dashboards and HTML apps with versioned source,
+          conflict detection, restore and download. Guest JavaScript runs only
+          in a restricted QuickJS VM.
+        </p>
+        <p class="feature__ref mono-label">ART-001…011 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.06s">
+        <header>
+          <h3>Schedules</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Interval schedules reuse the same durable engine: atomic occurrences,
+          overlap prevention, retained history and explicit recovery after a
+          restart.
+        </p>
+        <p class="feature__ref mono-label">AUTO-001…004 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.12s">
+        <header>
+          <h3>Loopback MCP tools</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Register, discover and invoke approved MCP tools on loopback HTTP
+          servers, with schema validation and stale-call rejection. A JSON
+          HTTP subset — not arbitrary transports.
+        </p>
+        <p class="feature__ref mono-label">MCP-001…005 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.18s">
+        <header>
+          <h3>Model adapters</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Ollama (NDJSON + native tools), NVIDIA (structured tools + SSE),
+          OpenAI, Anthropic and custom OpenAI-compatible endpoints — with
+          an evidence-backed capability registry and explicit probes.
+        </p>
+        <p class="feature__ref mono-label">MODEL-001…016 · unit + integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.06s">
+        <header>
+          <h3>Workspace, documents & notes</h3>
+          <span class="pill pill--available">Available</span>
+        </header>
+        <p>
+          Chunked reads, paginated listings and exclusive-create writes inside
+          a workspace boundary that rejects traversal, <code>.env</code> and
+          VCS internals — plus markdown documents, notes and tasks.
+        </p>
+        <p class="feature__ref mono-label">TOOL-001…003 · DOC-001 · NOTE-001…002 · integration verified</p>
+      </article>
+
+      <article class="feature reveal" style="--reveal-delay: 0.12s">
+        <header>
+          <h3>Memory & skills</h3>
+          <span class="pill pill--experimental">Source verified</span>
+        </header>
+        <p>
+          Chroma-backed lesson storage with semantic search and import/export;
+          141 instruction packages with collision-checked activation. Memory
+          workflows are verified in source, not yet against a live embedding
+          environment.
+        </p>
+        <p class="feature__ref mono-label">MEM-001…007 · SKILL-001…003</p>
+      </article>
+
+      <article class="feature feature--wide reveal" style="--reveal-delay: 0.18s">
+        <header>
+          <h3>Subagents & research</h3>
+          <span class="pill pill--experimental">Experimental</span>
+        </header>
+        <p>
+          Subagent spawn, follow-up and cancellation pass controlled tests,
+          but durable recovery of spawned children is incomplete, and the
+          research pipeline is partial: snippet provenance is traceable,
+          while synthesis, export and sharing are not finished. We say so
+          rather than overstate it.
+        </p>
+        <p class="feature__ref mono-label">SUB-001…004 · RES-001…003 · partial</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <p class="eyebrow reveal">How it works</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">From clone to first run</h2>
+    <ol class="steps">
+      <li class="reveal">
+        <span class="steps__num display">1</span>
+        <div>
+          <h3>Install</h3>
+          <p>Create a virtualenv, install <code>requirements.txt</code>, and launch with the bundled <code>Start_Agent.bat</code> — or <code>python -m backend.api.main</code>. The repository is private pending release; the <a href="/docs/installation">install guide</a> documents the verified process for release day.</p>
+        </div>
+      </li>
+      <li class="reveal" style="--reveal-delay: 0.06s">
+        <span class="steps__num display">2</span>
+        <div>
+          <h3>Configure a model</h3>
+          <p>Point the workspace at a local Ollama model, or add a cloud provider with credentials and an explicit routing policy. Local-only is the default.</p>
+        </div>
+      </li>
+      <li class="reveal" style="--reveal-delay: 0.12s">
+        <span class="steps__num display">3</span>
+        <div>
+          <h3>Open your workspace</h3>
+          <p>The UI serves from the same process at <code>127.0.0.1:8002</code>. Conversations, documents, notes and artifacts persist in local storage the app owns.</p>
+        </div>
+      </li>
+      <li class="reveal" style="--reveal-delay: 0.18s">
+        <span class="steps__num display">4</span>
+        <div>
+          <h3>Run with permissions</h3>
+          <p>Give a task a goal and a budget. The RunEngine plans, calls typed tools, pauses for your approvals, and stores a replayable execution record.</p>
+        </div>
+      </li>
+    </ol>
+
+    <aside class="routing reveal">
+      <div class="routing__local">
+        <span class="mono-label">Stays local</span>
+        <p>Workspace files · conversation stores · approvals · run history · artifacts · scheduler · credential vault (Windows DPAPI)</p>
+      </div>
+      <div class="routing__arrow" aria-hidden="true">⇄</div>
+      <div class="routing__cloud">
+        <span class="mono-label">Leaves only if you allow it</span>
+        <p>Prompt context for the model you selected — and only to that provider, under its policy. Choosing a cloud model sends content to that provider. This product is not fully offline by design; it is offline <em>by default</em>.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section class="section section--deep" id="architecture">
+  <div class="container">
+    <p class="eyebrow reveal">Architecture</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">One process, <em class="display">hard boundaries</em></h2>
+
+    <div class="arch reveal" style="--reveal-delay: 0.1s">
+      <div class="arch__boundary">
+        <span class="arch__zone mono-label">Local machine — trust boundary</span>
+        <div class="arch__row">
+          <div class="arch__node" tabindex="0"><strong>You</strong><span>approvals, policies</span></div>
+          <div class="arch__link" aria-hidden="true"></div>
+          <div class="arch__node" tabindex="0"><strong>Workspace UI</strong><span>Obsidian Atelier · 127.0.0.1:8002</span></div>
+          <div class="arch__link" aria-hidden="true"></div>
+          <div class="arch__node" tabindex="0"><strong>FastAPI backend</strong><span>session auth · origin checks</span></div>
+          <div class="arch__link" aria-hidden="true"></div>
+          <div class="arch__node" tabindex="0"><strong>RunEngine</strong><span>plans · budgets · receipts</span></div>
+        </div>
+        <div class="arch__row arch__row--sub">
+          <div class="arch__node arch__node--small" tabindex="0"><strong>Typed tools</strong><span>read · list · write · git_status</span></div>
+          <div class="arch__node arch__node--small" tabindex="0"><strong>Loopback MCP</strong><span>approved servers only</span></div>
+          <div class="arch__node arch__node--small" tabindex="0"><strong>Artifact VM</strong><span>restricted QuickJS</span></div>
+          <div class="arch__node arch__node--small" tabindex="0"><strong>Stores</strong><span>runs · artifacts · docs · memory</span></div>
+        </div>
+      </div>
+      <div class="arch__external">
+        <span class="mono-label">External — requires explicit policy + credentials</span>
+        <div class="arch__row arch__row--sub">
+          <div class="arch__node arch__node--cloud" tabindex="0"><strong>Model providers</strong><span>Ollama · NVIDIA · OpenAI · Anthropic · custom</span></div>
+          <div class="arch__node arch__node--cloud" tabindex="0"><strong>MCP servers</strong><span>keep their own authority</span></div>
+        </div>
+        <p class="arch__note">
+          The boundary is application-level: authentication, origin checks,
+          workspace containment and redaction are enforced by the backend. It
+          is not an OS sandbox — no container, no kernel isolation. Approved
+          external tools act with whatever authority they already have.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DOWNLOAD SPOTLIGHT ================= -->
+<section class="section cta">
+  <div class="container cta__inner">
+    <h2 class="h2 reveal">Make room for your own <em class="display">AI workspace</em></h2>
+    <p class="lede reveal" style="--reveal-delay: 0.08s">
+      Run it from source today on Windows. A packaged, checksummed installer is
+      in preparation and will appear here with its SHA-256 when published.
+    </p>
+    <div class="hero__actions reveal" style="--reveal-delay: 0.14s">
+      <a class="btn btn-solid" href="/download">Download Private Agent</a>
+      <a class="btn btn-ghost" href="/docs/installation">Read the install guide</a>
+    </div>
+    <p class="cta__meta mono-label reveal" style="--reveal-delay: 0.2s">
+      v2.0-private-agent · Windows · source installation · no account, no telemetry
+    </p>
+  </div>
+</section>
+
+<style>
+  /* hero */
+  .hero {
+    padding-top: clamp(120px, 16vh, 170px);
+    padding-bottom: clamp(56px, 8vw, 96px);
+    background:
+      radial-gradient(1100px 520px at 78% -12%, rgba(213, 182, 138, 0.075), transparent 62%),
+      radial-gradient(800px 460px at 8% 4%, rgba(147, 181, 174, 0.05), transparent 58%);
+  }
+  .hero__title {
+    font-size: clamp(46px, 7.2vw, 88px);
+    line-height: 1.02;
+    margin: 22px 0 26px;
+    letter-spacing: -0.015em;
+  }
+  .hero__actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 34px;
+  }
+  .hero__meta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 22px;
+    color: var(--faint);
+    font-size: 13.5px;
+  }
+  .hero__meta code {
+    font-size: 12px;
+  }
+  .hero__visual {
+    margin: 64px 0 0;
+  }
+  .hero__visual figcaption {
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  /* facts */
+  .facts {
+    padding-block: 56px;
+  }
+  .facts__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+  }
+  .facts__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-left: 1px solid var(--line-strong);
+    padding-left: 20px;
+  }
+  .facts__value {
+    font-size: clamp(34px, 3.6vw, 46px);
+    color: var(--brass);
+  }
+  .facts__label {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .facts__source {
+    margin-top: 36px;
+    color: var(--faint);
+    font-size: 13px;
+  }
+
+  /* preview */
+  .preview .h2 em {
+    color: var(--brass);
+  }
+  .tabs__list {
+    display: flex;
+    gap: 4px;
+    margin: 36px 0 22px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .tabs__list button {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    padding: 12px 18px;
+    margin-bottom: -1px;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease;
+  }
+  .tabs__list button:hover {
+    color: var(--text);
+  }
+  .tabs__list button[aria-selected="true"] {
+    color: var(--brass);
+    border-bottom-color: var(--brass);
+  }
+  .preview__caption {
+    margin-top: 18px;
+    color: var(--muted);
+    max-width: 68ch;
+    font-size: 15.5px;
+  }
+  .preview__note {
+    margin-top: 26px;
+    line-height: 1.8;
+    max-width: 78ch;
+  }
+
+  /* philosophy */
+  .philosophy {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(28px, 4vw, 56px);
+    margin-top: 44px;
+  }
+  .philosophy__item {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 26px;
+  }
+  .philosophy__item h3 {
+    margin: 14px 0 14px;
+  }
+  .philosophy__item p {
+    color: var(--muted);
+    font-size: 15.5px;
+  }
+
+  /* features */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 48px;
+  }
+  .feature {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .feature:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+  .feature--wide {
+    grid-column: span 2;
+  }
+  .feature header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .feature h3 {
+    font-size: 18.5px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .feature p {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .feature__ref {
+    margin-top: auto;
+    color: var(--faint);
+  }
+
+  /* steps */
+  .steps {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+  }
+  .steps li {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .steps__num {
+    font-size: 34px;
+    color: var(--brass);
+    line-height: 1;
+  }
+  .steps h3 {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .steps p {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .routing {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+    gap: 22px;
+    margin-top: 56px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 26px;
+  }
+  .routing__arrow {
+    align-self: center;
+    color: var(--faint);
+    font-size: 22px;
+  }
+  .routing p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* architecture */
+  .arch {
+    margin-top: 48px;
+  }
+  .arch__boundary {
+    border: 1px solid rgba(147, 181, 174, 0.28);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    background: linear-gradient(180deg, rgba(147, 181, 174, 0.035), transparent 40%);
+  }
+  .arch__zone {
+    position: absolute;
+    top: -9px;
+    left: 22px;
+    background: var(--bg-deep);
+    padding-inline: 8px;
+    color: var(--mineral);
+  }
+  .arch__row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .arch__row--sub {
+    margin-top: 14px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+  }
+  .arch__node {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 150px;
+    flex: 1;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .arch__node:hover,
+  .arch__node:focus-visible {
+    border-color: var(--brass);
+    background: var(--surface-3);
+  }
+  .arch__node strong {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .arch__node span {
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+  .arch__node--small {
+    flex: 1 1 200px;
+    min-width: 160px;
+    padding: 12px 16px;
+  }
+  .arch__node--cloud {
+    border-color: rgba(213, 182, 138, 0.3);
+  }
+  .arch__link {
+    align-self: center;
+    width: 26px;
+    height: 1px;
+    background: var(--line-strong);
+    flex: none;
+  }
+  .arch__external {
+    margin-top: 22px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .arch__external .mono-label {
+    color: var(--brass);
+  }
+  .arch__note {
+    margin-top: 16px;
+    color: var(--faint);
+    font-size: 13.5px;
+    max-width: 88ch;
+  }
+
+  /* cta */
+  .cta {
+    background:
+      radial-gradient(900px 420px at 50% 120%, rgba(213, 182, 138, 0.08), transparent 60%);
+    text-align: center;
+  }
+  .cta__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .cta__meta {
+    margin-top: 8px;
+  }
+
+  /* responsive */
+  @media (max-width: 1024px) {
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .steps {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 760px) {
+    .facts__grid,
+    .philosophy {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    .features,
+    .steps {
+      grid-template-columns: 1fr;
+    }
+    .feature--wide {
+      grid-column: auto;
+    }
+    .routing {
+      grid-template-columns: 1fr;
+    }
+    .routing__arrow {
+      transform: rotate(90deg);
+      justify-self: center;
+    }
+    .arch__link {
+      display: none;
+    }
+    .arch__row {
+      flex-direction: column;
+    }
+    .arch__node {
+      min-width: 0;
+    }
+  }
+</style>
+
+<script>
+  // product preview tabs
+  const tablist = document.querySelector<HTMLDivElement>(".tabs__list");
+  if (tablist) {
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement) => {
+      tabs.forEach((t) => {
+        const selected = t === tab;
+        t.setAttribute("aria-selected", String(selected));
+        t.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute("aria-controls") ?? "");
+        if (panel) panel.toggleAttribute("hidden", !selected);
+      });
+    };
+    tabs.forEach((t) => t.addEventListener("click", () => select(t)));
+    tablist.addEventListener("keydown", (e) => {
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (i === -1) return;
+      if (e.key === "ArrowRight") select(tabs[(i + 1) % tabs.length]);
+      if (e.key === "ArrowLeft") select(tabs[(i - 1 + tabs.length) % tabs.length]);
+    });
+  }
+</script>
+</Base>

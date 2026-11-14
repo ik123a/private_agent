@@ -2,9 +2,11 @@ import os
 import requests
 import zipfile
 import io
+from backend.core.paths import PLUGINS_DIR
 
 class PluginManager:
-    def __init__(self, plugin_dir="plugins"):
+    def __init__(self, plugin_dir=None):
+        plugin_dir = plugin_dir or str(PLUGINS_DIR)
         self.plugin_dir = os.path.abspath(plugin_dir)
         os.makedirs(self.plugin_dir, exist_ok=True)
         self.default_repositories = [

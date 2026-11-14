@@ -1,0 +1,48 @@
+{
+  "_readme": [
+    "Ad inventory. Edit this file, restart the service, done.",
+    "weight = relative share of views. The server picks one per slot.",
+    "kind: 'affiliate' pays per signup (the real money) — 'display' pays per impression.",
+    "Replace every url with your own tracked link. Never ship these placeholders."
+  ],
+  "offers": [
+    {
+      "id": "gpu-cloud",
+      "kind": "affiliate",
+      "weight": 45,
+      "title": "Run the big models without the big GPU",
+      "body": "Your local model is fine until you need 70B or a 200k context. Rent the compute for an hour instead of buying a card.",
+      "cta": "See GPU pricing",
+      "url": "https://example.com/affiliate/gpu-cloud",
+      "note": "highest-value click in this product — a local-AI user who just hit a wall"
+    },
+    {
+      "id": "model-hub",
+      "kind": "affiliate",
+      "weight": 20,
+      "title": "More uncensored models, already quantized",
+      "body": "A curated library of abliterated GGUF builds with VRAM fit guides.",
+      "cta": "Browse models",
+      "url": "https://example.com/affiliate/model-hub"
+    },
+    {
+      "id": "vpn",
+      "kind": "affiliate",
+      "weight": 10,
+      "title": "Private means private everywhere",
+      "body": "If the point of running models locally is that nobody watches, extend that to the rest of the machine.",
+      "cta": "Compare plans",
+      "url": "https://example.com/affiliate/vpn"
+    },
+    {
+      "id": "display-primary",
+      "kind": "display",
+      "weight": 25,
+      "title": "Sponsored",
+      "body": "Your ad network snippet renders here. Paste the <script> into panel.html at the marked block.",
+      "cta": "",
+      "url": "",
+      "note": "leave url empty for a pure display unit"
+    }
+  ]
+}

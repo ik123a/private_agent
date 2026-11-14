@@ -1,0 +1,15 @@
+# M1 typed receipts — implementation slice
+
+Extend the existing RunStore snapshot and atomic SQLite transactions, not another engine or persistence service. A bounded tool_receipts map keyed by server action ID records the current attempt; append-only events retain earlier attempts. Existing artifact mutation receipts remain the authoritative atomic artifact-effect proof.
+
+- Use the pure ToolReceipt/ToolFailure validators in tool_receipts.py. Strict verified=True and finite canonical JSON are required; truthy strings/numbers cannot establish success. Protocol execution receipts are not semantic fact or natural-language goal verification.
+- Persist DISPATCHED with run/action/tool/argument digest and a new tool-attempt UUID before invoking a tool, in the same transaction as in_flight/state/tool_started. Reject replay of succeeded, dispatched or uncertain action identities. A FAILED_NO_EFFECT artifact transaction may retry explicitly under the existing valid approval and budget; a new attempt ID/count is recorded.
+- Persist SUCCEEDED and output digest with observations and state checkpoint. Artifact success records its typed receipt in the same transaction as its immutable version and existing mutation receipt. Raw tool output/arguments remain in their existing permissioned/redacted locations, not duplicated in receipts.
+- Failed read-only calls and confirmed rolled-back artifact transactions become FAILED_NO_EFFECT. Failed/interrupted non-idempotent actions remain UNCERTAIN, in-flight, blocked and non-retriable. Receipt and structured failure transitions are atomic with snapshots/events.
+- Restart reconciles new dispatched receipts to uncertainty. A durable succeeded receipt can pause an interrupted stale checkpoint without redispatch. Legacy in-flight records without receipt/identity remain blocked, not fabricated into proof. No destructive migration or inferred success from missing metadata.
+- Structured failure categories use fixed bounded codes, not raw exception strings. Preserve bounded protocol recovery, provider backoff, exact approvals, privacy and output acceptance; final acceptance failure cannot become verified completion.
+- Existing frontend behavior stays; receipt metadata is available in durable snapshots/events. No new decorative interface. Full regression at the integrated M1 gate; targeted fixtures during implementation. No cloud/host execution or dependency installation.
+
+Parent ownership: RunStore/Engine integration and tests/test_tool_receipts.py. Worker ownership: pure validator module and tests/test_tool_receipt_models.py. Preserve all other edits/humanizer. Model tests are offline; graph tools are unavailable, so direct source fallback is explicit.
+
+RED integration fixtures already reproduce five failures: truthy-string verification, absent success/uncertain/restart receipts, and reclaiming a completed action identity. Pure model tests passed26 cases independently. M1 remains PARTIAL until integration, failure classification and its acceptance review pass.

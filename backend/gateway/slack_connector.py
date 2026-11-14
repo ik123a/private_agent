@@ -19,4 +19,5 @@ async def slack_webhook(request: Request):
     # event = data.get("event", {})
     # user_message = event.get("text", "")
     
-    return {"status": "Message received by Slack Gateway"}
+    from fastapi import HTTPException
+    raise HTTPException(501, 'Slack event execution is not implemented.')

@@ -1,0 +1,127 @@
+{
+  "probe_only": true,
+  "runtime_complete": false,
+  "cases": [
+    "native:calculator:passed",
+    "native:expenses:passed",
+    "native:sorting:passed",
+    "vm:calculator:passed",
+    "vm:expenses:passed",
+    "vm:sorting:passed",
+    "native:parent-DOM-and-storage:denied",
+    "vm:parent-DOM-and-storage:denied",
+    "vm:infinite-loop:failed-closed-parent-responsive",
+    "vm:hard-watchdog:terminated-worker-parent-responsive"
+  ],
+  "performance": {
+    "native": {
+      "frame_start_ms": [
+        151.32789999915985,
+        86.30830000038259,
+        80.00560000073165
+      ],
+      "observed_click_to_result_ms": [
+        384.91269999940414
+      ],
+      "event_samples_ms": [
+        0.5,
+        0.19999999925494194,
+        0.09999999776482582,
+        0.20000000298023224,
+        0.09999999776482582,
+        0,
+        0,
+        0,
+        0,
+        0.10000000149011612,
+        0.09999999776482582,
+        0,
+        0.10000000149011612,
+        0,
+        0.09999999776482582,
+        0.10000000149011612,
+        0.10000000149011612,
+        0,
+        0,
+        0.09999999776482582,
+        0,
+        0.10000000149011612,
+        0,
+        0,
+        0,
+        0.09999999776482582,
+        0,
+        0.10000000149011612,
+        0.09999999776482582,
+        0
+      ],
+      "event_p95_ms": 0.20000000298023224,
+      "note": "three fresh frame/VM starts in one browser with shared caches; event p95 from30 programmatic input/click-to-DOM updates, excluding Playwright transport"
+    },
+    "vm": {
+      "frame_start_ms": [
+        293.8429999994696,
+        295.53149999992456,
+        325.5195999990974
+      ],
+      "observed_click_to_result_ms": [
+        72.36510000075214
+      ],
+      "event_samples_ms": [
+        2.100000001490116,
+        1.199999999254942,
+        3.699999999254942,
+        3.300000000745058,
+        1.1000000014901161,
+        2.300000000745058,
+        1.1000000014901161,
+        0.8999999985098839,
+        0.9000000022351742,
+        2,
+        1.199999999254942,
+        1.800000000745058,
+        1.0999999977648258,
+        0.8999999985098839,
+        0.9000000022351742,
+        1.800000000745058,
+        1.7999999970197678,
+        2.600000001490116,
+        1,
+        0.8999999985098839,
+        1.5,
+        1,
+        1,
+        1.699999999254942,
+        1.1000000014901161,
+        1,
+        0.8000000007450581,
+        1.5,
+        1.1000000014901161,
+        1.1000000014901161
+      ],
+      "event_p95_ms": 3.300000000745058,
+      "note": "three fresh frame/VM starts in one browser with shared caches; event p95 from30 programmatic input/click-to-DOM updates, excluding Playwright transport"
+    }
+  },
+  "browser": "156.0.4314.58",
+  "native_network": {
+    "http_hits": 0,
+    "udp_stun_packets": 4
+  },
+  "vm_network": {
+    "http_hits": 0,
+    "udp_stun_packets": 0
+  },
+  "cookie_boundary": "no parent host cookies on different-loopback-host assets",
+  "worker": {
+    "bytes": 1081969,
+    "sha256": "53584d896b9ef3c193dbd1b5f51d84eb709c630d6c273c299c85bf21b810c067"
+  },
+  "lockfile_sha256": "6d64adf7b35fce89bf36a10be836b3758f84a6c65db6396cba0edc6bbc6f4535",
+  "limitations": [
+    "probe facade is a small subset, not the full spec2A contract",
+    "no external DNS, IPv6, WebTransport, all messaging attacks or packaged build coverage",
+    "p95 is only a30-event calculator sample, not general workload performance or a complete security sandbox claim",
+    "native iframe UDP egress must be evaluated independently of HTTP CSP results"
+  ]
+}

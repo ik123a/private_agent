@@ -1,44 +1,42 @@
+"""Build with the current interpreter; install requirements-dev.txt separately."""
 import os
+from pathlib import Path
 import subprocess
 import sys
 
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+EXCLUDED_DIRS = {".git", ".venv", "node_modules", "__pycache__", "data", "logs"}
+
+
+def resource_files(root=PROJECT_ROOT):
+    """Preserve frontend/plugins paths without bundling local state or secrets."""
+    root = Path(root).resolve()
+    result = []
+    for asset in ("frontend", "plugins"):
+        base = root / asset
+        if base.is_symlink() or not base.is_dir():
+            continue
+        for directory, dirs, files in os.walk(base, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS
+                             and not d.startswith(".")
+                             and not (Path(directory) / d).is_symlink())
+            for name in sorted(files):
+                path = Path(directory) / name
+                if (path.is_symlink() or name.startswith(".")
+                        or path.suffix.lower() in {".pyc", ".pyo", ".pem", ".key"}):
+                    continue
+                result.append((str(path), path.parent.relative_to(root).as_posix()))
+    return result
+
+
 def build_executable():
-    """
-    Uses PyInstaller to bundle the backend and all its dependencies into a single executable.
-    """
-    print("Starting build process for Private Agent...")
-    
-    # Ensure pyinstaller is installed
-    try:
-        import PyInstaller
-    except ImportError:
-        print("PyInstaller not found. Installing...")
-        subprocess.run([sys.executable, "-m", "pip", "install", "pyinstaller"], check=True)
-    
-    main_script = os.path.join("backend", "api", "main.py")
-    
-    # PyInstaller arguments
-    # --onefile: Create a single executable
-    # --name: Name of the executable
-    # --hidden-import: Ensure chromadb and fastapi dependencies are bundled
-    args = [
-        sys.executable, "-m", "PyInstaller",
-        "--onefile",
-        "--name", "PrivateAgent",
-        "--hidden-import", "uvicorn",
-        "--hidden-import", "fastapi",
-        "--hidden-import", "chromadb",
-        "--exclude-module", "tensorflow",
-        "--exclude-module", "tensorboard",
-        "--exclude-module", "torch",
-        main_script
-    ]
-    
-    try:
-        subprocess.run(args, check=True)
-        print("Build completed successfully. Executable is located in the 'dist' folder.")
-    except subprocess.CalledProcessError as e:
-        print(f"Build failed: {e}")
+    subprocess.run(
+        [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
+         str(PROJECT_ROOT / "PrivateAgent.spec")],
+        cwd=PROJECT_ROOT, check=True,
+    )
+
 
 if __name__ == "__main__":
     build_executable()

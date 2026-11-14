@@ -78,3 +78,8 @@ local.properties
 *.rar
 .pytest_cache/
 .turbo/
+data/*.sqlite3*
+data/*.dat
+data/*.tmp
+data/*.log
+data/generated_skills/

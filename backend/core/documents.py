@@ -1,8 +1,9 @@
 import os
 from fastapi import HTTPException
 from backend.core.router import router
+from backend.core.paths import DATA_DIR
 
-DOCS_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "documents"))
+DOCS_DIR = str(DATA_DIR / 'documents')
 os.makedirs(DOCS_DIR, exist_ok=True)
 ALLOWED_EXTENSIONS = {".md", ".txt"}
 

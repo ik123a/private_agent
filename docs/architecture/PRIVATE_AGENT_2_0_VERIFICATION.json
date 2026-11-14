@@ -1,0 +1,695 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-11",
+  "baseline": {
+    "date": "2026-11-11",
+    "root": "C:\\Users\\SKV\\Desktop\\private_agent",
+    "historical_snapshot_files": 179,
+    "current_snapshot_files": 186,
+    "changes_since_historical": [
+      "backend/api/main.py",
+      "backend/api/orchestrator_routes.py",
+      "backend/core/lifecycle_manager.py",
+      "backend/core/model_registry.py",
+      "backend/core/sequential_orchestrator.py",
+      "backend/core/task_router.py",
+      "frontend/app.js",
+      "frontend/index.html",
+      "tests/test_model_orchestration.py",
+      "tests/test_vertical_slice.py"
+    ],
+    "entry_git_status": " M .gitignore\n M PrivateAgent.spec\n M Start_Agent.bat\n M backend/agents/github_agent.py\n M backend/api/main.py\n M backend/core/command_manager.py\n M backend/core/compare.py\n M backend/core/documents.py\n M backend/core/healing.py\n M backend/core/media.py\n M backend/core/notes_tasks.py\n M backend/core/orchestrator.py\n M backend/core/plugin_manager.py\n M backend/core/research.py\n M backend/core/router.py\n M backend/core/scheduler.py\n M backend/core/subagents.py\n M backend/core/tools.py\n M backend/gateway/discord_connector.py\n M backend/gateway/slack_connector.py\n M backend/memory/local_store.py\n M build.py\n M frontend/app.js\n M frontend/index.html\n M frontend/sw.js\n M plugins/skills/humanizer\n M requirements.txt\n?? backend/api/artifact_routes.py\n?? backend/api/mcp_routes.py\n?? backend/api/orchestrator_routes.py\n?? backend/api/preview_assets.py\n?? backend/api/run_routes.py\n?? backend/api/security.py\n?? backend/core/action_protocol.py\n?? backend/core/artifact_models.py\n?? backend/core/artifact_schema.py\n?? backend/core/artifact_service.py\n?? backend/core/artifact_store.py\n?? backend/core/artifact_visuals.py\n?? backend/core/capabilities.py\n?? backend/core/capability_probe.py\n?? backend/core/credentials.py\n?? backend/core/execution_model.py\n?? backend/core/goal_acceptance.py\n?? backend/core/lifecycle_manager.py\n?? backend/core/mcp_client.py\n?? backend/core/model_registry.py\n?? backend/core/ollama_adapter.py\n?? backend/core/paths.py\n?? backend/core/preview_sessions.py\n?? backend/core/provider_policy.py\n?? backend/core/providers.py\n?? backend/core/research_evidence.py\n?? backend/core/runs.py\n?? backend/core/sequential_orchestrator.py\n?? backend/core/stream_redaction.py\n?? backend/core/stream_transport.py\n?? backend/core/streaming.py\n?? backend/core/task_router.py\n?? backend/core/tool_registry.py\n?? docs/\n?? frontend/activity-state.js\n?? frontend/activity.css\n?? frontend/activity.js\n?? frontend/artifact-approval.js\n?? frontend/artifact-chat.js\n?? frontend/artifact-editor.js\n?? frontend/artifact-integration.js\n?? frontend/artifact-panel.js\n?? frontend/artifact-state.js\n?? frontend/artifact.css\n?? frontend/atelier-tokens.css\n?? frontend/atelier.css\n?? frontend/preview/\n?? frontend/security.js\n?? frontend/shell.js\n?? frontend/vendor/\n?? frontend/workspace.css\n?? frontend/workspace.js\n?? pytest.ini\n?? requirements-dev.txt\n?? scripts/\n?? tests/\n",
+    "offline_python": {
+      "passed": 36,
+      "warnings": 5,
+      "seconds": 20.59,
+      "scope": "RunStore/API/research safe targeted fixtures only"
+    },
+    "offline_node": {
+      "passed": 72,
+      "failed": 1,
+      "failure": "repair-round1.test.cjs: closeDocTab missing; pre-existing HTML regression"
+    },
+    "blocked_checks": [
+      {
+        "paths": [
+          "tests/test_model_orchestration.py",
+          "tests/test_vertical_slice.py"
+        ],
+        "reason": "New tests can call real model lifecycle/inference endpoints and execute generated host code. Not run unguarded. Source-inspected; offline fixture adaptation required.",
+        "current_disposition": "Adapted to scoped offline transport and truthful fail-closed/static-only contracts; 29 targeted tests passed. Baseline remains historical."
+      }
+    ],
+    "graph": "MCP graph transport closed during discovery. Known stale generation2026-10-31; direct AST/source fallback used. No current graph completeness claim.",
+    "config": {
+      "root": "C:\\Users\\SKV\\Desktop\\private_agent",
+      "feature_flags": {
+        "PRIVATE_AGENT_ARTIFACTS_ENABLED": "unset",
+        "PRIVATE_AGENT_PREVIEWS_ENABLED": "unset",
+        "PRIVATE_AGENT_ALLOW_HOST_COMMANDS": "unset",
+        "PRIVATE_AGENT_ALLOW_PLUGIN_DOWNLOADS": "unset"
+      },
+      "versions": {
+        "pytest": "8.4.0",
+        "pytest-asyncio": "1.0.0",
+        "httpx": "0.28.1",
+        "fastapi": "0.115.12",
+        "psutil": "7.2.2",
+        "chromadb": "1.5.9"
+      },
+      "settings_file_present": false,
+      "protected_credential_store_values_inspected": false
+    },
+    "safety": {
+      "provider_inference_calls": 0,
+      "new_dependencies_installed": 0,
+      "user_data_changed": false,
+      "commits_pushes": 0
+    },
+    "historical_only": true
+  },
+  "milestones": [
+    {
+      "id": "M0",
+      "status": "complete_bounded_baseline",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "build/pa20-m0.xml",
+      "test_identity": "named RunStore/API/research cases plus Node baseline",
+      "limitations": [
+        "Scoped safe baseline only",
+        "One Node failure retained",
+        "Two new unsafe test modules blocked unguarded",
+        "No live verification"
+      ]
+    },
+    {
+      "id": "M1",
+      "status": "complete_supported_contract",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "docs/architecture/STEP_PA20_M1_CHECKPOINT.md",
+      "test_identity": "M1_ACCEPTANCE_AUDIT.md acceptance map; build/pa20-m1-complete.xml",
+      "limitations": [
+        "Single process/event loop; host clock/database trusted.",
+        "No live model quality, OS sandbox, accurate token/cost or arbitrary semantic goal certification.",
+        "Concurrent ad/persona/first-run modules remain unverified by this gate."
+      ]
+    },
+    {
+      "id": "M2",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M3",
+      "status": "not_started_this_round",
+      "implementation_status": "MISSING",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M4",
+      "status": "not_started_this_round",
+      "implementation_status": "MISSING",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M5",
+      "status": "not_started_this_round",
+      "implementation_status": "MISSING",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M6",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M7",
+      "status": "not_started_this_round",
+      "implementation_status": "MISSING",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M8",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M9",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M10",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M11",
+      "status": "not_started_this_round",
+      "implementation_status": "MISSING",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M12",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M13",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M14",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M15",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M16",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M17",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M18",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    },
+    {
+      "id": "M19",
+      "status": "not_started_this_round",
+      "implementation_status": "PARTIAL",
+      "verification_status": "UNVERIFIED",
+      "evidence_location": "docs/architecture/PRIVATE_AGENT_2_0_ACCEPTANCE_MATRIX.md",
+      "test_identity": null,
+      "limitations": [
+        "Existing foundations do not complete this milestone. Sequential predecessor gate must pass."
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "capability_id": "PA2-UNCONTAINED-VERIFY",
+      "implementation_status": "DISABLED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "build/pa20-m1-targeted.xml",
+      "test_identity": "ExecutionSafetyTests::test_static_verifier_never_calls_host_exec; test_ast_validity_does_not_claim_execution_or_success",
+      "limitations": [
+        "Static AST parsing only; no generated test execution; general execution unavailable without sandbox."
+      ],
+      "baseline_implementation_status": "BROKEN"
+    },
+    {
+      "capability_id": "PA2-PIPELINE-TRUTH",
+      "implementation_status": "DISABLED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "build/pa20-m1-targeted.xml",
+      "test_identity": "ExecutionSafetyTests::test_uncontained_pipeline_refuses_before_any_side_effect; test_unavailable_pipeline_api_reports_generic_503",
+      "limitations": [
+        "Pipeline unavailable before provider/lifecycle/storage operations; inactive experimental source retained pending RunEngine integration."
+      ],
+      "baseline_implementation_status": "MOCKED"
+    },
+    {
+      "capability_id": "PA2-TERMINAL-STATES",
+      "implementation_status": "PARTIAL",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "build/pa20-m1-targeted.xml",
+      "test_identity": "ExecutionSafetyTests::test_terminal_transitions_are_rejected_atomically; test_terminal_metadata_updates_remain_supported",
+      "limitations": [
+        "Terminal immutability only, not full nonterminal transition validation."
+      ]
+    },
+    {
+      "capability_id": "PA2-APPROVAL-EXPIRY",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "docs/architecture/STEP_PA20_M1_APPROVAL_ADMISSION_CHECKPOINT.md",
+      "test_identity": "tests/test_approval_expiry.py",
+      "limitations": [
+        "Bounded contract only; see checkpoint. M1 not complete."
+      ]
+    },
+    {
+      "capability_id": "PA2-ENGINE-CAPACITY",
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "INTEGRATION VERIFIED",
+      "evidence_location": "docs/architecture/STEP_PA20_M1_APPROVAL_ADMISSION_CHECKPOINT.md",
+      "test_identity": "tests/test_run_capacity.py",
+      "limitations": [
+        "Bounded contract only; see checkpoint. M1 not complete."
+      ]
+    }
+  ],
+  "checkpoint": {
+    "source_snapshot": "build/pa20-m1-final-source.json",
+    "source_files": 194,
+    "targeted_python": {
+      "passed": 29,
+      "warnings": 5,
+      "seconds": 9.19,
+      "log": "build/pa20-m1-targeted.log"
+    },
+    "node": {
+      "passed": 76,
+      "failed": 0,
+      "duration_ms": 5427.3814,
+      "log": "build/pa20-m1-node.log"
+    },
+    "red_logs": [
+      "build/pa20-m1-red.log",
+      "build/pa20-m1-ui-red.log",
+      "build/pa20-m1-integration-red.log",
+      "build/pa20-m1-mcp-ui-red.log",
+      "build/pa20-m1-review-red.log",
+      "build/pa20-m1-sw-red.log"
+    ],
+    "integrated_python": {
+      "status": "historical_failed_run_corrected_by_final_gate",
+      "passed": 300,
+      "failed": 10,
+      "skipped": 1,
+      "warnings": 5,
+      "seconds": 265.11,
+      "log": "build/pa20-m1-full.log",
+      "xml": "build/pa20-m1-full.xml"
+    },
+    "security_review": "Read-only scoped reviews: disabled alternate pipeline entry, restored artifactTrayTitle and truthful profile copy; no other actionable asset-order/guard/verifier/fixture findings. Service-worker explicit-refresh change reviewed without findings. Reviewer did not run tests.",
+    "temporary_probe_correction": "Owned synthetic traversal outputs verified/archived/removed; fixture now confined to owned temporary root. See build/pa20-m1-traversal-probe.json.",
+    "live_verification": false,
+    "manual_preview_verified": false,
+    "browser_rerun": {
+      "passed": 10,
+      "failed": 5,
+      "seconds": 280.93,
+      "log": "build/pa20-m1-browser-rerun.log",
+      "xml": "build/pa20-m1-browser-rerun.xml",
+      "remaining_cause": "Missing artifactTrayTitle and inherited automatic service-worker reload; resolved. Final follow-up7 passed; original-scope final gate310 passed/1 skipped."
+    },
+    "core_rerun": {
+      "passed": 68,
+      "warnings": 5,
+      "seconds": 23.99,
+      "log": "build/pa20-m1-core-rerun.log",
+      "xml": "build/pa20-m1-core-rerun.xml",
+      "scope": "Existing provider/policy/streaming/RunStore/API/safety contracts after concurrent core edits; not new ad/refusal/licensing features."
+    },
+    "concurrent_work": {
+      "authored_by_this_round": false,
+      "preserved": true,
+      "changed": [
+        "backend/core/orchestrator.py",
+        "backend/core/providers.py"
+      ],
+      "added": [
+        "backend/core/ads.py",
+        "backend/core/licensing.py",
+        "backend/core/persona.py",
+        "backend/core/refusal.py",
+        "tests/test_ads.py",
+        "tests/test_persona_refusal_licensing.py",
+        "tests/test_firstrun.py"
+      ],
+      "limitations": [
+        "No ad service/fingerprint transmission/refusal-recovery or licensing certification.",
+        "New concurrent test modules not executed; separate safety review required."
+      ]
+    },
+    "browser_final": {
+      "passed": 7,
+      "failed": 0,
+      "seconds": 173.66,
+      "log": "build/pa20-m1-browser-final.log",
+      "xml": "build/pa20-m1-browser-final.xml",
+      "scope": "Selected final artifact/chat/chart/diagram/version/preview test paths (7 cases, including five previous failures)."
+    },
+    "final_gate": {
+      "status": "passed_original_scope",
+      "test_module_count": 52,
+      "scope": "Original collected test modules only; concurrent test_ads.py/test_persona_refusal_licensing.py/test_firstrun.py excluded pending review.",
+      "log": "build/pa20-m1-final.log",
+      "xml": "build/pa20-m1-final.xml",
+      "source_snapshot": "build/pa20-m1-final-source.json",
+      "passed": 310,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 382.72,
+      "test_cases": 311,
+      "source_correspondence": "194 scoped source hashes matched after completion; no additional files.",
+      "skip_reason": "Windows symlink creation unavailable in packaging fixture."
+    },
+    "current_summary": "M0 complete for bounded discovery; first M1 safety slice verified. M1 acceptance incomplete. Original52-module gate310pass/1skip; Node76pass. Concurrent new tests not executed or certified.",
+    "security_invariants": {
+      "cloud_inference_calls": 0,
+      "ad_service_calls": 0,
+      "dependency_installs": 0,
+      "commits_pushes_publishing": 0,
+      "user_data_changed": false,
+      "manual_preview_verified": false,
+      "host_generated_code_execution": false,
+      "humanizer": "Inherited1/1 unchanged."
+    }
+  },
+  "latest_checkpoint": {
+    "name": "M1 unified durable engine acceptance",
+    "status": "passed_supported_contract",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "INTEGRATION VERIFIED",
+    "python": {
+      "passed": 368,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 302.54,
+      "xml": "build/pa20-m1-complete.xml",
+      "log": "build/pa20-m1-complete.log",
+      "scope": "Original52 reviewed modules plus five M1 modules; concurrent unreviewed modules excluded."
+    },
+    "source_snapshot": "build/pa20-m1-complete-source.json",
+    "source_files": 201,
+    "source_correspondence": "All201 scoped hashes matched after completion.",
+    "node": {
+      "passed": 76,
+      "fresh_run": false,
+      "unchanged_evidence_sources": 58
+    },
+    "receipt_model_tests": 26,
+    "receipt_engine_focused": 39,
+    "receipt_targeted": 147,
+    "review": "No actionable scoped issue in receipt integration or prior M1 slices; reviewers ran no integration tests or edits.",
+    "audit": "docs/architecture/M1_ACCEPTANCE_AUDIT.md",
+    "limits": [
+      "Single process/event loop; host clock/database trusted.",
+      "No live model quality, OS sandbox, accurate token/cost or arbitrary semantic goal certification.",
+      "Concurrent ad/persona/first-run modules remain unverified by this gate."
+    ],
+    "next_milestone": "M2"
+  },
+  "approval_admission_checkpoint": {
+    "status": "verified_bounded_composite",
+    "scope": "Existing original52 modules plus lifecycle/expiry/capacity modules; concurrent unreviewed modules excluded.",
+    "expiry_red": {
+      "failed": 6,
+      "passed": 1,
+      "seconds": 4.94,
+      "log": "build/pa20-m1-expiry-red.log"
+    },
+    "capacity_red": {
+      "failed": 2,
+      "seconds": 1.85,
+      "log": "build/pa20-m1-capacity-red.log"
+    },
+    "targeted": {
+      "passed": 82,
+      "warnings": 5,
+      "seconds": 43.86,
+      "xml": "build/pa20-m1-admission-targeted.xml"
+    },
+    "integrated": {
+      "passed": 326,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 378.57,
+      "log": "build/pa20-m1-admission-full.log",
+      "xml": "build/pa20-m1-admission-full.xml",
+      "source_snapshot": "build/pa20-m1-admission-source.json"
+    },
+    "source_snapshot": "build/pa20-m1-admission-source.json",
+    "source_files": 198,
+    "node_evidence_reused": {
+      "passed": 76,
+      "matching_sources": 58,
+      "changed": []
+    },
+    "remaining_guard_correction": "Resolved: huge legacy integer dates return invalid; expiry closes native tool calls with executed=false/verified=false, including artifact commit race.",
+    "reviews": "No actionable scoped finding in expiry/claim/receipt recovery or capacity/shutdown paths.",
+    "external_inference_this_round": 0,
+    "final_affected": {
+      "passed": 147,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 33.36,
+      "log": "build/pa20-m1-admission-final-targeted.log",
+      "xml": "build/pa20-m1-admission-final-targeted.xml",
+      "scope": "Expiry/capacity/run/lifecycle/artifact/MCP/schedule/provider and all existing streaming modules."
+    },
+    "edge_red": {
+      "failed": 2,
+      "passed": 9,
+      "seconds": 2.38,
+      "log": "build/pa20-m1-expiry-edge-red.log"
+    },
+    "final_source_snapshot": "build/pa20-m1-admission-final-source.json",
+    "changed_after_full": [
+      "backend/core/approval_policy.py",
+      "backend/core/runs.py",
+      "tests/test_approval_expiry.py"
+    ],
+    "scope_limit": "Full run predates the3-file final correction;147 affected cases verify final source. No single full-current-tree pass claim or concurrent-module certification."
+  },
+  "lifecycle_checkpoint": {
+    "name": "M1 lifecycle contract",
+    "implementation_status": "PARTIAL",
+    "python": {
+      "passed": 315,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 492.09,
+      "log": "build/pa20-m1-lifecycle-full.log",
+      "xml": "build/pa20-m1-lifecycle-full.xml",
+      "scope": "Original52 modules plus lifecycle module; concurrent ad/persona/first-run tests excluded."
+    },
+    "targeted": {
+      "passed": 52,
+      "warnings": 5,
+      "seconds": 11.2,
+      "log": "build/pa20-m1-lifecycle-targeted.log"
+    },
+    "red": {
+      "failed": 3,
+      "passed": 2,
+      "seconds": 1.39,
+      "log": "build/pa20-m1-lifecycle-red.log"
+    },
+    "node": {
+      "passed": 76,
+      "fresh_run": false,
+      "reuse_basis": "All58 frontend/Node source hashes unchanged from preceding76-pass gate."
+    },
+    "source_snapshot": "build/pa20-m1-lifecycle-source.json",
+    "scoped_source_files": 195,
+    "source_correspondence": "No changed/missing/additional files after full run.",
+    "review": {
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "scope": "State-contract delta only; no tests or edits by reviewer.",
+      "findings": "No actionable scoped issue."
+    },
+    "external_workers": {
+      "user_authorized": true,
+      "credential_values_logged": false,
+      "product_local_only_unchanged": true,
+      "opencode_inference_attempts": 1,
+      "opencode_usable_answers": 0,
+      "nvidia_inference_attempts": 3,
+      "nvidia_usable_answers": 0,
+      "nvidia_outcomes": [
+        "DeepSeek60s ReadTimeout",
+        "MiniMax60s ReadTimeout",
+        "GLM low effort90s ReadTimeout"
+      ],
+      "repository_access": false,
+      "paid_fallback": false,
+      "quota_consumption": "unknown for timed-out requests",
+      "hermes": "Help succeeded; later config probe triggered interrupted-update preparation; command stopped, no repair authorized or verified.",
+      "evidence": "docs/architecture/DEVELOPMENT_WORKER_ROUTING.md"
+    }
+  },
+  "previous_latest_checkpoint": {
+    "status": "verified_bounded_composite",
+    "scope": "Existing original52 modules plus lifecycle/expiry/capacity modules; concurrent unreviewed modules excluded.",
+    "expiry_red": {
+      "failed": 6,
+      "passed": 1,
+      "seconds": 4.94,
+      "log": "build/pa20-m1-expiry-red.log"
+    },
+    "capacity_red": {
+      "failed": 2,
+      "seconds": 1.85,
+      "log": "build/pa20-m1-capacity-red.log"
+    },
+    "targeted": {
+      "passed": 82,
+      "warnings": 5,
+      "seconds": 43.86,
+      "xml": "build/pa20-m1-admission-targeted.xml"
+    },
+    "integrated": {
+      "passed": 326,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 378.57,
+      "log": "build/pa20-m1-admission-full.log",
+      "xml": "build/pa20-m1-admission-full.xml",
+      "source_snapshot": "build/pa20-m1-admission-source.json"
+    },
+    "source_snapshot": "build/pa20-m1-admission-source.json",
+    "source_files": 198,
+    "node_evidence_reused": {
+      "passed": 76,
+      "matching_sources": 58,
+      "changed": []
+    },
+    "remaining_guard_correction": "Resolved: huge legacy integer dates return invalid; expiry closes native tool calls with executed=false/verified=false, including artifact commit race.",
+    "reviews": "No actionable scoped finding in expiry/claim/receipt recovery or capacity/shutdown paths.",
+    "external_inference_this_round": 0,
+    "final_affected": {
+      "passed": 147,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 33.36,
+      "log": "build/pa20-m1-admission-final-targeted.log",
+      "xml": "build/pa20-m1-admission-final-targeted.xml",
+      "scope": "Expiry/capacity/run/lifecycle/artifact/MCP/schedule/provider and all existing streaming modules."
+    },
+    "edge_red": {
+      "failed": 2,
+      "passed": 9,
+      "seconds": 2.38,
+      "log": "build/pa20-m1-expiry-edge-red.log"
+    },
+    "final_source_snapshot": "build/pa20-m1-admission-final-source.json",
+    "changed_after_full": [
+      "backend/core/approval_policy.py",
+      "backend/core/runs.py",
+      "tests/test_approval_expiry.py"
+    ],
+    "scope_limit": "Full run predates the3-file final correction;147 affected cases verify final source. No single full-current-tree pass claim or concurrent-module certification.",
+    "name": "M1 approval expiry and bounded admission",
+    "implementation_status": "PARTIAL",
+    "milestone": "M1"
+  },
+  "plan_progress": {
+    "completed": [
+      "M0",
+      "M1"
+    ],
+    "total_milestones": 20,
+    "completed_milestone_percentage": 10,
+    "basis": "Unweighted completed acceptance gates; not engineering-hours completion.",
+    "next": "M2"
+  }
+}

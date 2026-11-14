@@ -1,8 +1,11 @@
 import os
-import json
 import httpx
+import math
+import ipaddress
+from urllib.parse import urlsplit
 from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
+from backend.core.credentials import load_settings
 
 load_dotenv()
 
@@ -12,6 +15,19 @@ class RateLimitError(Exception):
         self.message = message
         self.retry_after = retry_after
         super().__init__(self.message)
+
+
+def _check_provider_response(response, provider):
+    """Keep provider response bodies out of exceptions and recovery logs."""
+    if response.status_code == 429:
+        try:
+            delay = float(response.headers.get("Retry-After"))
+            delay = min(max(delay, 0.0), 30.0) if math.isfinite(delay) else None
+        except (TypeError, ValueError, OverflowError):
+            delay = None
+        raise RateLimitError(f"{provider} rate limit exceeded (429)", delay)
+    if response.status_code != 200:
+        raise ValueError(f"{provider} request failed (HTTP {response.status_code})")
 
 # Standard catalog of top-tier 2026 NVIDIA NIMs models
 NVIDIA_NIMS_DEFAULT_CATALOG = [
@@ -58,18 +74,12 @@ class ModelRouter:
         self.anthropic_key = os.getenv("ANTHROPIC_API_KEY")
 
     def _get_config(self) -> Dict[str, Any]:
-        settings_path = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "settings.json"))
-        if os.path.exists(settings_path):
-            try:
-                with open(settings_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                print(f"Error reading settings.json: {e}")
-        return {}
+        return load_settings()
 
     async def get_available_models(self) -> List[Dict[str, Any]]:
         config = self._get_config()
-        nvidia_key = config.get("settingKeyNvidia") or self.nvidia_key or os.getenv("NVIDIA_API_KEY")
+        external_allowed = config.get('settingRoutingPolicy', 'local_only') in {'balanced','nvidia_only','selected_model','custom_chain'}
+        nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia') or self.nvidia_key
         openai_key = config.get("settingKeyOpenai") or self.openai_key or os.getenv("OPENAI_API_KEY")
         anthropic_key = config.get("settingKeyAnthropic") or self.anthropic_key or os.getenv("ANTHROPIC_API_KEY")
         custom_key = config.get("settingKeyCustom")
@@ -77,7 +87,7 @@ class ModelRouter:
         models = []
 
         # 1. Fetch Dynamic NVIDIA Models from /models endpoint or use default catalog
-        if nvidia_key:
+        if nvidia_key and external_allowed:
             dynamic_fetched = []
             try:
                 nvidia_base = config.get("settingBaseNvidia") or "https://integrate.api.nvidia.com/v1"
@@ -112,6 +122,9 @@ class ModelRouter:
         else:
             models.extend(NVIDIA_NIMS_DEFAULT_CATALOG)
 
+        if config.get('settingRoutingPolicy') == 'nvidia_only':
+            return models
+
         # 2. OpenAI Models
         if openai_key or config.get("settingBaseOpenai"):
             models.extend([
@@ -131,6 +144,9 @@ class ModelRouter:
 
         # 4. Ollama Local Models
         ollama_base = config.get("settingBaseOllama") or "http://localhost:11434"
+        parsed_local = urlsplit(ollama_base)
+        if not external_allowed and parsed_local.hostname not in ('localhost', '127.0.0.1', '::1'):
+            return []
         try:
             async with httpx.AsyncClient() as client:
                 resp = await client.get(f"{ollama_base.rstrip('/')}/api/tags", timeout=3.0)
@@ -152,7 +168,7 @@ class ModelRouter:
         if custom_key or config.get("settingBaseCustom"):
             models.append({"id": "custom/default-custom-model", "name": "Custom OpenAI-Compatible", "provider": "custom", "type": "custom", "cost": "unknown", "context": "128k"})
 
-        return models
+        return models if external_allowed else [model for model in models if model['id'].startswith('ollama/')]
 
     async def call_model(
         self,
@@ -161,11 +177,37 @@ class ModelRouter:
         images: Optional[List[str]] = None,
         system_instruction: Optional[str] = None,
         max_tokens: int = 4096,
-        temperature: float = 0.2
+        temperature: float = 0.2,
+        routing_policy: Optional[str] = None
     ) -> str:
         """
         Unified model dispatcher with multimodal support and provider parsing.
         """
+        config = self._get_config()
+        policy = routing_policy if routing_policy is not None else config.get("settingRoutingPolicy", "local_only")
+        if policy not in ('local_only','balanced','nvidia_only','selected_model','custom_chain'):
+            raise ValueError("Unsupported routing policy")
+        if policy == 'nvidia_only' and not model_id.startswith('nvidia/'):
+            raise PermissionError('NVIDIA Only denies another provider.')
+        if policy == "local_only":
+            provider, separator, model_name = model_id.partition("/")
+            if not separator or not model_name:
+                raise PermissionError("Routing policy denied provider request")
+            if provider == "ollama":
+                base = config.get("settingBaseOllama") or "http://localhost:11434"
+            else:
+                base = config.get("settingBaseCustom") or ""
+            parsed = urlsplit(base)
+            host = parsed.hostname or ""
+            try:
+                loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                loopback = host.lower() == "localhost"
+            trusted = config.get("settingTrustedLocalEndpoints", [])
+            trusted = isinstance(trusted, list) and base.rstrip("/") in [url.rstrip("/") for url in trusted if isinstance(url, str)]
+            valid_url = parsed.scheme in ("http", "https") and bool(host) and not parsed.username and not parsed.password
+            if not valid_url or not ((provider == "ollama" and (loopback or trusted)) or (provider == "custom" and trusted)):
+                raise PermissionError("Routing policy denied provider request")
         if model_id.startswith("nvidia/"):
             api_model_name = model_id[7:]
             return await self._call_nvidia(
@@ -227,7 +269,7 @@ class ModelRouter:
         temperature: float = 0.2
     ) -> str:
         config = self._get_config()
-        nvidia_key = config.get("settingKeyNvidia") or self.nvidia_key or os.getenv("NVIDIA_API_KEY")
+        nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia') or self.nvidia_key
         if not nvidia_key:
             raise ValueError("NVIDIA_API_KEY not configured. Please add your key in Settings or .env file.")
 
@@ -278,16 +320,7 @@ class ModelRouter:
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=60.0)
 
-            if response.status_code == 429:
-                retry_after = response.headers.get("Retry-After", None)
-                raise RateLimitError(
-                    message=f"NVIDIA API Rate Limit (429): {response.text}",
-                    retry_after=int(retry_after) if retry_after else None
-                )
-
-            if response.status_code != 200:
-                raise ValueError(f"NVIDIA NIM Error {response.status_code}: {response.text}")
-
+            _check_provider_response(response, "NVIDIA")
             data = response.json()
             return data["choices"][0]["message"]["content"]
 
@@ -333,14 +366,7 @@ class ModelRouter:
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=60.0)
-            if response.status_code == 429:
-                retry_after = response.headers.get("Retry-After", None)
-                raise RateLimitError(
-                    message=f"OpenAI API Rate Limit (429): {response.text}",
-                    retry_after=int(retry_after) if retry_after else None
-                )
-            if response.status_code != 200:
-                raise ValueError(f"OpenAI API Error {response.status_code}: {response.text}")
+            _check_provider_response(response, "OpenAI")
             data = response.json()
             return data["choices"][0]["message"]["content"]
 
@@ -374,8 +400,7 @@ class ModelRouter:
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=60.0)
-            if response.status_code != 200:
-                raise ValueError(f"Anthropic API Error {response.status_code}: {response.text}")
+            _check_provider_response(response, "Anthropic")
             data = response.json()
             return data["content"][0]["text"]
 
@@ -406,8 +431,7 @@ class ModelRouter:
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=90.0)
-            if response.status_code != 200:
-                raise ValueError(f"Ollama API Error {response.status_code}: {response.text}")
+            _check_provider_response(response, "Ollama")
             data = response.json()
             return data["choices"][0]["message"]["content"]
 
@@ -444,8 +468,7 @@ class ModelRouter:
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=60.0)
-            if response.status_code != 200:
-                raise ValueError(f"Custom API Error {response.status_code}: {response.text}")
+            _check_provider_response(response, "Custom")
             data = response.json()
             return data["choices"][0]["message"]["content"]
 

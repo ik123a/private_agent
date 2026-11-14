@@ -1,6 +1,8 @@
 import os
 import json
 import base64
+import hashlib
+from pathlib import Path
 import time
 import uuid
 import asyncio
@@ -12,10 +14,12 @@ from PIL import Image
 import io
 from typing import Dict, Any, List, Optional
 from dotenv import load_dotenv
+from backend.core.credentials import load_settings
+from backend.core.paths import DATA_DIR
 
 load_dotenv()
 
-MEDIA_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "media"))
+MEDIA_DIR = str(DATA_DIR / 'media')
 IMAGES_DIR = os.path.join(MEDIA_DIR, "images")
 VIDEOS_DIR = os.path.join(MEDIA_DIR, "videos")
 GALLERY_INDEX = os.path.join(MEDIA_DIR, "gallery.json")
@@ -47,17 +51,10 @@ class MediaEngine:
 
     @classmethod
     def _get_api_key(cls) -> str:
-        settings_path = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "settings.json"))
-        if os.path.exists(settings_path):
-            try:
-                with open(settings_path, "r", encoding="utf-8") as f:
-                    settings = json.load(f)
-                    key = settings.get("settingKeyNvidia")
-                    if key:
-                        return key
-            except Exception:
-                pass
-        return os.getenv("NVIDIA_API_KEY", "")
+        config = load_settings()
+        if config.get('settingRoutingPolicy', 'local_only') != 'balanced':
+            raise PermissionError('Cloud media requires Allow selected cloud model in workspace privacy settings.')
+        return config.get('settingKeyNvidia') or os.getenv('NVIDIA_API_KEY', '')
 
     @classmethod
     def _get_desktop_dir(cls) -> str:
@@ -211,7 +208,8 @@ class MediaEngine:
         """
         Generates video via local Cosmos NIM container (if running) or synthesizes
         a cinematic motion video via NVIDIA FLUX.1 + HTML5-compatible H.264 encoding.
-        Guarantees non-black frame output.
+        Success requires persisted nonempty bytes; codec/playback readiness is
+        separate from persistence verification.
         """
         api_key = cls._get_api_key()
         publisher_model = VIDEO_MODELS.get(model, model)
@@ -228,6 +226,7 @@ class MediaEngine:
         local_urls = [custom_nim_url] if custom_nim_url else ["http://127.0.0.1:8000/v1/infer", "http://localhost:8000/v1/infer"]
         
         video_bytes = None
+        nim_payload = None
         for l_url in local_urls:
             if not l_url: continue
             try:
@@ -237,15 +236,30 @@ class MediaEngine:
                         data = res.json()
                         if "artifacts" in data and len(data["artifacts"]) > 0:
                             b64 = data["artifacts"][0].get("base64", "")
-                            if b64:
-                                video_bytes = base64.b64decode(b64)
-                                break
+                            nim_payload = b64
+                            break
             except Exception:
                 pass
 
+        if nim_payload is not None:
+            # Invalid successful responses must not silently become a different
+            # generation method, nor create a success/gallery receipt.
+            try:
+                video_bytes = base64.b64decode(nim_payload, validate=True)
+            except (ValueError,TypeError):
+                raise ValueError('Cosmos returned invalid video bytes.') from None
+            if not video_bytes:
+                raise ValueError('Cosmos returned empty video bytes.')
+            with open(local_path, 'xb') as handle:
+                handle.write(video_bytes)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if Path(local_path).read_bytes() != video_bytes:
+                raise IOError('Persisted video failed byte verification.')
+
         # 2. If no local container, synthesize cinematic camera video using NVIDIA FLUX.1 keyframe base
         if not video_bytes:
-            print(f"[VIDEO SYNTH] Synthesizing cinematic motion video for prompt: '{prompt}'...")
+            print('[VIDEO SYNTH] Generating still-image animation.')
             img_rec = await cls.generate_image(
                 prompt=prompt,
                 model="black-forest-labs/flux.1-dev",
@@ -309,20 +323,29 @@ class MediaEngine:
             writer.close()
             print(f"[VIDEO SYNTH] Successfully encoded vibrant H.264 MP4 ({total_frames} frames) to {local_path}")
 
-        # Dual save to desktop
+        if not Path(local_path).is_file() or Path(local_path).stat().st_size == 0:
+            raise IOError('Video output was not persisted.')
+        persisted = Path(local_path).read_bytes()
+        digest = hashlib.sha256(persisted).hexdigest()
+
+        # Desktop copy is optional; report absence accurately.
         try:
             if os.path.exists(local_path):
                 with open(local_path, "rb") as f_in:
                     with open(desktop_path, "wb") as f_out:
                         f_out.write(f_in.read())
         except Exception:
-            pass
+            desktop_path = None
 
         record = {
             "id": item_id,
             "type": "video",
+            "generation_method": "cosmos_nim" if video_bytes else "still_image_animation",
+            "sha256": digest,
+            "byte_size": len(persisted),
+            "provider": "local_nim" if video_bytes else "nvidia_image_plus_local_encoder",
             "prompt": prompt,
-            "model": publisher_model,
+            "model": publisher_model if video_bytes else "flux-image-pan-zoom",
             "filename": filename,
             "local_path": local_path,
             "desktop_path": desktop_path,

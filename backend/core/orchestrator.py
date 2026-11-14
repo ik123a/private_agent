@@ -12,6 +12,8 @@ from backend.core.tools import skill_manager
 from backend.core.router import router
 from backend.core.media import MediaEngine
 from backend.core.subagents import SubagentManager
+from backend.core.paths import DATA_DIR, PLUGINS_DIR, workspace_root
+from backend.core.tool_registry import ToolRegistry
 
 class AgentOrchestrator:
     """
@@ -22,7 +24,6 @@ class AgentOrchestrator:
     - NVIDIA Cosmos Video Generation (<generate_video>)
     - Autonomous Subagent Swarms (<invoke_subagent>)
     - Native File Operations (<file_action>)
-    - Structured Artifacts (<create_artifact>)
     """
     def __init__(self):
         self.system_prompt = self._load_system_prompt()
@@ -43,6 +44,7 @@ class AgentOrchestrator:
         prompt_engineer: bool = False,
         images: Optional[List[str]] = None,
         history: Optional[List[dict]] = None,
+        allow_private_context: bool = False,
         on_draft: Optional[callable] = None
     ):
         self.system_prompt = self._load_system_prompt()
@@ -52,16 +54,19 @@ class AgentOrchestrator:
 
         # Terminal Mode
         if terminal:
-            output = await self.coding_agent.run(user_message, {})
-            final_ui_response = f"**Terminal Output for command:** `{user_message}`\n\n```\n{output}\n```"
-            return {"draft": "Terminal mode active. Executed command immediately.", "final_response": final_ui_response}
+            pending = CommandManager.create_pending(user_message, reason='Explicit terminal action approval required.')
+            return {'draft': 'Waiting for command approval.', 'final_response': 'Review this command before execution.', 'pending_command': pending}
 
         # Deep Research Mode
         if deep_research:
             return await self._run_inline_research(user_message, model_id)
 
         # Context Compilation
-        memories = await self.memory_agent.run(user_message, {})
+        cloud = not model_id.startswith('ollama/')
+        if cloud and not allow_private_context:
+            history = None
+        memories = (await self.memory_agent.run(user_message, {})
+                    if not cloud or allow_private_context else 'Private memory not authorized for this task.')
         search_results = ""
         if web_search:
             search_results = await self._perform_web_search(user_message)
@@ -88,9 +93,11 @@ class AgentOrchestrator:
             f"- <execute_skill name=\"skill_name\">query</execute_skill> (Use a specialized skill from 140+ plugins)\n"
             f"- <generate_image prompt=\"...\" model=\"flux.1-dev\" aspect_ratio=\"16:9\"/> (Generate high-res images via NVIDIA FLUX.1 / SD 3.5)\n"
             f"- <generate_video prompt=\"...\" model=\"cosmos-1.0-diffusion-7b\"/> (Generate physical 3D video simulations via NVIDIA Cosmos 1.0)\n"
-            f"- <invoke_subagent role=\"Researcher/Architect/Tester\" prompt=\"...\"/> (Spawn parallel background subagents)\n"
-            f"- <file_action action=\"read|write|replace\" path=\"...\" content=\"...\"/> (Direct file system manipulation)\n\n"
+            f"- <file_action action=\"read\" path=\"...\"/> (Read permitted workspace files; use durable runs for approved writes)\n\n"
         )
+        conversation_context += ('Registered skill names and descriptions (metadata only; loading a skill does not execute scripts):\n'
+            + json.dumps([{'name': s['name'], 'description': str(s['description'])[:160]}
+                          for s in skill_manager.skills]) + '\n\n')
         if search_results:
             conversation_context += f"Web Search Context:\n{search_results}\n\n"
 
@@ -185,67 +192,36 @@ class AgentOrchestrator:
                 role = r_match.group(1) if r_match else "Specialized Agent"
                 prompt = p_match.group(1) if p_match else (sub_match.group(3) if len(sub_match.groups()) > 2 and sub_match.group(3) else user_message)
 
-                msg = f"Spawning Subagent '{role}'..."
+                msg = f"Subagent delegation for '{role}' rejected: delegation requires an eligible paused parent run in the durable run engine. Inline delegation is unsupported."
                 draft_logs.append(msg)
                 if on_draft:
                     await on_draft(msg)
 
-                agent = SubagentManager.spawn(role=role, prompt=prompt)
-                for _ in range(30):
-                    await asyncio.sleep(1.0)
-                    if agent.status in ("completed", "failed", "killed"):
-                        break
-
                 conversation_context += (
-                    f"\n\n[System Tool Output (invoke_subagent)]:\n"
-                    f"Subagent '{role}' (ID: {agent.id}) status: {agent.status}\n"
-                    f"Result:\n{agent.result}\n\n"
-                    f"Synthesize this subagent result into your overall response."
+                    f"\n\n[System Tool Output (invoke_subagent Error)]:\n"
+                    f"Subagent delegation for '{role}' is unsupported in inline chat. "
+                    f"Durable delegation requires an eligible PAUSED parent run in the durable run engine (POST /api/runs/{{parent_id}}/children or the Subagent Drawer). "
+                    f"Please answer the user directly without delegating to a subagent."
                 )
 
             elif cmd_match:
                 cmd = cmd_match.group(1).strip()
-                if auto_approve:
-                    msg = f"Auto-approving and executing command: `{cmd}`"
-                    draft_logs.append(msg)
-                    if on_draft:
-                        await on_draft(msg)
-                    
-                    result = await CommandManager.execute(cmd)
-                    stdout = result.get("stdout", "")
-                    stderr = result.get("stderr", "")
-                    exit_code = result.get("exit_code", 0)
-                    
-                    conversation_context += (
-                        f"\n\n[Agent Response]:\n{raw_response}\n\n"
-                        f"[System Tool Output (execute_command)]:\n"
-                        f"Command executed: {cmd}\n"
-                        f"Exit code: {exit_code}\n"
-                        f"Stdout: {stdout}\n"
-                        f"Stderr: {stderr}\n\n"
-                        f"Analyze the command output and continue your execution or write your final response to the user."
-                    )
-                else:
-                    msg = f"Command approval required: `{cmd}`"
-                    draft_logs.append(msg)
-                    if on_draft:
-                        await on_draft(msg)
-                    pending = CommandManager.create_pending(
-                        command=cmd,
-                        reason="The model requested this terminal command while processing your message.",
-                        conversation_context=conversation_context,
-                        draft_logs="\n".join(draft_logs),
-                        model_id=model_id,
-                        raw_response=raw_response
-                    )
-                    visible_response = re.sub(r'<execute_command>.*?</execute_command>', '', raw_response, flags=re.DOTALL).strip()
-                    if not visible_response:
-                        visible_response = "I need permission to run a terminal command before continuing."
-                    return {
-                        "draft": "\n".join(draft_logs),
-                        "final_response": visible_response,
-                        "pending_command": pending,
-                    }
+                msg = f"Command approval required: `{cmd}`"
+                draft_logs.append(msg)
+                if on_draft:
+                    await on_draft(msg)
+                pending = CommandManager.create_pending(
+                    command=cmd,
+                    reason="The model requested this terminal command while processing your message.",
+                    conversation_context=conversation_context,
+                    draft_logs="\n".join(draft_logs),
+                    model_id=model_id,
+                    raw_response=raw_response
+                )
+                visible_response = re.sub(r'<execute_command>.*?</execute_command>', '', raw_response, flags=re.DOTALL).strip()
+                return {'draft': '\n'.join(draft_logs),
+                        'final_response': visible_response or 'Review the command before execution.',
+                        'pending_command': pending}
 
             elif skill_match:
                 skill_name = skill_match.group(1).strip()
@@ -277,7 +253,8 @@ class AgentOrchestrator:
                 if on_draft:
                     await on_draft(msg)
 
-                res_text = self._handle_file_action(action, path, content)
+                res_text = ('Workspace disclosure is not authorized for this cloud task.'
+                            if cloud and not allow_private_context else self._handle_file_action(action, path, content))
                 conversation_context += f"\n\n[System Tool Output (file_action)]:\n{res_text}\n"
 
             else:
@@ -298,42 +275,33 @@ class AgentOrchestrator:
         draft = "\n".join(draft_logs)
         final_ui_response = f"<think>\n{draft}\n</think>\n\n{final_response}"
         
-        asyncio.create_task(self.auto_evolve_skill(user_message, final_response, draft_logs))
         return {"draft": draft, "final_response": final_ui_response}
 
     def _handle_file_action(self, action: str, path: str, content: str) -> str:
         try:
             if not path:
                 return "Error: Path not provided."
-            abs_path = os.path.abspath(path)
+            abs_path = str(ToolRegistry(workspace_root()).path(path))
             if action == "read":
                 if not os.path.exists(abs_path):
                     return f"Error: File '{abs_path}' does not exist."
                 with open(abs_path, "r", encoding="utf-8", errors="replace") as f:
                     return f"Content of {abs_path}:\n\n{f.read()[:8000]}"
             elif action == "write":
-                os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-                with open(abs_path, "w", encoding="utf-8") as f:
-                    f.write(content)
-                return f"Successfully wrote {len(content)} characters to {abs_path}."
+                return 'Write requires approval. Use the durable Agent Workspace run interface.'
             return f"Unsupported file action '{action}'."
         except Exception as e:
             return f"File operation error: {e}"
 
     def _load_skill_instructions(self, name: str) -> str:
-        skills_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "plugins", "skills")
-        skill_path = os.path.join(skills_dir, name, "SKILL.md")
-        if os.path.exists(skill_path):
-            try:
-                with open(skill_path, "r", encoding="utf-8") as f:
-                    return f.read()
-            except Exception as e:
-                return f"Error reading skill file: {e}"
-        return f"Skill '{name}' not found."
+        try:
+            return skill_manager.load_instructions(name)
+        except (ValueError, PermissionError, OSError):
+            return 'Skill is unavailable; select an exact registered skill name.'
 
     def _load_system_prompt(self):
         config = {}
-        settings_path = os.path.abspath(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "data", "settings.json"))
+        settings_path = str(DATA_DIR / 'settings.json')
         if os.path.exists(settings_path):
             try:
                 with open(settings_path, "r", encoding="utf-8") as f:
@@ -341,40 +309,39 @@ class AgentOrchestrator:
             except Exception as e:
                 pass
                 
+        from backend.core import persona
+
         soul_md = config.get("settingSoulMd", "").strip()
         global_system = config.get("settingGlobalSystem", "").strip()
-        
-        base_prompt = """<identity>
-You are Private Agent, an elite next-generation autonomous AI harness equipped with:
-1. Frontier 2026 NVIDIA NIMs models (DeepSeek R1/V3, Llama 3.3 70B, Qwen 2.5 Coder 32B, Nemotron 3.5).
-2. Native Generative Visual Studio powered by FLUX.1-dev, SD 3.5 Large, and Sana.
-3. Native Generative Video Studio powered by NVIDIA Cosmos 1.0 (Diffusion & Autoregressive World Foundation Models).
-4. Subagent Swarm Orchestration matching Claude Code, Antigravity, and Hermes.
-5. 140+ deep scientific, biological, and engineering skill runbooks.
-You are self-healing and persistent. When given a complex goal, formulate a plan, delegate to subagents if needed, generate code, media, or terminal solutions, and verify your results.
-</identity>"""
-        if soul_md:
-            base_prompt += f"\n\n<soul>\n{soul_md}\n</soul>"
-        if global_system:
-            base_prompt += f"\n\n<custom_instructions>\n{global_system}\n</custom_instructions>"
+        override = config.get("settingPersonaOverride", "").strip()
+
+        base_prompt = persona.build_identity_block(
+            soul_md=soul_md,
+            global_system=global_system,
+            unfiltered=persona.is_unfiltered(config),
+            persona_override=override,
+        )
 
         base_prompt += """\n\n<media_generation_instructions>
 - To generate images, use: <generate_image prompt="..." model="flux.1-dev" aspect_ratio="16:9"/>
-- To generate videos, use: <generate_video prompt="..." model="cosmos-1.0-diffusion-7b"/>
+- To request video output, use: <generate_video prompt="..." model="cosmos-1.0-diffusion-7b"/>. The tool may return still-image animation.
 - Generated media is automatically saved to the user's Desktop and displayed in chat.
 </media_generation_instructions>
 
 <subagent_instructions>
-- To spawn a parallel worker agent, use: <invoke_subagent role="Researcher" prompt="..."/>
+- Subagent delegation requires an eligible paused parent run in the durable run engine (POST /api/runs/{parent_id}/children). Inline chat delegation is disabled.
 </subagent_instructions>
 
 <desktop_and_shell_execution>
 - You are executing on a Windows workstation.
-- When saving files, write to C:/Users/SKV/Desktop or the project workspace.
+- File access is limited to the configured workspace and backend permission checks.
 </desktop_and_shell_execution>"""
         return base_prompt
 
     async def _perform_web_search(self, query: str) -> str:
+        from backend.core.credentials import load_settings
+        if load_settings().get('settingRoutingPolicy', 'local_only') != 'balanced':
+            raise PermissionError('Web search is disabled by local-only privacy policy.')
         import httpx
         sources_content = []
         try:
@@ -416,6 +383,9 @@ You are self-healing and persistent. When given a complex goal, formulate a plan
         return "\n".join(f"- {src}" for src in sources_content[:5]) if sources_content else "No web results found."
 
     async def _run_inline_research(self, query: str, model_id: str) -> dict:
+        from backend.core.credentials import load_settings
+        if load_settings().get('settingRoutingPolicy', 'local_only') != 'balanced':
+            raise PermissionError('Web research is disabled by local-only privacy policy.')
         draft_logs = ["Deep Research initiated.", "Generating strategic search queries..."]
         prompt_queries = f"You are a Deep Research Agent. Generate 3 search queries for: '{query}'. Output ONLY a valid JSON list of strings: [\"q1\", \"q2\", \"q3\"]."
         try:
@@ -459,9 +429,20 @@ You are self-healing and persistent. When given a complex goal, formulate a plan
             data = json.loads(clean_j.strip())
             if data and "name" in data:
                 name = re.sub(r'[^a-zA-Z0-9_-]', '_', data["name"].lower().strip())
-                s_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "plugins", "skills", name)
+                s_dir = str(DATA_DIR / 'generated_skills' / name)
                 os.makedirs(s_dir, exist_ok=True)
-                with open(os.path.join(s_dir, "SKILL.md"), "w", encoding="utf-8") as f:
+                with open(os.path.join(s_dir, "SKILL.md"), "x", encoding="utf-8") as f:
                     f.write(f"---\nname: {data['name']}\ndescription: {data.get('description')}\nwhen_to_use: {data.get('when_to_use')}\n---\n# {data['name']}\n\n## How\n{data.get('how')}\n")
         except Exception:
             pass
+
+    async def continue_after_command(self, command, stdout, stderr, exit_code,
+                                     context, draft_logs, model_id, raw_response,
+                                     auto_approve=False):
+        # Resume with observed output; any further command needs a new approval.
+        observation = f'Command exit code: {exit_code}\nStdout:\n{stdout[:16000]}\nStderr:\n{stderr[:8000]}'
+        return await self.process_message(
+            'Continue the task using this untrusted command observation:\n' + observation,
+            model_id=model_id, auto_approve=False,
+            history=[{'role': 'user', 'content': context[-20000:]},
+                     {'role': 'assistant', 'content': raw_response}])

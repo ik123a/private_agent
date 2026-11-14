@@ -1,0 +1,75 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="404 — Private Agent"
+  description="This route does not exist in the workspace."
+>
+  <section class="nf">
+    <div class="container nf__inner">
+      <p class="mono-label reveal is-visible">Error 404 · route not found</p>
+      <h1 class="display nf__title">
+        This workspace has<br /><em>no such panel.</em>
+      </h1>
+      <p class="nf__code" aria-hidden="true">
+        <span class="nf__prompt">$</span> agent --route <span class="nf__missing">"unknown"</span>
+        <br />
+        <span class="nf__out">no route matches — returning to a known workspace</span>
+      </p>
+      <div class="nf__actions">
+        <a class="btn btn-solid" href="/">Back to home</a>
+        <a class="btn btn-ghost" href="/download">Download</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    padding-top: 80px;
+    background:
+      radial-gradient(900px 420px at 60% 30%, rgba(213, 182, 138, 0.06), transparent 60%);
+  }
+  .nf__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .nf__title {
+    font-size: clamp(44px, 7vw, 84px);
+    line-height: 1.03;
+  }
+  .nf__title em {
+    color: var(--brass);
+  }
+  .nf__code {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 2;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    padding: 16px 20px;
+    max-width: 560px;
+  }
+  .nf__actions {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .nf__prompt {
+    color: var(--brass);
+  }
+  .nf__missing {
+    color: var(--danger);
+  }
+  .nf__out {
+    color: var(--faint);
+  }
+</style>

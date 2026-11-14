@@ -1,0 +1,76 @@
+{
+  "status": "no_published_builds",
+  "version": "v2.0-private-agent",
+  "versionSource": "backend/api/main.py — /api/health payload version field (verified in source, 2026-11-11)",
+  "updated": "2026-11-11",
+  "channel": "No public release channel exists yet. The source repository is private and GitHub Releases are not published.",
+  "publicRepository": false,
+  "downloads": [],
+  "platforms": [
+    {
+      "id": "windows-source",
+      "label": "Windows — run from source",
+      "os": "Windows 10/11",
+      "arch": "x86-64",
+      "kind": "Source installation (Python)",
+      "status": "source",
+      "url": null,
+      "size": null,
+      "sha256": null,
+      "requirements": "Python 3.10+ with pip; GPU optional (only needed for local Ollama models)",
+      "instructions": "/docs/installation",
+      "verifiedBy": "Start_Agent.bat launcher + backend/api/main.py entrypoint; DEV-001 portable launcher (unit verified)"
+    },
+    {
+      "id": "windows-installer",
+      "label": "Windows — signed installer",
+      "os": "Windows 10/11",
+      "arch": "x86-64",
+      "kind": "Installer (.exe)",
+      "status": "unavailable",
+      "url": null,
+      "size": null,
+      "sha256": null,
+      "reason": "No packaged build has been published yet. The PyInstaller configuration exists in the repository (PrivateAgent.spec, build.py — DEV-002, unit verified) but no installer artifact has been built, signed, checksummed or published for download."
+    },
+    {
+      "id": "macos",
+      "label": "macOS",
+      "os": "macOS",
+      "arch": "—",
+      "kind": "—",
+      "status": "unavailable",
+      "url": null,
+      "size": null,
+      "sha256": null,
+      "reason": "Not tested. The application is developed and exercised on Windows only. Portability of Python does not imply a tested macOS release."
+    },
+    {
+      "id": "linux",
+      "label": "Linux",
+      "os": "Linux",
+      "arch": "—",
+      "kind": "—",
+      "status": "unavailable",
+      "url": null,
+      "size": null,
+      "sha256": null,
+      "reason": "Not tested. The application is developed and exercised on Windows only."
+    }
+  ],
+  "checksumPolicy": "When builds are published, every artifact ships with a SHA-256 checksum generated during the release workflow. A checksum proves integrity against the published artifact; it is not a digital signature.",
+  "releaseWorkflow": [
+    "Source code and tests",
+    "Package build (PyInstaller per PrivateAgent.spec)",
+    "Security checks (dependency + secret scan)",
+    "SHA-256 checksum generation",
+    "Staging and human review",
+    "Approved release publication (explicit human authorization required)",
+    "Website release manifest update"
+  ],
+  "verification": {
+    "testsAtAudit": "368 Python tests passed (302.54s), 76 Node tests passed (frontend evidence reuse), per docs/SESSION_HANDOFF.md 2026-11-11",
+    "liveProviderVerification": "None. No live model/provider calls were certified during the capability audit.",
+    "frozenExecutable": "Startup from a frozen Windows executable remains unverified (docs/PRIVATE_AGENT_ACTUAL_CAPABILITIES.md §K)."
+  }
+}

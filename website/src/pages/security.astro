@@ -1,0 +1,246 @@
+---
+import Base from "../layouts/Base.astro";
+
+const protects = [
+  ["Session authentication & origin boundary", "API access is session-authenticated with Host/Origin checks (SEC-001, integration verified). The server binds to 127.0.0.1 — it is a local application, not a network service."],
+  ["Credential vault", "Recognized secret fields are protected with Windows DPAPI and filtered out of public settings responses (SEC-002). Provider keys are not echoed to the UI."],
+  ["Workspace containment", "File tools are workspace-contained: traversal, .env and .git/config-style paths are rejected; reads are chunked and paginated; new writes are exclusive-create and SHA-256 verified (SEC-003)."],
+  ["Streaming redaction", "Publication redaction is applied to streamed output, bounded and verified (SEC-004)."],
+  ["Artifact isolation", "Guest JavaScript executes only in a restricted QuickJS VM with time/memory limits and disposal. Artifact flags default to off and require explicit enablement."],
+  ["Approval expiry", "Approvals carry a 15-minute server deadline; restarting does not renew them. Expired approvals pause the run and require a fresh proposal."],
+];
+
+const limits = [
+  ["No OS sandbox", "There is no container, kernel or network containment. Security boundaries are application-level. A determined prompt injection that passes approval could act only within what approval allowed — but treat the host as trusted."],
+  ["Loopback trust", "Anything already running on 127.0.0.1 is inside the trust boundary. The product assumes one backend owner per machine."],
+  ["Approved tools carry real authority", "An MCP server you approve keeps its own host/network authority; a receipt proves protocol completion, not the effect the server claims."],
+  ["Not a security certification", "These are application protections with automated test evidence — not an audit certification or a guarantee against browser/VM exploits."],
+  ["Completion claims can be wrong", "A model claiming success does not prove the goal was met. File-tool receipts verify bytes; answer-only completion does not."],
+  ["Frozen builds unverified", "Startup from a frozen (PyInstaller) executable has not yet been verified on a clean machine."],
+];
+
+const localData = [
+  "Conversations, runs, events and approvals (SQLite/JSON stores the app owns)",
+  "Artifacts and their version history",
+  "Documents, notes and tasks",
+  "Schedules and their occurrence history",
+  "The credential vault (Windows DPAPI-protected fields)",
+  "Chroma memory store",
+];
+
+const leavesData = [
+  "Prompt context sent to the model you selected — only to that provider, only when a cloud model and policy are explicitly configured",
+  "Requests to MCP servers you registered and approved",
+  "Nothing else: no telemetry, no crash reporting, no analytics, no account",
+];
+---
+
+<Base
+  title="Security & Privacy — Private Agent"
+  description="What Private Agent enforces (session auth, origin checks, workspace containment, DPAPI credential vault), what it assumes, and what it does not do."
+  path="security"
+>
+<section class="hero-s">
+  <div class="container">
+    <p class="eyebrow reveal">Security & privacy</p>
+    <h1 class="display s-title reveal" style="--reveal-delay: 0.06s">Local by default. <em>Guarded by design.</em></h1>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Private Agent executes tools on your machine, so its security model is
+      stated in full — what is enforced, what is assumed, and where the
+      boundaries end.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p class="eyebrow reveal">Enforced</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">What the application <em class="display">protects</em></h2>
+    <div class="grid2">
+      {protects.map(([t, d], i) => (
+        <article class="card reveal" style={`--reveal-delay: ${i * 0.05}s`}>
+          <h3>{t}</h3>
+          <p>{d}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section section--deep" id="limitations">
+  <div class="container">
+    <p class="eyebrow reveal">Boundaries</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">What it <em class="display">does not</em> claim</h2>
+    <p class="lede reveal" style="--reveal-delay: 0.12s">
+      Every item here is a real limitation, documented in the repository's own
+      audit. If a future version changes one of these, this page changes with it.
+    </p>
+    <div class="limits reveal" style="--reveal-delay: 0.16s">
+      {limits.map(([t, d]) => (
+        <article class="limit">
+          <h3>{t}</h3>
+          <p>{d}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container data-cols">
+    <div class="reveal">
+      <p class="eyebrow">Your data</p>
+      <h2 class="h3 display" style="margin: 16px 0 18px">Stays on your machine</h2>
+      <ul class="datalist datalist--local">
+        {localData.map((d) => <li>{d}</li>)}
+      </ul>
+    </div>
+    <div class="reveal" style="--reveal-delay: 0.08s">
+      <p class="eyebrow">Network</p>
+      <h2 class="h3 display" style="margin: 16px 0 18px">Can leave, only by policy</h2>
+      <ul class="datalist datalist--cloud">
+        {leavesData.map((d) => <li>{d}</li>)}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section--deep" id="disclosure">
+  <div class="container">
+    <p class="eyebrow reveal">Disclosure</p>
+    <h2 class="h2 reveal" style="--reveal-delay: 0.06s">Report a vulnerability</h2>
+    <div class="disclosure reveal" style="--reveal-delay: 0.1s">
+      <p>
+        A monitored public disclosure channel (security.txt plus a response
+        policy) is being configured and will be listed here. In the meantime,
+        please do not open public issues for security reports.
+      </p>
+      <p class="mono-label">
+        Status: pending contact configuration — this page is the source of truth for disclosure
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-s {
+    padding: clamp(130px, 17vh, 180px) 0 10px;
+    background: radial-gradient(1000px 460px at 30% -10%, rgba(213, 182, 138, 0.06), transparent 60%);
+  }
+  .s-title {
+    font-size: clamp(40px, 5.6vw, 66px);
+    margin: 20px 0 18px;
+  }
+  .s-title em {
+    color: var(--brass);
+  }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 40px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 24px;
+  }
+  .card h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .card p {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .limits {
+    margin-top: 40px;
+  }
+  .limit {
+    border-top: 1px solid var(--line-strong);
+    padding: 20px 0;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+  }
+  .limit h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--danger);
+  }
+  .limit p {
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .data-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+  .datalist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .datalist li {
+    padding: 12px 0 12px 26px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14.5px;
+    position: relative;
+  }
+  .datalist--local li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 19px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--mineral);
+  }
+  .datalist--cloud li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 19px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brass);
+  }
+
+  .disclosure {
+    margin-top: 28px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    padding: 24px 26px;
+    max-width: 720px;
+  }
+  .disclosure p {
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .disclosure .mono-label {
+    margin-top: 14px;
+    color: var(--brass);
+  }
+
+  @media (max-width: 860px) {
+    .grid2,
+    .data-cols {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .limit {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+</style>
+</Base>
