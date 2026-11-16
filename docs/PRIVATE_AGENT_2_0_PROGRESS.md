@@ -1,3 +1,11 @@
+## Latest Codex checkpoint — 2026-11-15
+
+M0/M1/M2 verified for their documented supported contracts:3/20 gates (15%, unweighted). M2 role/result contract now reaches inference; parent collection is bounded and explicitly untrusted. Composite regression evidence:506 distinct Python cases passed,1packaging skip across72reviewed/bounded modules; four unrelated unreviewed modules excluded. All9Node modules65passed. This is composite evidence, not one full-current-tree run. See architecture/STEP_PA20_M2_CODEX_CHECKPOINT.md and build/m2-codex-20261114/checkpoint.json for initial failures, corrections, exact commands/scopes/hashes and limitations.
+
+No live-provider or OS sandbox claim. Humanizer preserved. Earlier M2-complete reports did not cover the context omissions repaired here. Exact next action: implement M3's bounded project_search_files/project_search_text vertical slice with existing registry path gates, no new host authority, unauthorized-cloud first-dispatch denial and child tool denial; follow the scoped M3 plan. No commits/publishing/inference/installs.
+
+---
+
 # Private Agent 2.0 progress
 
 ## 2026-11-11 — Milestone0 baseline

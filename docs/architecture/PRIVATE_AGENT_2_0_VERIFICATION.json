@@ -460,39 +460,41 @@
     }
   },
   "latest_checkpoint": {
-    "name": "M1 unified durable engine acceptance",
-    "status": "passed_supported_contract",
-    "implementation_status": "IMPLEMENTED",
-    "verification_status": "INTEGRATION VERIFIED",
+    "name": "M2 Codex composite acceptance",
+    "date": "2026-11-15",
+    "status": "passed_supported_M2_contract",
     "python": {
-      "passed": 368,
-      "skipped": 1,
-      "failed": 0,
-      "warnings": 5,
-      "seconds": 302.54,
-      "xml": "build/pa20-m1-complete.xml",
-      "log": "build/pa20-m1-complete.log",
-      "scope": "Original52 reviewed modules plus five M1 modules; concurrent unreviewed modules excluded."
+      "composite_distinct_cases": {
+        "passed": 506,
+        "failed": 0,
+        "skipped": 1
+      },
+      "initial_run": "504 passed,2 failed,1 skipped,6warnings,470.80s",
+      "streaming_followup": "1passed,1.70s",
+      "integration_followup": "17passed,6warnings,64.57s",
+      "modules": 72,
+      "excluded": [
+        "test_ads.py",
+        "test_firstrun.py",
+        "test_persona_refusal_licensing.py",
+        "test_subscription.py"
+      ],
+      "composite_not_single_full_current_tree_run": true
     },
-    "source_snapshot": "build/pa20-m1-complete-source.json",
-    "source_files": 201,
-    "source_correspondence": "All201 scoped hashes matched after completion.",
     "node": {
-      "passed": 76,
-      "fresh_run": false,
-      "unchanged_evidence_sources": 58
+      "passed": 65,
+      "failed": 0,
+      "modules": 9,
+      "seconds": 0.7513193
     },
-    "receipt_model_tests": 26,
-    "receipt_engine_focused": 39,
-    "receipt_targeted": 147,
-    "review": "No actionable scoped issue in receipt integration or prior M1 slices; reviewers ran no integration tests or edits.",
-    "audit": "docs/architecture/M1_ACCEPTANCE_AUDIT.md",
+    "source_snapshot": "build\\m2-codex-20261114\\checkpoint-source.json",
     "limits": [
-      "Single process/event loop; host clock/database trusted.",
-      "No live model quality, OS sandbox, accurate token/cost or arbitrary semantic goal certification.",
-      "Concurrent ad/persona/first-run modules remain unverified by this gate."
-    ],
-    "next_milestone": "M2"
+      "single process/event loop; trusted host/database",
+      "report-only children, no tools/nesting, response-only semantic status",
+      "per-child time caps; reserved model calls non-refundable",
+      "no live provider/OS sandbox/clean machine certification",
+      "offline guards mean external network isolation is not certified by these runs"
+    ]
   },
   "approval_admission_checkpoint": {
     "status": "verified_bounded_composite",
@@ -683,13 +685,85 @@
     "milestone": "M1"
   },
   "plan_progress": {
-    "completed": [
+    "verified_milestones": [
       "M0",
-      "M1"
+      "M1",
+      "M2"
     ],
     "total_milestones": 20,
-    "completed_milestone_percentage": 10,
-    "basis": "Unweighted completed acceptance gates; not engineering-hours completion.",
-    "next": "M2"
+    "unweighted_percent": 15,
+    "next_milestone": "M3",
+    "M3": "bounded live search slice in progress; not complete"
+  },
+  "pre_m2_latest_checkpoint": {
+    "name": "M1 unified durable engine acceptance",
+    "status": "passed_supported_contract",
+    "implementation_status": "IMPLEMENTED",
+    "verification_status": "INTEGRATION VERIFIED",
+    "python": {
+      "passed": 368,
+      "skipped": 1,
+      "failed": 0,
+      "warnings": 5,
+      "seconds": 302.54,
+      "xml": "build/pa20-m1-complete.xml",
+      "log": "build/pa20-m1-complete.log",
+      "scope": "Original52 reviewed modules plus five M1 modules; concurrent unreviewed modules excluded."
+    },
+    "source_snapshot": "build/pa20-m1-complete-source.json",
+    "source_files": 201,
+    "source_correspondence": "All201 scoped hashes matched after completion.",
+    "node": {
+      "passed": 76,
+      "fresh_run": false,
+      "unchanged_evidence_sources": 58
+    },
+    "receipt_model_tests": 26,
+    "receipt_engine_focused": 39,
+    "receipt_targeted": 147,
+    "review": "No actionable scoped issue in receipt integration or prior M1 slices; reviewers ran no integration tests or edits.",
+    "audit": "docs/architecture/M1_ACCEPTANCE_AUDIT.md",
+    "limits": [
+      "Single process/event loop; host clock/database trusted.",
+      "No live model quality, OS sandbox, accurate token/cost or arbitrary semantic goal certification.",
+      "Concurrent ad/persona/first-run modules remain unverified by this gate."
+    ],
+    "next_milestone": "M2"
+  },
+  "m2_codex_checkpoint": {
+    "date": "2026-11-15",
+    "status": "passed_supported_M2_contract",
+    "python": {
+      "composite_distinct_cases": {
+        "passed": 506,
+        "failed": 0,
+        "skipped": 1
+      },
+      "initial_run": "504 passed,2 failed,1 skipped,6warnings,470.80s",
+      "streaming_followup": "1passed,1.70s",
+      "integration_followup": "17passed,6warnings,64.57s",
+      "modules": 72,
+      "excluded": [
+        "test_ads.py",
+        "test_firstrun.py",
+        "test_persona_refusal_licensing.py",
+        "test_subscription.py"
+      ],
+      "composite_not_single_full_current_tree_run": true
+    },
+    "node": {
+      "passed": 65,
+      "failed": 0,
+      "modules": 9,
+      "seconds": 0.7513193
+    },
+    "source_snapshot": "build\\m2-codex-20261114\\checkpoint-source.json",
+    "limits": [
+      "single process/event loop; trusted host/database",
+      "report-only children, no tools/nesting, response-only semantic status",
+      "per-child time caps; reserved model calls non-refundable",
+      "no live provider/OS sandbox/clean machine certification",
+      "offline guards mean external network isolation is not certified by these runs"
+    ]
   }
 }

@@ -26,7 +26,7 @@ function fn(name,context={}) {
   assert.ok(match,'missing '+name);const scope={window:{},...context};vm.runInNewContext(match[0],scope);return scope.window[name];
 }
 test('all twelve audited controls have a handler or explicit disabled explanation',()=>{
-  const names=['showSpawnSubagentModal','closeDocTab','addDocTab','duplicateDocument','startNewResearch','exportReport','shareReport','showReportSection'];
+  const names=['submitSubagentChild','closeDocTab','addDocTab','duplicateDocument','startNewResearch','exportReport','shareReport','showReportSection'];
   let controls=0;
   for(const tag of html.matchAll(/<button\b[^>]*>/g)){
     if(names.some(n=>tag[0].includes(n+'('))){controls++; const handler=names.find(n=>tag[0].includes(n+'('));
@@ -35,6 +35,12 @@ test('all twelve audited controls have a handler or explicit disabled explanatio
   const unavailable=[...html.matchAll(/<button\b[^>]*data-audit-unavailable[^>]*>/g)];
   unavailable.forEach(m=>{assert.match(m[0],/\bdisabled\b/);assert.match(m[0],/title="[^"]+"/);assert.doesNotMatch(m[0],/onclick=/);});
   assert.equal(controls+unavailable.length,12);
+});
+test('child creation control describes creation without promising execution',()=>{
+  const button=[...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find(m=>/\bid="subagentDelegateBtn"/.test(m[1]));
+  assert.ok(button,'child creation control missing');
+  assert.match(button[1],/\bonclick="submitSubagentChild\(\)"/);
+  assert.equal(button[2].replace(/<[^>]*>/g,'').trim(),'Create child');
 });
 test('duplicate produces an unsaved draft and keeps source text',()=>{
   const els={docTitle:{value:'original'},docEditor:{value:'source text'},deleteDocBtn:{style:{}}};let draft=false;
