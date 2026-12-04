@@ -1,0 +1,12 @@
+Private Agent interface review — adapted text sources
+
+Vercel Labs, Web Interface Guidelines (MIT)
+https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md
+Adapted the keyboard focus and accessible-name guidance into two manual observation prompts. Removed agent commands, file-pattern inputs and other rules. License: vercel-guidelines.txt.
+
+Next Level Builder, UI UX Pro Max (MIT)
+https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/6bebbb93e759b849b259e86804f1b281aacd3ddc/src/ui-ux-pro-max/data/ux-guidelines.csv
+Adapted the reduced-motion, responsive layout and normal-text contrast guidance into two prompts and a color-pair check. No datasets, search scripts or assets included. License: next-level-builder.txt.
+
+Original local measurement and report implementation. Contrast definition:
+https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html

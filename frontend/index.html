@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="atelier-tokens.css">
     <link rel="stylesheet" href="workspace.css">
+    <link rel="stylesheet" href="design-review.css">
     <link rel="stylesheet" href="activity.css">
     <link rel="stylesheet" href="atelier.css">
     <link rel="stylesheet" href="artifact.css">
@@ -998,8 +999,9 @@
                                     <span class="slider round"></span>
                                 </label>
                             </div>
-                            <div class="panel-desc">Reusable procedures the AI can call via /skill — sort by confidence to surface the proven ones.</div>
+                            <div class="panel-desc">Browse installed skill instructions or complete a local interface review.</div>
                             
+                            <button type="button" class="select-btn-action" id="openDesignReview">Review an interface</button>
                             <div class="search-filter-row">
                                 <select id="skillsCategorySelect" class="styled-select" onchange="filterSkills()">
                                     <option value="all">All skills</option>
@@ -1837,6 +1839,25 @@
     <script src="artifact-panel.js"></script>
     <script src="artifact-integration.js"></script>
     <script src="activity.js"></script>
+    <dialog id="designReview" aria-labelledby="designReviewTitle">
+        <header><h2 id="designReviewTitle">Interface review</h2><button type="button" id="closeDesignReview">Close</button></header>
+        <p>Measure a solid color pair, then record what you observe in the interface. This draft lasts until the page reloads.</p>
+        <label>Screen or component<input id="reviewSubject" maxlength="180" placeholder="Example: Workspace search"></label>
+        <fieldset><legend>Text contrast</legend>
+            <p>Enter opaque sRGB colors as six-digit hex values.</p>
+            <div class="review-colors">
+                <label>Text color<input id="reviewFg" value="#333333" maxlength="7" spellcheck="false"></label>
+                <label>Background color<input id="reviewBg" value="#FFFFFF" maxlength="7" spellcheck="false"></label>
+            </div>
+            <output id="reviewContrast" aria-live="polite"></output>
+        </fieldset>
+        <fieldset><legend>Manual observations</legend>
+            <div id="reviewChecks"></div>
+            <label>Evidence or follow-up<textarea id="reviewNotes" maxlength="2000" rows="2"></textarea></label>
+        </fieldset>
+        <button type="button" id="downloadReview">Download text report</button>
+    </dialog>
+    <script src="design-review.js"></script>
     <script src="workspace.js"></script>
     <script src="artifact-chat.js"></script>
     <script src="shell.js"></script>
