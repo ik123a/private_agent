@@ -1,0 +1,11 @@
+#designReview {box-sizing:border-box;width:min(36rem,calc(100vw - 2rem));max-height:88dvh;overflow:auto;padding:1.4rem;border:1px solid var(--pa-border);border-radius:12px;background:var(--pa-bg);color:var(--pa-text);}
+#designReview::backdrop {background:rgb(0 0 0 / 60%);}
+#designReview header,.review-colors {display:flex;gap:1rem;align-items:center;justify-content:space-between;}
+#designReview h2 {margin:0;}
+#designReview label {display:grid;gap:.3rem;margin:.7rem 0;}
+#designReview fieldset {min-width:0;margin:1rem 0;border:1px solid var(--pa-border);border-radius:6px;padding:.8rem;}
+#designReview legend {padding:0 .35rem;font-weight:600;}
+#designReview input,#designReview select,#designReview textarea,#designReview button {font:inherit;padding:.4rem .6rem;}
+#designReview .review-colors label {min-width:0;flex:1;}
+#designReview output {display:block;font-weight:600;}
+#designReview p {color:var(--pa-text-secondary);}
