@@ -1815,6 +1815,21 @@
     <section id="agentWorkspace" class="agent-workspace" hidden aria-label="Agent Workspace">
         <header class="run-heading"><h1>Agent Workspace</h1><button type="button" onclick="closeAgentWorkspace()">Close workspace</button></header>
         <div class="run-layout"><aside class="run-sidebar">
+            <details id="fileEditor">
+                <summary>Edit a workspace file</summary>
+                <form id="fileEditForm">
+                    <label>Workspace file<input name="path" placeholder="src/example.py" required></label>
+                    <label>Find unique text<input name="find" required></label>
+                    <label>Replace with<input name="replacement"></label>
+                    <button>Preview patch</button>
+                </form>
+                <pre id="filePatch" aria-label="Proposed patch"></pre>
+                <button type="button" id="approveEdit" hidden>Approve patch</button>
+                <button type="button" id="verifyEdit" hidden>Verify file</button>
+                <button type="button" id="undoEdit" hidden>Undo edit</button>
+                <button type="button" id="discardEdit" hidden>Discard review</button>
+                <p role="status" id="editStatus"></p>
+            </details>
             <form id="runForm">
                 <label>Goal<textarea id="runGoal" required></textarea></label>
                 <label>Model<input id="runModel" value="ollama/llama3.2" required></label>
@@ -1837,6 +1852,7 @@
     <script src="artifact-panel.js"></script>
     <script src="artifact-integration.js"></script>
     <script src="activity.js"></script>
+    <script src="file-editor.js"></script>
     <script src="workspace.js"></script>
     <script src="artifact-chat.js"></script>
     <script src="shell.js"></script>
