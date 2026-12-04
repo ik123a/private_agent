@@ -1,6 +1,5 @@
 """Exercise the production browser, session middleware, router and filesystem."""
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -9,6 +8,8 @@ from pathlib import Path
 
 import requests
 from playwright.sync_api import expect, sync_playwright
+
+from scripts.browser_test_support import launch_browser
 
 
 def test_review_existing_file(tmp_path):
@@ -39,7 +40,7 @@ def test_review_existing_file(tmp_path):
         else:
             raise AssertionError('Local app did not start')
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=shutil.which('chromium'))
+            browser = launch_browser(p)
             page = browser.new_page(service_workers='block', viewport={'width': 1440, 'height': 1000})
             page.goto(url)
             page.get_by_role('button', name='Agent Workspace', exact=True).click()

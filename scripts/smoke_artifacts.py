@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 from smoke_activity import free_port
 
@@ -164,7 +165,7 @@ def main():
                 time.sleep(.2)
             else:raise RuntimeError('Production fixture startup failed')
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},accept_downloads=True)
                 page=context.new_page();errors=[];live_workers=set()
                 def track(worker):

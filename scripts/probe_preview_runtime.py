@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,7 +106,7 @@ def main():
     results = {'probe_only': True, 'runtime_complete': False, 'cases': [], 'performance': {}}
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(channel='msedge', headless=True)
+            browser = launch_browser(p)
             results['browser'] = browser.version
             context = browser.new_context()
             context.add_cookies([{'name': 'synthetic_private_marker', 'value': 'not-a-real-credential', 'url': parent_origin}])

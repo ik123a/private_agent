@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 from smoke_activity import free_port
 
@@ -96,7 +97,7 @@ def main():
             else:
                 raise RuntimeError('Disposable app startup timed out')
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(p)
                 page = browser.new_page(service_workers='block')
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))

@@ -12,7 +12,7 @@
     "Manifests are inventoried and hashed, not resolved; imported modules need not be installable packages.",
     "Snapshot includes local dirty skill content; no plugin or user data is modified."
   ],
-  "skill_count": 141,
+  "skill_count": 140,
   "skills": [
     {
       "path": "plugins/skills/SKILL.md",
@@ -1992,18 +1992,6 @@
       "kind": "instruction-with-executables"
     },
     {
-      "path": "plugins/skills/humanizer/SKILL.md",
-      "status": "static-only",
-      "issues": [],
-      "executables": [],
-      "dependency_manifests": [],
-      "credential_indicators": [],
-      "path_references": [],
-      "name": "humanizer",
-      "sha256": "7c249bd0248dd642ff8aed9c6480803837b35eae50a2f8ed57eaa0b34a4d4e08",
-      "kind": "instruction-only"
-    },
-    {
       "path": "plugins/skills/interpro_database/SKILL.md",
       "status": "static-only",
       "issues": [],
@@ -2714,91 +2702,10 @@
           "path": "plugins/skills/project-session-manager/psm.sh",
           "sha256": "70e2538914043839d2d81808fd1b0c4d7fac12a72aa2ec7d0e5190607771cdf5",
           "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/config.sh",
-          "sha256": "73930872d2bfe501620effcb464c4563301fc6adb3b37b7e550bfcbf211c95ba",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/parse.sh",
-          "sha256": "b1079454cfe3886f25706121cab08714fdcbb3d5868e1b0abbf1ce308d307cca",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/session.sh",
-          "sha256": "1d9ac137e50536c6088d3f2f1f0f20feb373e0b16d1329c9e71f6c8112b826cd",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/tmux.sh",
-          "sha256": "c6c8c3af930f318871fa934a95f4d5ca11fc189559ab2140e595d72f9d6a3148",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/worktree.sh",
-          "sha256": "10bcbb095cfc1f0fcfe08111f46a7ba4065122e524d555b902466470f01b8370",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/azure-devops.sh",
-          "sha256": "a170ac68712307af359df97878c369a2ba953ed3f2f50dc89ac4280796e8f0ce",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/bitbucket.sh",
-          "sha256": "1423a57ce9732922e21dc17beda51722e6eeeaa7cb93ab4d482e16fc335315a3",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/gitea.sh",
-          "sha256": "fefbfd720659717ca036fd4715aed64790bda88c120c30ccb592306e5dbdd8ca",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/github.sh",
-          "sha256": "fa6e07e96da250b9c21fa492b601842495ceeb3a19dd2da9cdeea93928858295",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/gitlab.sh",
-          "sha256": "def064e466dd5d0f806a97f4f489bf9d6b3406b8dc0a9dd9825cbde3bb85de38",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/interface.sh",
-          "sha256": "e3b75baa4ea4ad4d59a3529d45c8eccca4e4fe6e2209b446e4bf9ddd88b2bbc7",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/jira.sh",
-          "sha256": "0410bae600b060dd6092ea881dd16344c9121c86446a2d34da61bb178ab4cbb2",
-          "syntax": "not-checked"
         }
       ],
       "dependency_manifests": [],
-      "credential_indicators": [
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/bitbucket.sh",
-          "lines": [
-            17,
-            18,
-            19,
-            20
-          ]
-        },
-        {
-          "path": "plugins/skills/project-session-manager/lib/providers/gitea.sh",
-          "lines": [
-            17,
-            18,
-            36,
-            56,
-            69,
-            83
-          ]
-        }
-      ],
+      "credential_indicators": [],
       "path_references": [],
       "name": "project-session-manager",
       "sha256": "886d10844915cc9e54404659cd2b7c9902aa0092ad50bd9b5402a1507c77a060",
@@ -3738,39 +3645,13 @@
       "path": "plugins/skills/writer-memory/SKILL.md",
       "status": "static-only",
       "issues": [],
-      "executables": [
-        {
-          "path": "plugins/skills/writer-memory/lib/character-tracker.ts",
-          "sha256": "e97d52d0ace9162532153a9bd0b9135887683b40f71d36dc5431c25ca08e3aeb",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/writer-memory/lib/memory-manager.ts",
-          "sha256": "536d60b7164215adc2592aa22fb12de27f0f424b1c78956c4ee6d06010d7c4c9",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/writer-memory/lib/relationship-graph.ts",
-          "sha256": "cafd4eb3efe8fc4db41d6a8b94c8253f06cbfd2eaa75fe284d161112081ef27b",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/writer-memory/lib/scene-organizer.ts",
-          "sha256": "ac10096c371c11f6ef00fcd441c410dc8bf8faf3a93e2b641cc4e00270ff53a0",
-          "syntax": "not-checked"
-        },
-        {
-          "path": "plugins/skills/writer-memory/lib/synopsis-builder.ts",
-          "sha256": "c536206ed72b65f1550cc1bcb60983a2c1fc5eed91ba0aa18aac02bcf55373dc",
-          "syntax": "not-checked"
-        }
-      ],
+      "executables": [],
       "dependency_manifests": [],
       "credential_indicators": [],
       "path_references": [],
       "name": "writer-memory",
       "sha256": "f8da9933ed403caa7b142023367d950a71e0e4ccea9c859696b277e7eb5f5ebd",
-      "kind": "instruction-with-executables"
+      "kind": "instruction-only"
     }
   ],
   "duplicate_names": {

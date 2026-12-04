@@ -12,6 +12,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 from smoke_activity import Provider, free_port
 
@@ -72,7 +73,7 @@ def main():
                 time.sleep(.2)
             else:raise RuntimeError('F5 local fixture startup timeout')
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce',accept_downloads=True)
                 page=context.new_page();errors=[];external=[];requests_seen=[];workers=set()
                 page.on('pageerror',lambda e:errors.append(str(e)))
