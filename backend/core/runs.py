@@ -173,6 +173,41 @@ class RunStore:
             rows = db.execute('SELECT snapshot FROM runs ORDER BY rowid DESC LIMIT ?', (limit,)).fetchall()
         return [json.loads(row[0]) for row in rows]
 
+    def library_page(self, query='', reviews=False, before=None, limit=12):
+        """Return redacted discovery fields, with a stable newest-first cursor."""
+        conditions = []
+        params = []
+        if before is not None:
+            conditions.append('rowid < ?')
+            params.append(before)
+        if reviews:
+            conditions.append("json_extract(snapshot, '$.state') = 'WAITING_FOR_APPROVAL'")
+        where = ' WHERE ' + ' AND '.join(conditions) if conditions else ''
+        sql = """SELECT rowid, id, json_extract(snapshot,'$.goal'),
+                        json_extract(snapshot,'$.state'), json_extract(snapshot,'$.created_at'),
+                        json_extract(snapshot,'$.pending_action.proposed_at'),
+                        json_extract(snapshot,'$.pending_action.expires_at')
+                 FROM runs""" + where + ' ORDER BY rowid DESC'
+        needle = query.strip().casefold()
+        policy = self.policy_loader()
+        now = time.time()
+        items = []
+        last = None
+        with closing(self.connect()) as db:
+            for cursor, identifier, goal, state, created, issued, expires in db.execute(sql, params):
+                if reviews and not approval_is_current({'proposed_at': issued, 'expires_at': expires}, now):
+                    continue
+                item = policy.project({'id': identifier, 'goal': goal, 'state': state, 'created_at': created})
+                if reviews:
+                    item['expires_at'] = expires
+                if needle not in item['goal'].casefold():
+                    continue
+                if len(items) == limit:
+                    return {'runs': items, 'next': last}
+                items.append(item)
+                last = cursor
+        return {'runs': items, 'next': None}
+
     def _event(self, db, run_id, kind, payload):
         payload=self.policy_loader().project({k:v for k,v in payload.items() if k!='provider_messages'})
         db.execute('INSERT INTO events(run_id,type,payload,created) VALUES (?,?,?,?)',

@@ -6,7 +6,15 @@
     let rendered = null;
     let chatPanel = null;
     let fromChat = false;
-    let refreshing = false;
+    let version = 0;
+    let pendingLoads = 0;
+    let view = 'all';
+    let cursors = [null];
+    let next = null;
+    let previousRows = '';
+    let searchTimer;
+    let opener;
+    const byId = id => document.getElementById(id);
     let chatRequest = 0;
     let chatConversation = window.activeConversationId || '';
     const el = (tag, text, className) => {
@@ -28,55 +36,128 @@
         node.addEventListener('click', () => Promise.resolve(fn()).catch(showError));
         return node;
     };
-    function showError(error) { document.getElementById('runError').textContent = error.message; }
-    async function refresh() {
-        if (refreshing) return;
-        refreshing = true;
-        try {
-        const host = document.getElementById('runList');
-        const {runs} = await api('');
-        if (!selected && runs.length) selected = runs[0].id;
+    function showError(error) { byId('runError').textContent = error.message; }
+    function drawLibrary(runs) {
+        const host = byId('runList');
+        const signature = JSON.stringify([runs, selected]);
+        if (signature === previousRows) return;
+        const focused = document.activeElement?.dataset.runId;
+        previousRows = signature;
         host.replaceChildren();
-        if (!runs.length) host.append(el('p', 'No runs yet.', 'run-muted'));
         runs.forEach(run => {
-            const row = button(run.goal, async () => {selected = run.id; await refresh();});
+            const row = button(run.goal, async () => {
+                selected = run.id;
+                await refresh();
+                byId('detailHeading')?.focus();
+            });
             row.className = 'run-row' + (run.id === selected ? ' selected' : '');
-            row.append(el('small', run.state.replaceAll('_', ' ')));
+            row.dataset.runId = run.id;
+            row.setAttribute('aria-current', String(run.id === selected));
+            const date = new Date(run.created_at * 1000);
+            const meta = run.expires_at
+                ? 'Review by ' + new Date(run.expires_at * 1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})
+                : run.state.toLowerCase().replaceAll('_', ' ') + ' · ' + date.toLocaleDateString();
+            row.append(el('small', meta));
             host.append(row);
+            if (focused === run.id) row.focus({preventScroll: true});
         });
-        const detail = document.getElementById('runDetail');
-        if (!selected) return;
-        const requested = selected;
-        const run = await api('/' + requested);
-        if (selected !== requested || document.getElementById('agentWorkspace').hidden) return;
-        if (rendered !== selected) {
-            detailPanel?.dispose(); detail.replaceChildren(); rendered = selected;
-            const top = el('div', undefined, 'run-detail-top');
-            top.append(el('h2', run.goal), button('Open in chat', () => window.openTaskInChat(run.id)));
-            const state = el('span', run.state, 'run-state'); state.id = 'selectedRunState';
-            const panel = el('div'); detail.append(top, state, panel);
-            detailPanel = window.PrivateAgentActivity.mount(panel, run.id);
-        }
-        document.getElementById('selectedRunState').textContent = detailPanel?.feed.state.run.state || run.state;
-        } finally { refreshing = false; }
     }
+    async function refresh() {
+        const request = ++version;
+        pendingLoads++;
+        try {
+            await refreshLibrary(request);
+        } catch (error) {
+            if (request === version) {
+                byId('libraryStatus').textContent = 'Could not load runs. Retrying…';
+                throw error;
+            }
+        } finally { pendingLoads--; }
+    }
+    async function refreshLibrary(request) {
+        const params = new URLSearchParams({q: byId('runSearch').value.trim(), view});
+        if (cursors.at(-1)) params.set('before', cursors.at(-1));
+        const {runs, next: cursor} = await api('/library?' + params);
+        if (request !== version || byId('agentWorkspace').hidden) return;
+        next = cursor;
+        byId('libraryNext').hidden = !next;
+        byId('libraryPrevious').hidden = cursors.length === 1;
+        byId('libraryStatus').textContent = runs.length ? '' : params.get('q') ? 'No matching runs.' :
+            view === 'review' ? 'No current approvals to review.' : 'No runs yet. Start one below.';
+        if (!selected && runs.length) selected = runs[0].id;
+        drawLibrary(runs);
+        if (!selected || rendered === selected) return;
+        const run = await api('/' + encodeURIComponent(selected));
+        if (request !== version || byId('agentWorkspace').hidden) return;
+        const detail = byId('runDetail');
+        detailPanel?.dispose(); detail.replaceChildren(); rendered = selected;
+        const top = el('div', undefined, 'run-detail-top');
+        const heading = el('h2', run.goal);
+        heading.id = 'detailHeading'; heading.tabIndex = -1;
+        top.append(heading, button('Open in chat', () => window.openTaskInChat(run.id)));
+        const state = el('span', run.state.toLowerCase().replaceAll('_', ' '), 'run-state'); state.id = 'selectedRunState';
+        const panel = el('div'); detail.append(top, state, panel);
+        detailPanel = window.PrivateAgentActivity.mount(panel, run.id);
+    }
+    function loadPage() {
+        version++;
+        selected = rendered = null;
+        detailPanel?.dispose(); detailPanel = null;
+        byId('runDetail').replaceChildren(el('p', 'Select a run to see its activity.', 'run-muted'));
+        byId('libraryStatus').textContent = 'Loading runs…';
+        byId('libraryPrevious').hidden = byId('libraryNext').hidden = true;
+        drawLibrary([]);
+        refresh().catch(showError);
+    }
+    function setView(value) {
+        if (view === value) {
+            refresh().catch(showError);
+            return;
+        }
+        view = value;
+        byId('allRuns').setAttribute('aria-pressed', String(view === 'all'));
+        byId('reviewRuns').setAttribute('aria-pressed', String(view === 'review'));
+        cursors = [null];
+        loadPage();
+    }
+    byId('allRuns').onclick = () => setView('all');
+    byId('reviewRuns').onclick = () => setView('review');
+    byId('libraryNext').onclick = () => { if (next) { cursors.push(next); loadPage(); } };
+    byId('libraryPrevious').onclick = () => { if (cursors.length > 1) { cursors.pop(); loadPage(); } };
+    byId('runSearch').oninput = () => {
+        version++;
+        cursors = [null];
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadPage, 150);
+    };
     window.openAgentWorkspace = async () => {
         fromChat = false;
+        if (byId('agentWorkspace').hidden) opener = document.activeElement;
         document.body.classList.add('run-workspace-open');
         document.getElementById('agentWorkspace').hidden = false;
-        const settingsResponse = await fetch('/api/settings');
-        const settings = await settingsResponse.json();
-        document.getElementById('runPolicy').value = settings.settingRoutingPolicy || 'local_only';
+        byId('libraryStatus').textContent = 'Loading runs…';
+        byId('runSearch').focus();
+        try {
+            const response = await fetch('/api/settings');
+            if (!response.ok) throw new Error('Routing settings could not be loaded.');
+            const settings = await response.json();
+            byId('runPolicy').value = settings.settingRoutingPolicy || 'local_only';
+            updatePolicyIndicator();
+        } catch (error) { showError(error); }
+        if (byId('agentWorkspace').hidden) return;
         await refresh().catch(showError);
         await updateReasoningConsent();
+        if (byId('agentWorkspace').hidden) return;
         clearInterval(refreshTimer);
-        refreshTimer = setInterval(() => refresh().catch(showError), 2000);
+        refreshTimer = setInterval(() => { if (!pendingLoads) refresh().catch(showError); }, 2000);
     };
     window.closeAgentWorkspace = () => {
+        if (byId('agentWorkspace').hidden) return;
         fromChat = false;
         document.body.classList.remove('run-workspace-open');
         document.getElementById('agentWorkspace').hidden = true;
-        clearInterval(refreshTimer);
+        clearInterval(refreshTimer); clearTimeout(searchTimer); version++;
+        opener?.focus();
         detailPanel?.dispose(); detailPanel = null; rendered = null;
     };
     window.openScheduledRun = async id => {
@@ -145,11 +226,17 @@
     window.addEventListener('private-agent-run-projection', event => {
         if(event.detail.id===rendered) {
             const state=document.getElementById('selectedRunState');
-            if(state)state.textContent=event.detail.state||'';
+            if(state)state.textContent=(event.detail.state||'').toLowerCase().replaceAll('_', ' ');
         }
     });
+    function updatePolicyIndicator() {
+        const local = byId('runPolicy').value === 'local_only';
+        const indicator = byId('runCloudIndicator');
+        indicator.textContent = local ? 'Cloud inference disabled' : 'Cloud inference permitted by this policy';
+        indicator.classList.toggle('run-warning', !local);
+    }
     document.getElementById('runPolicy').addEventListener('change', async event => {
-        document.getElementById('runCloudIndicator').textContent = event.target.value === 'local_only' ? 'Cloud inference disabled' : 'Task content will be sent to the selected provider';
+        updatePolicyIndicator();
         try {
             const response = await fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'},
                 body:JSON.stringify({settingRoutingPolicy:event.target.value})});
