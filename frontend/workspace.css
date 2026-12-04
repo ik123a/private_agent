@@ -8,6 +8,8 @@ body.run-workspace-open {overflow:hidden;}
 .run-sidebar {border-right:1px solid var(--pa-border); padding-right:24px;}
 .run-sidebar form {display:grid; gap:12px; margin-bottom:24px;}
 .agent-workspace label {display:grid; gap:6px; font-size:13px;}
+.agent-workspace label:has(input[type="checkbox"]) {display:flex; align-items:center; gap:10px; cursor:pointer; line-height:1.45;}
+.agent-workspace input[type="checkbox"] {width:16px; height:16px; flex:0 0 auto; margin:0;}
 .agent-workspace input,.agent-workspace textarea,.agent-workspace select {width:100%; min-width:0; background:var(--pa-surface); color:var(--pa-text); padding:10px; border:1px solid var(--pa-border-strong); border-radius:4px; font:inherit;}
 .agent-workspace button {background:var(--pa-surface); color:var(--pa-text); border:1px solid var(--pa-border-strong); border-radius:4px; padding:9px 12px; cursor:pointer; font:inherit;}
 .agent-workspace button:hover {border-color:var(--pa-accent);}

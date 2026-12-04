@@ -83,3 +83,7 @@ data/*.dat
 data/*.tmp
 data/*.log
 data/generated_skills/
+*.sqlite3*
+.freebuff/
+.omo/
+docs/drafts/

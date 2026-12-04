@@ -19,7 +19,7 @@ from backend.core.router import router
 from backend.core.media import MediaEngine, MEDIA_DIR
 from backend.core.subagents import SubagentManager
 from backend.core.scheduler import cron_scheduler
-from backend.core.paths import DATA_DIR, FRONTEND_DIR, PLUGINS_DIR
+from backend.core.paths import DATA_DIR, FRONTEND_DIR, PLUGINS_DIR, workspace_root
 from backend.core.credentials import CredentialStore, SECRET_FIELDS, load_settings
 from backend.api.security import LocalSecurityMiddleware
 from backend.api.run_routes import run_router, store as run_store, engine as run_engine
@@ -114,10 +114,10 @@ async def startup_event():
 
         memory_md_path = os.path.join(DOCS_DIR, "MEMORY.md")
         if not os.path.exists(memory_md_path):
-            DocumentsManager.save_document("MEMORY.md", """# System Facts & Environment Memory
+            DocumentsManager.save_document("MEMORY.md", f"""# System Facts & Environment Memory
 
 ## Working Directory
-- **Workspace Path**: `C:/Users/SKV/Desktop/private_agent`
+- **Workspace Path**: `{workspace_root()}`
 - **OS**: Windows (PowerShell/CMD)
 
 ## Configured Tools

@@ -164,7 +164,9 @@ def main():
                 browser.close()
         finally:
             process.terminate();process.wait(timeout=20);provider.shutdown();provider.server_close();log.close()
-    (ROOT/'build/research-evidence-browser.json').write_text(json.dumps(observations,indent=2),encoding='utf-8')
+    report_path = ROOT / 'build' / 'research-evidence-browser.json'
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(observations, indent=2), encoding='utf-8')
     print(json.dumps(observations,indent=2))
 
 

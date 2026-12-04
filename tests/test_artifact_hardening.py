@@ -3,6 +3,7 @@ import sqlite3
 import uuid
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from unittest.mock import patch
 
 import test_artifact_store as fixtures
@@ -45,7 +46,7 @@ class ArtifactHardeningTests(unittest.TestCase):
     def test_staging_fault_and_database_limit(self):
         self.store.artifacts.fault=lambda at:(_ for _ in ()).throw(RuntimeError('synthetic'))
         with self.assertRaises(RuntimeError):self.propose()
-        with self.store.connect() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM artifact_drafts').fetchone()[0],0)
+        with closing(self.store.connect()) as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM artifact_drafts').fetchone()[0],0)
         self.store.artifacts.fault=lambda at:None;self.store.artifacts.database_limit=1
         with self.assertRaises(ArtifactError):self.propose()
 
@@ -62,5 +63,5 @@ class ArtifactHardeningTests(unittest.TestCase):
 
     def test_corrupt_pending_arguments_are_not_delivered_or_committed(self):
         run=self.propose();ref=run['pending_action']['arguments']['artifact_ref']
-        with self.store.connect() as db:db.execute('UPDATE artifact_drafts SET payload=? WHERE id=?',('{}',ref['draft_id']))
+        with closing(self.store.connect()) as db, db:db.execute('UPDATE artifact_drafts SET payload=? WHERE id=?',('{}',ref['draft_id']))
         with self.assertRaises(ArtifactError):self.execute(run)

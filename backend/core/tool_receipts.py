@@ -99,12 +99,30 @@ class ToolReceipt(BaseModel):
         return self
 
 
+def _ensure_max_json_depth(value, max_depth: int = 512) -> None:
+    """Reject excessively nested containers so depth limits hold across Python versions."""
+    stack = [(value, 0)]
+    while stack:
+        current, depth = stack.pop()
+        if depth > max_depth:
+            raise ValueError("tool output exceeds maximum nesting depth")
+        if isinstance(current, dict):
+            for child in current.values():
+                if isinstance(child, (dict, list, tuple)):
+                    stack.append((child, depth + 1))
+        elif isinstance(current, (list, tuple)):
+            for child in current:
+                if isinstance(child, (dict, list, tuple)):
+                    stack.append((child, depth + 1))
+
+
 def validate_verified_output(output: dict) -> dict:
     """Require an explicitly verified JSON payload and return it unchanged."""
     if not isinstance(output, dict):
         raise ValueError("tool output must be a dictionary")
     if output.get("verified") is not True:
         raise ValueError("tool output must contain verified=True")
+    _ensure_max_json_depth(output)
     try:
         json.dumps(output, sort_keys=True, separators=(",", ":"), allow_nan=False)
     except (TypeError, ValueError, OverflowError, RecursionError) as exc:

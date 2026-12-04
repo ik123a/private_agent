@@ -3,6 +3,7 @@ import json
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from starlette.requests import ClientDisconnect
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from pydantic import ValidationError
 from backend.core.artifact_models import ArtifactError,ArtifactReference,valid_conversation,valid_id
@@ -26,9 +27,21 @@ class RunEventResponse(StreamingResponse):
     send_timeout=10
 
     async def __call__(self,scope,receive,send):
+        timed_out = False
         async def bounded_send(message):
-            await asyncio.wait_for(send(message),self.send_timeout)
-        await super().__call__(scope,receive,bounded_send)
+            nonlocal timed_out
+            try:
+                await asyncio.wait_for(send(message),self.send_timeout)
+            except TimeoutError:
+                timed_out = True
+                raise
+        try:
+            await super().__call__(scope,receive,bounded_send)
+        except ClientDisconnect as exc:
+            # Python 3.11+ TimeoutError subclasses OSError, which Starlette maps to ClientDisconnect.
+            if timed_out:
+                raise TimeoutError("stream send timed out") from exc
+            raise
 
 
 class RunRequest(BaseModel):

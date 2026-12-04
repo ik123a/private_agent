@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from backend.core.runs import RunStore
 from backend.core.stream_redaction import RedactionPolicy
@@ -29,7 +30,7 @@ class StoreStreamTests(unittest.TestCase):
 
     def test_no_secrets_persist_and_sensitive_actions_rejected(self):
         self.store.update(self.run['id'],final_response='synthetic-credential')
-        with self.store.connect() as db:
+        with closing(self.store.connect()) as db:
             raw=str(db.execute('SELECT snapshot FROM runs').fetchall())+str(db.execute('SELECT payload FROM events').fetchall())
         self.assertNotIn('synthetic-credential',raw)
         with self.assertRaises(PermissionError):

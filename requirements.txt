@@ -1,6 +1,7 @@
 # Compatibility ranges, not a pinned or reproducible lock file.
 fastapi>=0.100,<1
 uvicorn>=0.23,<1
+psutil>=5.9,<8
 chromadb>=0.4,<2
 requests>=2.31,<3
 pydantic>=2,<3

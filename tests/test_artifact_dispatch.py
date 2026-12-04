@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from backend.core.runs import RunStore,RunEngine
@@ -80,7 +81,7 @@ class ArtifactDispatchTests(unittest.IsolatedAsyncioTestCase):
         result=await self.step(self.create())
         self.assertEqual(result['state'],'BLOCKED')
         self.assertNotIn('syntheticCredential',json.dumps(self.store.get(result['id'])))
-        with self.store.connect() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM artifact_drafts').fetchone()[0],0)
+        with closing(self.store.connect()) as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM artifact_drafts').fetchone()[0],0)
 
     async def test_rejected_native_batch_does_not_persist_artifact_source(self):
         assistant={'role':'assistant','tool_calls':[{'id':f'call_{n}','type':'function',

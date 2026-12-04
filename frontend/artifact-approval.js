@@ -33,6 +33,7 @@
         const choose=()=>{pre.textContent=data.files.find(f=>f.path===select.value)?.content||'';};select.addEventListener('change',choose);choose();
         const digest=make('p',data.digest);digest.style.cssText='font:11px var(--font-mono);overflow-wrap:anywhere;padding:0 16px;';
         dialog.append(header,label,pre,digest);document.body.append(dialog);current=dialog;
+        dialog.addEventListener('keydown',(event)=>{if(event.key==='Escape'){event.preventDefault();dialog.close();}});
         dialog.addEventListener('close',()=>{dialog.replaceChildren();dialog.remove();if(current===dialog)current=null;},{once:true});
         dialog.showModal();close.focus();
     }

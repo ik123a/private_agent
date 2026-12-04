@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 import uuid
+from contextlib import closing
 from pathlib import Path
 
 from backend.core.runs import RunStore
@@ -55,7 +56,7 @@ class ArtifactStoreTests(unittest.TestCase):
         run=self.propose();ref={**run['pending_action']['arguments']['artifact_ref'],'digest':'0'*64}
         with self.assertRaises(ArtifactError): self.store.commit_artifact_action(run['id'],ref)
         receipt=self.execute(run)
-        with self.store.connect() as db:
+        with closing(self.store.connect()) as db, db:
             db.execute('UPDATE artifact_files SET content_utf8=? WHERE artifact_id=?',('CORRUPT',receipt['artifact_id']))
         with self.assertRaises(ArtifactError): self.store.artifacts.get_version(receipt['artifact_id'],1)
 
@@ -72,7 +73,7 @@ class ArtifactStoreTests(unittest.TestCase):
         off=RunStore(self.path,artifacts_enabled=False)
         self.assertEqual(off.get(legacy['id']),before)
         with self.assertRaises(ArtifactError): off.create('x','ollama/test',allow_artifacts=True,conversation_id='chat_test')
-        with self.store.connect() as db:self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0],1)
+        with closing(self.store.connect()) as db:self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0],1)
         self.assertEqual(self.store.artifacts.capabilities()['preview_types'],[])
 
     def test_binding_and_cloud_disclosure(self):
@@ -85,7 +86,7 @@ class ArtifactStoreTests(unittest.TestCase):
         receipt=self.execute(self.propose())
         tables=('artifacts','artifact_versions','artifact_files','artifact_drafts','artifact_mutations')
         def rows(store):
-            with store.connect() as db:
+            with closing(store.connect()) as db:
                 return {table:db.execute('SELECT * FROM '+table+' ORDER BY rowid').fetchall() for table in tables}
         before=rows(self.store)
         off=RunStore(self.path,artifacts_enabled=False)

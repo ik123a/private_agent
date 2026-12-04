@@ -41,7 +41,8 @@ class VersionApiTests(unittest.TestCase):
             async def stream(self):
                 await asyncio.sleep(30)
                 yield b'{}'
-        endpoint=next(route.endpoint for route in self.app.routes if route.path=='/api/artifacts/{identifier}/versions' and 'POST' in route.methods)
+        routes=[sub for route in self.app.routes for sub in (route.original_router.routes if hasattr(route,'original_router') else [route])]
+        endpoint=next(route.endpoint for route in routes if getattr(route,'path',None)=='/api/artifacts/{identifier}/versions' and 'POST' in getattr(route,'methods',()))
         result=asyncio.run(endpoint(self.receipt['artifact_id'],SlowRequest()))
         self.assertEqual(result.status_code,408)
         self.assertEqual(len(self.store.artifacts.versions(self.receipt['artifact_id'])),1)

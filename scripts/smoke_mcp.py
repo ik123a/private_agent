@@ -101,7 +101,7 @@ def main():
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 page.goto(url, wait_until='domcontentloaded')
-                page.wait_for_function('typeof renderMcpServers === "function"')
+                page.wait_for_function('() => typeof renderMcpServers === "function"')
                 page.evaluate('''async () => {await privateAgentReady;
                     localStorage.setItem('mcpServers',JSON.stringify([{name:'Legacy',command:'NEVER_RUN',args:''}]));
                     toggleSettings(); switchSettingsTab('mcp'); await renderMcpServers();}''')
@@ -113,7 +113,7 @@ def main():
                 assert Fixture.calls == 0
                 page.get_by_role('button', name='Connect', exact=True).click()
                 page.get_by_role('button', name='Show tools', exact=True).click()
-                page.wait_for_function("document.getElementById('mcpServersList').textContent.includes('Echo fixture text')")
+                page.wait_for_function("() => document.getElementById('mcpServersList').textContent.includes('Echo fixture text')")
                 servers = page.evaluate("() => apiFetch('/api/mcp/servers')")['servers']
                 server_id = servers[0]['id']
                 info = page.evaluate('(id) => apiFetch(`/api/mcp/servers/${id}/tools`)', server_id)
@@ -149,7 +149,7 @@ def main():
                 page.get_by_role('button', name='Disconnect', exact=True).click()
                 page.get_by_role('button', name='Connect', exact=True).wait_for()
                 assert not errors, errors
-                assert page.evaluate("localStorage.getItem('mcpServers')").find('NEVER_RUN') >= 0
+                assert page.evaluate("() => localStorage.getItem('mcpServers')").find('NEVER_RUN') >= 0
                 browser.close()
                 print('MCP production settings/API/approval/protocol/result/disconnect verified; legacy config inert.')
         except Exception:

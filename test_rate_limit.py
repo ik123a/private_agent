@@ -11,9 +11,10 @@ import sys
 import os
 
 # Add project root to PYTHONPATH
-sys.path.insert(0, "C:/Users/SKV/Desktop/private_agent")
-os.chdir("C:/Users/SKV/Desktop/private_agent")
-os.environ["PYTHONPATH"] = "C:/Users/SKV/Desktop/private_agent"
+_REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _REPO_ROOT)
+os.chdir(_REPO_ROOT)
+os.environ["PYTHONPATH"] = _REPO_ROOT
 
 from backend.core.router import router, RateLimitError, ModelRouter
 

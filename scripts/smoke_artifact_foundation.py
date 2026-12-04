@@ -89,7 +89,7 @@ def main():
                         assert not page.evaluate('Boolean(window.__artifactExecuted)')
                         box=dialog.bounding_box();assert box['x']>=0 and box['x']+box['width']<=width+.5,box
                         page.screenshot(path=str(ROOT/f'docs/screenshots/f1-source-{theme}-{width}.png'),full_page=True)
-                        page.keyboard.press('Escape');assert page.locator('#artifactSourceReview').count()==0
+                        page.keyboard.press('Escape');page.locator('#artifactSourceReview').wait_for(state='detached')
                 page.set_viewport_size({'width':1440,'height':1000})
                 page.locator('#chatActivityHost').get_by_role('button',name='Approve action',exact=True).click()
                 page.locator('#chatActivityHost .activity-final').get_by_text('Artifact saved as inert source.',exact=True).wait_for(timeout=15000)
