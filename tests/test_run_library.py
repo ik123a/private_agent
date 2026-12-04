@@ -126,3 +126,49 @@ def test_workspace_search_and_review_in_chromium(local_library):
         expect(page.locator('#libraryStatus')).to_have_text('No current approvals to review.')
         assert not (workspace/'release-notes.md').exists()
         browser.close()
+
+@pytest.mark.parametrize('width', [1440, 390])
+@pytest.mark.parametrize('motion', ['no-preference', 'reduce'])
+def test_workspace_motion_tracks_navigation(local_library, width, motion):
+    url, store, _ = local_library
+    proposal(store, 'Pending review')
+    store.create('Latest run', 'ollama/fixture')
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel='msedge' if os.name == 'nt' else None,
+                                             executable_path=None if os.name == 'nt' else shutil.which('chromium'))
+        page = browser.new_page(viewport={'width': width, 'height': 900}, reduced_motion=motion)
+        page.add_init_script("""window.motionEvents = [];
+            document.addEventListener('animationstart', e => {
+                if (['workspace-enter','run-detail-enter'].includes(e.animationName))
+                    motionEvents.push(e.animationName);
+            });
+            document.addEventListener('transitionrun', e => {
+                if (e.target.matches('.library-views') && e.propertyName === 'transform')
+                    motionEvents.push('mode-slide');
+            });""")
+        page.goto(url)
+        page.get_by_role('button', name='Agent Workspace', exact=True).click()
+        heading = page.locator('#detailHeading')
+        expect(heading).to_have_text('Latest run')
+        if motion == 'no-preference':
+            page.wait_for_function("motionEvents.includes('run-detail-enter')")
+        else:
+            assert page.locator('.run-detail-top').evaluate('e => getComputedStyle(e).animationName') == 'none'
+        review = page.get_by_role('button', name='Needs review')
+        review.focus()
+        page.keyboard.press('Enter')
+        expect(heading).to_have_text('Pending review')
+        expect(review).to_be_focused()
+        expected = [] if motion == 'reduce' else ['mode-slide', 'run-detail-enter', 'run-detail-enter', 'workspace-enter']
+        page.wait_for_function('expected => JSON.stringify([...motionEvents].sort()) === JSON.stringify(expected)',
+                               arg=expected)
+        page.evaluate('window.mountedHeading = document.querySelector("#detailHeading")')
+        # Change the live list while retaining both the view and selected run.
+        proposal(store, 'Another pending review')
+        expect(page.locator('#runList button')).to_have_count(2)
+        review.click()
+        expect(heading).to_have_text('Pending review')
+        page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+        assert page.evaluate('mountedHeading === document.querySelector("#detailHeading")')
+        assert sorted(page.evaluate('motionEvents')) == expected
+        browser.close()

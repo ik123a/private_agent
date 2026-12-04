@@ -110,6 +110,10 @@
         refresh().catch(showError);
     }
     function setView(value) {
+        if (view === value) {
+            refresh().catch(showError);
+            return;
+        }
         view = value;
         byId('allRuns').setAttribute('aria-pressed', String(view === 'all'));
         byId('reviewRuns').setAttribute('aria-pressed', String(view === 'review'));
