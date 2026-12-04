@@ -1813,8 +1813,21 @@
     </div>
 
     <section id="agentWorkspace" class="agent-workspace" hidden aria-label="Agent Workspace">
-        <header class="run-heading"><h1>Agent Workspace</h1><button type="button" onclick="closeAgentWorkspace()">Close workspace</button></header>
-        <div class="run-layout"><aside class="run-sidebar">
+        <header class="run-heading"><div><span class="workspace-symbol" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span><h1>Agent Workspace</h1></div><button type="button" onclick="closeAgentWorkspace()">Close workspace</button></header>
+        <div class="run-layout">
+            <section class="run-library" aria-labelledby="libraryHeading">
+                <h2 id="libraryHeading">Run library</h2>
+                <div class="library-views" aria-label="Filter runs" role="group">
+                    <button type="button" id="allRuns" aria-pressed="true">All runs</button>
+                    <button type="button" id="reviewRuns" aria-pressed="false">Needs review</button>
+                </div>
+                <label class="library-search"><i aria-hidden="true" class="fa-solid fa-magnifying-glass"></i><input type="search" id="runSearch" maxlength="200" aria-label="Search run goals" placeholder="Search run goals"></label>
+                <p id="libraryStatus" role="status"></p><div id="runList"></div>
+                <div class="library-pages"><button id="libraryPrevious" type="button" hidden>Previous</button><button id="libraryNext" type="button" hidden>Next</button></div>
+            </section>
+        <main id="runDetail"><p class="run-muted">Select a run to see its activity.</p></main>
+            <section class="run-sidebar run-create" aria-labelledby="newRunHeading">
+            <h2 class="new-run-title" id="newRunHeading">New run</h2>
             <form id="runForm">
                 <label>Goal<textarea id="runGoal" required></textarea></label>
                 <label>Model<input id="runModel" value="ollama/llama3.2" required></label>
@@ -1826,8 +1839,9 @@
                 <label><input id="runReasoningConsent" type="checkbox" disabled> Show available provider reasoning</label>
                 <button type="submit">Start run</button>
             </form>
-            <p id="runError" role="alert"></p><div id="runList"></div>
-        </aside><main id="runDetail"></main></div>
+            <p id="runError" role="alert"></p>
+            </section>
+        </div>
     </section>
     <script src="app.js"></script>
     <script src="artifact-state.js"></script>

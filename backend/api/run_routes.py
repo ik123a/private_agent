@@ -1,7 +1,7 @@
 import asyncio
 import json
 from typing import Literal
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.requests import ClientDisconnect
 from pydantic import BaseModel, Field, ConfigDict, field_validator
@@ -75,6 +75,12 @@ def get_run(run_id):
 @run_router.get('')
 def list_runs():
     return {'runs': [store.public_snapshot(run['id']) for run in store.list()]}
+
+
+@run_router.get('/library')
+def run_library(q: str = Query('', max_length=200), view: Literal['all', 'review'] = 'all',
+                before: int | None = Query(None, ge=1, le=9223372036854775807)):
+    return store.library_page(q, view == 'review', before)
 
 
 @run_router.post('')
