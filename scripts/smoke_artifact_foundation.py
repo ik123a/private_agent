@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from http.server import ThreadingHTTPServer
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 from smoke_activity import Provider,free_port
 
@@ -54,7 +55,7 @@ def main():
                 time.sleep(.2)
             else:raise RuntimeError('Temporary F1 startup timeout')
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},service_workers='block',accept_downloads=True)
                 page=context.new_page();errors=[];external=[]
                 page.on('pageerror',lambda error:errors.append(str(error)))

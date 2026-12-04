@@ -2,7 +2,7 @@
 
 Status: **static-only**
 
-Skills inventoried: 141
+Skills inventoried: 140
 
 ## Limitations
 
@@ -873,15 +873,6 @@ Skills inventoried: 141
 - Credential indicator files: 0
 - Reference review: no unresolved candidates
 
-### plugins/skills/humanizer/SKILL.md
-
-- Kind: instruction-only
-- Frontmatter/issues: no static issues recorded
-- Executable files: 0
-- Dependency manifests: none local
-- Credential indicator files: 0
-- Reference review: no unresolved candidates
-
 ### plugins/skills/interpro_database/SKILL.md
 
 - Kind: instruction-with-executables
@@ -1039,9 +1030,9 @@ Skills inventoried: 141
 
 - Kind: instruction-with-executables
 - Frontmatter/issues: no static issues recorded
-- Executable files: 13
+- Executable files: 1
 - Dependency manifests: none local
-- Credential indicator files: 2
+- Credential indicator files: 0
 - Reference review: no unresolved candidates
 
 ### plugins/skills/protein_sequence_msa/SKILL.md
@@ -1298,9 +1289,9 @@ Skills inventoried: 141
 
 ### plugins/skills/writer-memory/SKILL.md
 
-- Kind: instruction-with-executables
+- Kind: instruction-only
 - Frontmatter/issues: no static issues recorded
-- Executable files: 5
+- Executable files: 0
 - Dependency manifests: none local
 - Credential indicator files: 0
 - Reference review: no unresolved candidates

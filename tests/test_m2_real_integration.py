@@ -31,6 +31,8 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+
+from scripts.browser_test_support import launch_browser
 from unittest.mock import AsyncMock
 
 import httpx
@@ -746,10 +748,7 @@ async def test_browser_flow_real_loopback(browser_runtime):
 
     def drive_browser():
         with sync_playwright() as p:
-            try:
-                browser = p.chromium.launch(headless=True)
-            except Exception:
-                browser = p.chromium.launch(channel='msedge', headless=True)
+            browser = launch_browser(p)
 
             try:
                 context = browser.new_context(service_workers='block')

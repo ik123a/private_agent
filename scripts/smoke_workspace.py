@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,7 +83,7 @@ def main():
             screenshots = ROOT / 'docs' / 'screenshots'
             screenshots.mkdir(exist_ok=True)
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(playwright)
                 page = browser.new_page(viewport={'width':1440, 'height':1000})
                 errors, external = [], []
                 page.on('pageerror', lambda error: errors.append(str(error)))

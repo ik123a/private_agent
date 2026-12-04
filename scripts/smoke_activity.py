@@ -11,6 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import requests
+from browser_test_support import launch_browser
 from playwright.sync_api import sync_playwright
 from smoke_shell import check_shell
 
@@ -72,7 +73,7 @@ def main():
             else: raise RuntimeError('Isolated startup timeout')
             screenshots=ROOT/'docs/screenshots';screenshots.mkdir(exist_ok=True)
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},service_workers='block')
                 page=context.new_page();errors=[];external=[]
                 page.on('pageerror',lambda error:errors.append(str(error)))

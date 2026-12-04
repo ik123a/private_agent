@@ -23,6 +23,7 @@ from backend.core.paths import DATA_DIR, FRONTEND_DIR, PLUGINS_DIR, workspace_ro
 from backend.core.credentials import CredentialStore, SECRET_FIELDS, load_settings
 from backend.api.security import LocalSecurityMiddleware
 from backend.api.run_routes import run_router, store as run_store, engine as run_engine
+from backend.api.file_edit_routes import build_file_edit_router
 from backend.api.artifact_routes import build_artifact_router
 from backend.api.mcp_routes import build_mcp_router
 from backend.core.mcp_client import MCPManager
@@ -47,6 +48,7 @@ app.add_middleware(
 )
 app.add_middleware(LocalSecurityMiddleware)
 app.include_router(run_router)
+app.include_router(build_file_edit_router())
 app.include_router(build_artifact_router(lambda:run_store))
 mcp_manager = MCPManager(DATA_DIR / 'mcp_servers.json')
 run_engine.registry.mcp = mcp_manager

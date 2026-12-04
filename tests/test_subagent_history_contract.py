@@ -17,6 +17,8 @@ import threading
 import unittest
 from pathlib import Path
 
+from scripts.browser_test_support import launch_browser
+
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'frontend' / 'app.js'
 INDEX = ROOT / 'frontend' / 'index.html'
@@ -208,10 +210,7 @@ class SubagentHistoryContractTests(unittest.TestCase):
 
         try:
             with sync_playwright() as p:
-                try:
-                    browser = p.chromium.launch(headless=True)
-                except Exception:
-                    browser = p.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(p)
                 try:
                     context = browser.new_context(service_workers='block')
                     page = context.new_page()
