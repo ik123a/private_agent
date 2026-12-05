@@ -146,7 +146,10 @@ def check_sqlite_schemas(data_dir: Path) -> CheckResult:
                     r[0]
                     for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
                 }
-                missing = [t for t in required_tables if t not in tables]
+                req = list(required_tables)
+                if filename == "mausbot.sqlite3" and user_ver >= 2:
+                    req.extend(["contexts", "channel_members", "channel_messages"])
+                missing = [t for t in req if t not in tables]
                 if missing:
                     return CheckResult(
                         "sqlite_schemas",

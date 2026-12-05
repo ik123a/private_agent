@@ -1,6 +1,7 @@
 """OpenMausBot / MausBot capabilities: Bot contacts, Departments/Channels, Auto-routing, Permission Broker, Webhook Triggers & Playbooks."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -14,17 +15,55 @@ from pathlib import Path
 from typing import Any
 
 from backend.core import paths as core_paths
-from backend.core.router import DEFAULT_NVIDIA_CHAT_MODEL
 
 try:
     import yaml  # type: ignore
 except ImportError:  # pragma: no cover - lightweight YAML fallback used if PyYAML missing
     yaml = None
 
-COMPUTER_MODES = {"host_workspace", "isolated_sandbox", "browser_viewport"}
+DEFAULT_LOCAL_BOT_MODEL = "ollama/qwen2.5:3b"
+DEFAULT_DECISION_MODEL = "ollama/qwen2.5:3b"
+CHANNEL_KINDS = {"dm", "group"}
+RESPONDER_RULES = {"lead", "mentions_only", "auto"}
+COMPUTER_MODES = {"host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "docker", "ssh", "cloud"}
 ACCESS_MODES = {"ask", "full_access", "read_only"}
-RESPONDER_MODES = {"manual", "mention", "auto"}
-VOICE_PROVIDERS = {"browser", "none"}
+RESPONDER_MODES = {"manual", "mention", "auto", "lead", "mentions_only"}
+VOICE_PROVIDERS = {"browser", "none", "sapi", "openai", "elevenlabs"}
+
+
+def load_chief_of_staff_persona() -> str:
+    builtin = core_paths.PROJECT_ROOT / "backend" / "bots" / "builtin" / "chief_of_staff.md"
+    if builtin.is_file():
+        return builtin.read_text(encoding="utf-8").strip()
+    return (
+        "You are the Chief of Staff (@chief). Plan and delegate unaddressed group tasks to member bots "
+        "and return one consolidated answer with a Who did what section."
+    )
+
+
+def _infer_provider(model_id: str | None) -> str:
+    raw = (model_id or DEFAULT_LOCAL_BOT_MODEL).strip()
+    if "/" in raw:
+        return raw.split("/", 1)[0].lower()
+    return "ollama"
+
+
+def _norm_responder_rule(mode: str | None) -> str:
+    val = (mode or "auto").strip().lower()
+    if val in ("manual", "lead"):
+        return "lead"
+    if val in ("mention", "mentions_only"):
+        return "mentions_only"
+    return "auto"
+
+
+def _legacy_responder_mode(rule: str | None) -> str:
+    val = (rule or "auto").strip().lower()
+    if val in ("lead", "manual"):
+        return "manual"
+    if val in ("mentions_only", "mention"):
+        return "mention"
+    return "auto"
 
 _BOT_PALETTE = [
     "#818cf8",  # indigo
@@ -167,20 +206,38 @@ class MausBotStore:
     def _init_schema(self, conn: sqlite3.Connection) -> None:
         conn.executescript(
             """
+            CREATE TABLE IF NOT EXISTS contexts (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                icon TEXT NOT NULL DEFAULT '',
+                created_at REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS bots (
                 id TEXT PRIMARY KEY,
                 slug TEXT UNIQUE NOT NULL,
+                handle TEXT DEFAULT '',
                 name TEXT NOT NULL,
+                avatar TEXT DEFAULT '',
                 tagline TEXT NOT NULL DEFAULT '',
                 color TEXT NOT NULL DEFAULT '#818cf8',
                 avatar_initials TEXT NOT NULL DEFAULT 'MB',
+                provider TEXT NOT NULL DEFAULT 'ollama',
                 model_id TEXT NOT NULL,
+                routing_policy TEXT NOT NULL DEFAULT 'local_only',
                 instructions TEXT NOT NULL DEFAULT '',
+                persona_md TEXT NOT NULL DEFAULT '',
+                working_folder TEXT NOT NULL DEFAULT '',
                 computer_mode TEXT NOT NULL DEFAULT 'host_workspace',
+                computer_backend TEXT NOT NULL DEFAULT 'host_workspace',
                 access_mode TEXT NOT NULL DEFAULT 'ask',
+                enabled_toolsets TEXT NOT NULL DEFAULT '[]',
+                enabled_connectors TEXT NOT NULL DEFAULT '[]',
                 voice_provider TEXT NOT NULL DEFAULT 'browser',
+                voice_profile TEXT NOT NULL DEFAULT 'browser',
                 memory_notes TEXT NOT NULL DEFAULT '',
                 pinned INTEGER NOT NULL DEFAULT 0,
+                hidden INTEGER NOT NULL DEFAULT 0,
                 muted INTEGER NOT NULL DEFAULT 0,
                 unread_count INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'idle',
@@ -192,17 +249,42 @@ class MausBotStore:
                 id TEXT PRIMARY KEY,
                 slug TEXT UNIQUE NOT NULL,
                 name TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'group',
+                context_id TEXT NOT NULL DEFAULT 'work',
                 department TEXT NOT NULL DEFAULT 'Workspace',
                 instructions TEXT NOT NULL DEFAULT '',
+                shared_instructions_md TEXT NOT NULL DEFAULT '',
                 working_dir TEXT NOT NULL DEFAULT '',
+                working_folder TEXT NOT NULL DEFAULT '',
                 member_bot_ids TEXT NOT NULL DEFAULT '[]',
                 lead_bot_id TEXT NOT NULL DEFAULT '',
                 responder_mode TEXT NOT NULL DEFAULT 'auto',
+                responder_rule TEXT NOT NULL DEFAULT 'auto',
                 pinned INTEGER NOT NULL DEFAULT 0,
                 archived INTEGER NOT NULL DEFAULT 0,
                 created_at REAL NOT NULL,
                 updated_at REAL NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS channel_members (
+                channel_id TEXT NOT NULL,
+                bot_id TEXT NOT NULL,
+                PRIMARY KEY (channel_id, bot_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS channel_messages (
+                id TEXT PRIMARY KEY,
+                channel_id TEXT NOT NULL,
+                author_type TEXT NOT NULL,
+                author_id TEXT NOT NULL,
+                run_id TEXT DEFAULT NULL,
+                body_md TEXT NOT NULL,
+                attachments TEXT NOT NULL DEFAULT '[]',
+                created_at REAL NOT NULL,
+                read_at REAL DEFAULT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_channel_messages_chan
+                ON channel_messages(channel_id, created_at);
 
             CREATE TABLE IF NOT EXISTS maus_messages (
                 id TEXT PRIMARY KEY,
@@ -272,14 +354,72 @@ class MausBotStore:
             );
             """
         )
+        # Migrate existing v0/v1 databases safely before bumping PRAGMA user_version = 2
+        self._migrate_v2(conn)
+        if conn.execute("SELECT COUNT(*) FROM contexts").fetchone()[0] == 0:
+            now = time.time()
+            conn.execute("INSERT OR IGNORE INTO contexts(id, name, icon, created_at) VALUES (?, ?, ?, ?)", ("work", "Work", "briefcase", now))
+            conn.execute("INSERT OR IGNORE INTO contexts(id, name, icon, created_at) VALUES (?, ?, ?, ?)", ("personal", "Personal", "user", now))
         # Seed defaults only when bots table is empty
         count = conn.execute("SELECT COUNT(*) FROM bots").fetchone()[0]
         if count == 0:
             self._seed_defaults(conn)
+        self._sync_channel_members(conn)
+        conn.execute("PRAGMA user_version = 2")
         conn.commit()
+
+    def _migrate_v2(self, conn: sqlite3.Connection) -> None:
+        bot_cols = {r[1] for r in conn.execute("PRAGMA table_info(bots)").fetchall()}
+        for col, ddl in (
+            ("handle", "TEXT DEFAULT ''"),
+            ("avatar", "TEXT DEFAULT ''"),
+            ("provider", "TEXT NOT NULL DEFAULT 'ollama'"),
+            ("routing_policy", "TEXT NOT NULL DEFAULT 'local_only'"),
+            ("persona_md", "TEXT NOT NULL DEFAULT ''"),
+            ("working_folder", "TEXT NOT NULL DEFAULT ''"),
+            ("computer_backend", "TEXT NOT NULL DEFAULT 'host_workspace'"),
+            ("enabled_toolsets", "TEXT NOT NULL DEFAULT '[]'"),
+            ("enabled_connectors", "TEXT NOT NULL DEFAULT '[]'"),
+            ("voice_profile", "TEXT NOT NULL DEFAULT 'browser'"),
+            ("hidden", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if col not in bot_cols:
+                conn.execute(f"ALTER TABLE bots ADD COLUMN {col} {ddl}")
+        conn.execute("UPDATE bots SET handle = slug WHERE COALESCE(handle, '') = ''")
+        conn.execute("UPDATE bots SET persona_md = instructions WHERE COALESCE(persona_md, '') = ''")
+        conn.execute("UPDATE bots SET computer_backend = computer_mode WHERE COALESCE(computer_backend, '') = ''")
+        conn.execute("UPDATE bots SET voice_profile = voice_provider WHERE COALESCE(voice_profile, '') = ''")
+
+        ch_cols = {r[1] for r in conn.execute("PRAGMA table_info(channels)").fetchall()}
+        for col, ddl in (
+            ("kind", "TEXT NOT NULL DEFAULT 'group'"),
+            ("context_id", "TEXT NOT NULL DEFAULT 'work'"),
+            ("shared_instructions_md", "TEXT NOT NULL DEFAULT ''"),
+            ("working_folder", "TEXT NOT NULL DEFAULT ''"),
+            ("responder_rule", "TEXT NOT NULL DEFAULT 'auto'"),
+        ):
+            if col not in ch_cols:
+                conn.execute(f"ALTER TABLE channels ADD COLUMN {col} {ddl}")
+        conn.execute("UPDATE channels SET shared_instructions_md = instructions WHERE COALESCE(shared_instructions_md, '') = ''")
+        conn.execute("UPDATE channels SET working_folder = working_dir WHERE COALESCE(working_folder, '') = ''")
+
+    def _sync_channel_members(self, conn: sqlite3.Connection) -> None:
+        rows = conn.execute("SELECT id, member_bot_ids FROM channels").fetchall()
+        for row in rows:
+            try:
+                members = json.loads(row["member_bot_ids"] or "[]")
+            except ValueError:
+                members = []
+            for bid in members:
+                if conn.execute("SELECT 1 FROM bots WHERE id=?", (bid,)).fetchone():
+                    conn.execute(
+                        "INSERT OR IGNORE INTO channel_members(channel_id, bot_id) VALUES (?, ?)",
+                        (row["id"], bid),
+                    )
 
     def _seed_defaults(self, conn: sqlite3.Connection) -> None:
         now = time.time()
+        chief_persona = load_chief_of_staff_persona()
         default_bots = [
             (
                 "chief",
@@ -288,8 +428,8 @@ class MausBotStore:
                 "Coordinates teammates, plans sprints, and routes questions",
                 "#818cf8",
                 "CS",
-                DEFAULT_NVIDIA_CHAT_MODEL,
-                "You are the Chief of Staff. Coordinate work across @coder and @researcher cleanly and keep answers concise.",
+                DEFAULT_LOCAL_BOT_MODEL,
+                chief_persona,
                 "host_workspace",
                 "ask",
                 "browser",
@@ -303,7 +443,7 @@ class MausBotStore:
                 "Writes, patches, tests, and debugs workspace code",
                 "#10b981",
                 "CB",
-                DEFAULT_NVIDIA_CHAT_MODEL,
+                DEFAULT_LOCAL_BOT_MODEL,
                 "You are Codex Builder, a senior engineer focused on minimal diffs, patch_file edits, and real test verification.",
                 "host_workspace",
                 "ask",
@@ -318,7 +458,7 @@ class MausBotStore:
                 "Researches files, benchmarks models, and verifies claims",
                 "#38bdf8",
                 "DA",
-                DEFAULT_NVIDIA_CHAT_MODEL,
+                DEFAULT_LOCAL_BOT_MODEL,
                 "You are Deep Analyst. Search files carefully, cite exact evidence, and never guess unverified claims.",
                 "isolated_sandbox",
                 "read_only",
@@ -331,12 +471,17 @@ class MausBotStore:
             conn.execute(
                 """
                 INSERT INTO bots(
-                    id, slug, name, tagline, color, avatar_initials, model_id,
-                    instructions, computer_mode, access_mode, voice_provider,
-                    memory_notes, pinned, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, slug, handle, name, avatar, tagline, color, avatar_initials,
+                    provider, model_id, routing_policy, instructions, persona_md,
+                    computer_mode, computer_backend, access_mode, voice_provider,
+                    voice_profile, memory_notes, pinned, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (*row, now, now),
+                (
+                    row[0], row[1], row[1], row[2], row[5], row[3], row[4], row[5],
+                    _infer_provider(row[6]), row[6], "local_only", row[7], row[7],
+                    row[8], row[8], row[9], row[10], row[10], row[11], row[12], now, now,
+                ),
             )
 
         default_channels = [
@@ -344,11 +489,14 @@ class MausBotStore:
                 "general",
                 "general",
                 "#general",
+                "group",
+                "work",
                 "Workspace",
                 "General collaborative room. Auto routing dispatches to @chief, @coder, or @researcher.",
                 "",
                 json.dumps(["chief", "coder", "researcher"]),
                 "chief",
+                "auto",
                 "auto",
                 1,
             ),
@@ -356,12 +504,15 @@ class MausBotStore:
                 "engineering",
                 "engineering",
                 "#engineering",
+                "group",
+                "work",
                 "Engineering",
                 "Implementation & code review channel. Mention @coder or @researcher for targeted runs.",
                 "",
                 json.dumps(["coder", "researcher"]),
                 "coder",
                 "mention",
+                "mentions_only",
                 0,
             ),
         ]
@@ -369,30 +520,54 @@ class MausBotStore:
             conn.execute(
                 """
                 INSERT INTO channels(
-                    id, slug, name, department, instructions, working_dir,
-                    member_bot_ids, lead_bot_id, responder_mode, pinned,
-                    created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, slug, name, kind, context_id, department, instructions,
+                    shared_instructions_md, working_dir, working_folder,
+                    member_bot_ids, lead_bot_id, responder_mode, responder_rule,
+                    pinned, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (*ch, now, now),
+                (
+                    ch[0], ch[1], ch[2], ch[3], ch[4], ch[5], ch[6], ch[6],
+                    ch[7], ch[7], ch[8], ch[9], ch[10], ch[11], ch[12], now, now,
+                ),
             )
+            for bid in json.loads(ch[8]):
+                conn.execute("INSERT OR IGNORE INTO channel_members(channel_id, bot_id) VALUES (?, ?)", (ch[0], bid))
 
     @staticmethod
     def _bot_row(row: sqlite3.Row) -> dict[str, Any]:
+        def _json_list(val: Any) -> list[str]:
+            try:
+                loaded = json.loads(val or "[]")
+                return loaded if isinstance(loaded, list) else []
+            except (ValueError, TypeError):
+                return []
+
         return {
             "id": row["id"],
             "slug": row["slug"],
+            "handle": row["handle"] or row["slug"],
             "name": row["name"],
+            "avatar": row["avatar"] or row["avatar_initials"],
             "tagline": row["tagline"],
             "color": row["color"],
             "avatar_initials": row["avatar_initials"],
+            "provider": row["provider"] or _infer_provider(row["model_id"]),
             "model_id": row["model_id"],
+            "routing_policy": row["routing_policy"] or "local_only",
             "instructions": row["instructions"],
+            "persona_md": row["persona_md"] or row["instructions"],
+            "working_folder": row["working_folder"] or "",
             "computer_mode": row["computer_mode"],
+            "computer_backend": row["computer_backend"] or row["computer_mode"],
             "access_mode": row["access_mode"],
+            "enabled_toolsets": _json_list(row["enabled_toolsets"]),
+            "enabled_connectors": _json_list(row["enabled_connectors"]),
             "voice_provider": row["voice_provider"],
+            "voice_profile": row["voice_profile"] or row["voice_provider"],
             "memory_notes": row["memory_notes"],
             "pinned": bool(row["pinned"]),
+            "hidden": bool(row["hidden"]),
             "muted": bool(row["muted"]),
             "unread_count": int(row["unread_count"]),
             "status": row["status"],
@@ -406,36 +581,81 @@ class MausBotStore:
             members = json.loads(row["member_bot_ids"] or "[]")
         except ValueError:
             members = []
+        rule = row["responder_rule"] or _norm_responder_rule(row["responder_mode"])
         return {
             "id": row["id"],
             "slug": row["slug"],
             "name": row["name"],
+            "kind": row["kind"] or "group",
+            "context_id": row["context_id"] or "work",
             "department": row["department"],
             "instructions": row["instructions"],
+            "shared_instructions_md": row["shared_instructions_md"] or row["instructions"],
             "working_dir": row["working_dir"],
+            "working_folder": row["working_folder"] or row["working_dir"],
             "member_bot_ids": members if isinstance(members, list) else [],
             "lead_bot_id": row["lead_bot_id"],
             "responder_mode": row["responder_mode"],
+            "responder_rule": rule,
             "pinned": bool(row["pinned"]),
             "archived": bool(row["archived"]),
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
         }
 
-    # --- Bots API ---
-    def list_bots(self) -> list[dict[str, Any]]:
+    # --- Contexts API ---
+    def list_contexts(self) -> list[dict[str, Any]]:
         with closing(self._connect()) as conn:
-            rows = conn.execute(
-                "SELECT * FROM bots ORDER BY pinned DESC, created_at ASC"
-            ).fetchall()
+            return [dict(r) for r in conn.execute("SELECT * FROM contexts ORDER BY created_at ASC").fetchall()]
+
+    def create_context(self, name: str, icon: str = "folder") -> dict[str, Any]:
+        clean = (name or "").strip()
+        if not clean:
+            raise ValueError("Context name is required.")
+        cid = _slugify(clean, "ctx")
+        now = time.time()
+        with closing(self._connect()) as conn, conn:
+            if conn.execute("SELECT 1 FROM contexts WHERE id=?", (cid,)).fetchone():
+                cid = f"{cid}-{uuid.uuid4().hex[:4]}"
+            conn.execute("INSERT INTO contexts(id, name, icon, created_at) VALUES (?, ?, ?, ?)", (cid, clean, icon or "folder", now))
+            row = conn.execute("SELECT * FROM contexts WHERE id=?", (cid,)).fetchone()
+            return dict(row)
+
+    def update_context(self, context_id: str, name: str, icon: str | None = None) -> dict[str, Any]:
+        with closing(self._connect()) as conn, conn:
+            row = conn.execute("SELECT * FROM contexts WHERE id=?", (context_id,)).fetchone()
+            if not row:
+                raise KeyError("Context not found.")
+            conn.execute(
+                "UPDATE contexts SET name = ?, icon = ? WHERE id = ?",
+                ((name or row["name"]).strip(), icon if icon is not None else row["icon"], context_id),
+            )
+            return dict(conn.execute("SELECT * FROM contexts WHERE id=?", (context_id,)).fetchone())
+
+    def delete_context(self, context_id: str) -> bool:
+        if context_id == "work":
+            raise ValueError("Default Work context cannot be deleted.")
+        with closing(self._connect()) as conn, conn:
+            conn.execute("UPDATE channels SET context_id = 'work' WHERE context_id = ?", (context_id,))
+            cur = conn.execute("DELETE FROM contexts WHERE id = ?", (context_id,))
+            return cur.rowcount > 0
+
+    # --- Bots API ---
+    def list_bots(self, include_hidden: bool = False) -> list[dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            sql = "SELECT * FROM bots"
+            if not include_hidden:
+                sql += " WHERE hidden = 0"
+            sql += " ORDER BY pinned DESC, created_at ASC"
+            rows = conn.execute(sql).fetchall()
             return [self._bot_row(r) for r in rows]
 
     def get_bot(self, bot_id_or_slug: str) -> dict[str, Any] | None:
         key = (bot_id_or_slug or "").strip().lstrip("@").lower()
         with closing(self._connect()) as conn:
             row = conn.execute(
-                "SELECT * FROM bots WHERE lower(id) = ? OR lower(slug) = ?",
-                (key, key),
+                "SELECT * FROM bots WHERE lower(id) = ? OR lower(slug) = ? OR lower(handle) = ?",
+                (key, key, key),
             ).fetchone()
             return self._bot_row(row) if row else None
 
@@ -444,27 +664,47 @@ class MausBotStore:
         *,
         name: str,
         slug: str | None = None,
+        handle: str | None = None,
+        avatar: str = "",
         tagline: str = "",
         color: str | None = None,
+        provider: str | None = None,
         model_id: str | None = None,
+        routing_policy: str = "local_only",
         instructions: str = "",
+        persona_md: str = "",
+        working_folder: str = "",
         computer_mode: str = "host_workspace",
+        computer_backend: str | None = None,
         access_mode: str = "ask",
+        enabled_toolsets: list[str] | None = None,
+        enabled_connectors: list[str] | None = None,
         voice_provider: str = "browser",
+        voice_profile: str | None = None,
         memory_notes: str = "",
         pinned: bool = False,
+        hidden: bool = False,
     ) -> dict[str, Any]:
         clean_name = (name or "").strip()
         if not clean_name:
             raise ValueError("Bot name is required.")
-        if computer_mode not in COMPUTER_MODES:
-            raise ValueError(f"Unsupported computer_mode: {computer_mode}")
+        chosen_computer = computer_backend or computer_mode
+        if chosen_computer not in COMPUTER_MODES:
+            raise ValueError(f"Unsupported computer_mode: {chosen_computer}")
         if access_mode not in ACCESS_MODES:
             raise ValueError(f"Unsupported access_mode: {access_mode}")
-        if voice_provider not in VOICE_PROVIDERS:
-            voice_provider = "browser"
+        chosen_voice = voice_profile or voice_provider
+        if chosen_voice not in VOICE_PROVIDERS:
+            chosen_voice = "browser"
 
-        base_slug = _slugify(slug or clean_name, "bot")
+        chosen_model = (model_id or DEFAULT_LOCAL_BOT_MODEL).strip()
+        chosen_provider = (provider or _infer_provider(chosen_model)).strip().lower()
+        chosen_policy = (routing_policy or "local_only").strip()
+        if chosen_provider != "ollama" and chosen_policy == "local_only":
+            chosen_policy = "nvidia_only" if chosen_provider == "nvidia" else "balanced"
+        chosen_persona = (persona_md or instructions or "").strip()
+
+        base_slug = _slugify(handle or slug or clean_name, "bot")
         now = time.time()
         with closing(self._connect()) as conn, conn:
             existing_slugs = {
@@ -477,28 +717,43 @@ class MausBotStore:
                 suffix += 1
             bot_id = unique_slug if conn.execute("SELECT 1 FROM bots WHERE id=?", (unique_slug,)).fetchone() is None else f"{unique_slug}-{uuid.uuid4().hex[:4]}"
             chosen_color = color or _BOT_PALETTE[len(existing_slugs) % len(_BOT_PALETTE)]
+            initials = _initials(clean_name)
+            chosen_avatar = (avatar or initials).strip()
             conn.execute(
                 """
                 INSERT INTO bots(
-                    id, slug, name, tagline, color, avatar_initials, model_id,
-                    instructions, computer_mode, access_mode, voice_provider,
-                    memory_notes, pinned, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, slug, handle, name, avatar, tagline, color, avatar_initials,
+                    provider, model_id, routing_policy, instructions, persona_md,
+                    working_folder, computer_mode, computer_backend, access_mode,
+                    enabled_toolsets, enabled_connectors, voice_provider, voice_profile,
+                    memory_notes, pinned, hidden, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     bot_id,
                     unique_slug,
+                    unique_slug,
                     clean_name,
+                    chosen_avatar,
                     tagline.strip(),
                     chosen_color,
-                    _initials(clean_name),
-                    (model_id or DEFAULT_NVIDIA_CHAT_MODEL).strip(),
-                    instructions.strip(),
-                    computer_mode,
+                    initials,
+                    chosen_provider,
+                    chosen_model,
+                    chosen_policy,
+                    chosen_persona,
+                    chosen_persona,
+                    working_folder.strip(),
+                    chosen_computer,
+                    chosen_computer,
                     access_mode,
-                    voice_provider,
+                    json.dumps(list(enabled_toolsets or [])),
+                    json.dumps(list(enabled_connectors or [])),
+                    chosen_voice,
+                    chosen_voice,
                     memory_notes.strip(),
                     1 if pinned else 0,
+                    1 if hidden else 0,
                     now,
                     now,
                 ),
@@ -513,15 +768,25 @@ class MausBotStore:
             raise KeyError("Bot not found.")
         allowed = {
             "name",
+            "avatar",
             "tagline",
             "color",
+            "provider",
             "model_id",
+            "routing_policy",
             "instructions",
+            "persona_md",
+            "working_folder",
             "computer_mode",
+            "computer_backend",
             "access_mode",
+            "enabled_toolsets",
+            "enabled_connectors",
             "voice_provider",
+            "voice_profile",
             "memory_notes",
             "pinned",
+            "hidden",
             "muted",
             "unread_count",
             "status",
@@ -530,19 +795,36 @@ class MausBotStore:
         for k, v in (patch or {}).items():
             if k not in allowed:
                 continue
-            if k == "computer_mode" and v not in COMPUTER_MODES:
-                raise ValueError(f"Unsupported computer_mode: {v}")
-            if k == "access_mode" and v not in ACCESS_MODES:
-                raise ValueError(f"Unsupported access_mode: {v}")
-            if k == "voice_provider" and v not in VOICE_PROVIDERS:
-                raise ValueError(f"Unsupported voice_provider: {v}")
-            if k in ("pinned", "muted"):
+            if k in ("computer_mode", "computer_backend"):
+                if v not in COMPUTER_MODES:
+                    raise ValueError(f"Unsupported computer_mode: {v}")
+                updates["computer_mode"] = v
+                updates["computer_backend"] = v
+            elif k == "access_mode":
+                if v not in ACCESS_MODES:
+                    raise ValueError(f"Unsupported access_mode: {v}")
+                updates[k] = v
+            elif k in ("voice_provider", "voice_profile"):
+                if v not in VOICE_PROVIDERS:
+                    raise ValueError(f"Unsupported voice_provider: {v}")
+                updates["voice_provider"] = v
+                updates["voice_profile"] = v
+            elif k in ("instructions", "persona_md"):
+                updates["instructions"] = str(v)
+                updates["persona_md"] = str(v)
+            elif k in ("enabled_toolsets", "enabled_connectors"):
+                updates[k] = json.dumps(list(v or []))
+            elif k in ("pinned", "hidden", "muted"):
                 updates[k] = 1 if v else 0
             else:
                 updates[k] = v
+        if "model_id" in updates and "provider" not in updates:
+            updates["provider"] = _infer_provider(str(updates["model_id"]))
         if "name" in updates and str(updates["name"]).strip():
             updates["name"] = str(updates["name"]).strip()
             updates["avatar_initials"] = _initials(updates["name"])
+            if "avatar" not in updates:
+                updates["avatar"] = updates["avatar_initials"]
         if not updates:
             return existing
         updates["updated_at"] = time.time()
@@ -561,12 +843,18 @@ class MausBotStore:
         return self.create_bot(
             name=f"{src['name']} Copy",
             slug=f"{src['slug']}-copy",
+            avatar=src["avatar"],
             tagline=src["tagline"],
             color=src["color"],
+            provider=src["provider"],
             model_id=src["model_id"],
-            instructions=src["instructions"],
+            routing_policy=src["routing_policy"],
+            persona_md=src["persona_md"],
+            working_folder=src["working_folder"],
             computer_mode=src["computer_mode"],
             access_mode=src["access_mode"],
+            enabled_toolsets=src["enabled_toolsets"],
+            enabled_connectors=src["enabled_connectors"],
             voice_provider=src["voice_provider"],
             memory_notes=src["memory_notes"],
             pinned=False,
@@ -579,6 +867,7 @@ class MausBotStore:
         bid = existing["id"]
         with closing(self._connect()) as conn, conn:
             conn.execute("DELETE FROM bots WHERE id = ?", (bid,))
+            conn.execute("DELETE FROM channel_members WHERE bot_id = ?", (bid,))
             conn.execute("DELETE FROM maus_allow_rules WHERE bot_id = ?", (bid,))
             conn.execute("DELETE FROM maus_triggers WHERE bot_id = ?", (bid,))
             # Scrub deleted bot from channels
@@ -592,6 +881,10 @@ class MausBotStore:
         return True
 
     def get_bot_workspace_dir(self, bot: dict[str, Any]) -> Path:
+        if bot.get("working_folder"):
+            wf = Path(bot["working_folder"])
+            if wf.exists() and wf.is_dir():
+                return wf
         if bot.get("computer_mode") == "isolated_sandbox":
             sb_dir = self.resolved_path().parent / "maus_sandboxes" / bot["id"]
             sb_dir.mkdir(parents=True, exist_ok=True)
@@ -599,13 +892,18 @@ class MausBotStore:
         return Path(core_paths.workspace_root())
 
     # --- Departments & Channels ---
-    def list_channels(self, include_archived: bool = False) -> list[dict[str, Any]]:
+    def list_channels(self, include_archived: bool = False, context_id: str | None = None) -> list[dict[str, Any]]:
         with closing(self._connect()) as conn:
-            sql = "SELECT * FROM channels"
+            clauses = []
+            params: list[Any] = []
             if not include_archived:
-                sql += " WHERE archived = 0"
-            sql += " ORDER BY pinned DESC, department ASC, created_at ASC"
-            return [self._channel_row(r) for r in conn.execute(sql).fetchall()]
+                clauses.append("archived = 0")
+            if context_id:
+                clauses.append("context_id = ?")
+                params.append(context_id)
+            where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+            sql = f"SELECT * FROM channels{where} ORDER BY pinned DESC, department ASC, created_at ASC"
+            return [self._channel_row(r) for r in conn.execute(sql, params).fetchall()]
 
     def get_channel(self, channel_id_or_slug: str) -> dict[str, Any] | None:
         key = (channel_id_or_slug or "").strip().lstrip("#").lower()
@@ -620,25 +918,34 @@ class MausBotStore:
         self,
         *,
         name: str,
+        kind: str = "group",
+        context_id: str = "work",
         department: str = "Workspace",
         instructions: str = "",
+        shared_instructions_md: str = "",
         working_dir: str = "",
+        working_folder: str = "",
         member_bot_ids: list[str] | None = None,
         lead_bot_id: str = "",
         responder_mode: str = "auto",
+        responder_rule: str | None = None,
         pinned: bool = False,
     ) -> dict[str, Any]:
         raw_name = (name or "").strip()
         if not raw_name:
             raise ValueError("Channel name is required.")
-        display_name = raw_name if raw_name.startswith("#") else f"#{raw_name}"
-        if responder_mode not in RESPONDER_MODES:
-            raise ValueError(f"Unsupported responder_mode: {responder_mode}")
-        bots = {b["id"]: b for b in self.list_bots()}
+        if kind not in CHANNEL_KINDS:
+            raise ValueError(f"Unsupported channel kind: {kind}")
+        display_name = raw_name if (raw_name.startswith("#") or kind == "dm") else f"#{raw_name}"
+        rule = _norm_responder_rule(responder_rule or responder_mode)
+        legacy_mode = _legacy_responder_mode(rule)
+        bots = {b["id"]: b for b in self.list_bots(include_hidden=True)}
         members = [bid for bid in (member_bot_ids or []) if bid in bots]
         if not members and bots:
             members = [next(iter(bots.keys()))]
         lead = lead_bot_id if lead_bot_id in members else (members[0] if members else "")
+        shared = (shared_instructions_md or instructions or "").strip()
+        wdir = (working_folder or working_dir or "").strip()
         base_slug = _slugify(raw_name.lstrip("#"), "channel")
         now = time.time()
         with closing(self._connect()) as conn, conn:
@@ -652,26 +959,34 @@ class MausBotStore:
             conn.execute(
                 """
                 INSERT INTO channels(
-                    id, slug, name, department, instructions, working_dir,
-                    member_bot_ids, lead_bot_id, responder_mode, pinned,
-                    created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    id, slug, name, kind, context_id, department, instructions,
+                    shared_instructions_md, working_dir, working_folder,
+                    member_bot_ids, lead_bot_id, responder_mode, responder_rule,
+                    pinned, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     cid,
                     unique_slug,
                     display_name,
+                    kind,
+                    (context_id or "work").strip(),
                     (department or "Workspace").strip(),
-                    instructions.strip(),
-                    working_dir.strip(),
+                    shared,
+                    shared,
+                    wdir,
+                    wdir,
                     json.dumps(members),
                     lead,
-                    responder_mode,
+                    legacy_mode,
+                    rule,
                     1 if pinned else 0,
                     now,
                     now,
                 ),
             )
+            for bid in members:
+                conn.execute("INSERT OR IGNORE INTO channel_members(channel_id, bot_id) VALUES (?, ?)", (cid, bid))
         ch = self.get_channel(cid)
         assert ch is not None
         return ch
@@ -682,28 +997,47 @@ class MausBotStore:
             raise KeyError("Channel not found.")
         allowed = {
             "name",
+            "kind",
+            "context_id",
             "department",
             "instructions",
+            "shared_instructions_md",
             "working_dir",
+            "working_folder",
             "member_bot_ids",
             "lead_bot_id",
             "responder_mode",
+            "responder_rule",
             "pinned",
             "archived",
         }
         updates: dict[str, Any] = {}
+        new_members: list[str] | None = None
         for k, v in (patch or {}).items():
             if k not in allowed:
                 continue
-            if k == "responder_mode" and v not in RESPONDER_MODES:
-                raise ValueError(f"Unsupported responder_mode: {v}")
-            if k == "member_bot_ids":
-                updates[k] = json.dumps(list(v or []))
+            if k == "kind" and v not in CHANNEL_KINDS:
+                raise ValueError(f"Unsupported channel kind: {v}")
+            if k in ("responder_mode", "responder_rule"):
+                if v not in RESPONDER_MODES:
+                    raise ValueError(f"Unsupported responder rule: {v}")
+                rule = _norm_responder_rule(v)
+                updates["responder_rule"] = rule
+                updates["responder_mode"] = _legacy_responder_mode(rule)
+            elif k in ("instructions", "shared_instructions_md"):
+                updates["instructions"] = str(v)
+                updates["shared_instructions_md"] = str(v)
+            elif k in ("working_dir", "working_folder"):
+                updates["working_dir"] = str(v)
+                updates["working_folder"] = str(v)
+            elif k == "member_bot_ids":
+                new_members = list(v or [])
+                updates[k] = json.dumps(new_members)
             elif k in ("pinned", "archived"):
                 updates[k] = 1 if v else 0
             elif k == "name" and str(v).strip():
                 nm = str(v).strip()
-                updates[k] = nm if nm.startswith("#") else f"#{nm}"
+                updates[k] = nm if (nm.startswith("#") or existing["kind"] == "dm") else f"#{nm}"
             else:
                 updates[k] = v
         if not updates:
@@ -713,6 +1047,10 @@ class MausBotStore:
         vals = list(updates.values()) + [existing["id"]]
         with closing(self._connect()) as conn, conn:
             conn.execute(f"UPDATE channels SET {cols} WHERE id = ?", vals)
+            if new_members is not None:
+                conn.execute("DELETE FROM channel_members WHERE channel_id = ?", (existing["id"],))
+                for bid in new_members:
+                    conn.execute("INSERT OR IGNORE INTO channel_members(channel_id, bot_id) VALUES (?, ?)", (existing["id"], bid))
         updated = self.get_channel(existing["id"])
         assert updated is not None
         return updated
@@ -722,8 +1060,196 @@ class MausBotStore:
         if not existing:
             return False
         with closing(self._connect()) as conn, conn:
+            conn.execute("DELETE FROM channel_members WHERE channel_id = ?", (existing["id"],))
+            conn.execute("DELETE FROM channel_messages WHERE channel_id = ?", (existing["id"],))
             conn.execute("DELETE FROM channels WHERE id = ?", (existing["id"],))
         return True
+
+    def list_channel_members(self, channel_id: str) -> list[dict[str, Any]]:
+        ch = self.get_channel(channel_id)
+        if not ch:
+            raise KeyError("Channel not found.")
+        bots = {b["id"]: b for b in self.list_bots(include_hidden=True)}
+        return [bots[bid] for bid in ch["member_bot_ids"] if bid in bots]
+
+    def add_channel_member(self, channel_id: str, bot_id: str) -> dict[str, Any]:
+        ch = self.get_channel(channel_id)
+        if not ch:
+            raise KeyError("Channel not found.")
+        bot = self.get_bot(bot_id)
+        if not bot:
+            raise KeyError("Bot not found.")
+        members = list(ch["member_bot_ids"])
+        if bot["id"] not in members:
+            members.append(bot["id"])
+        return self.update_channel(ch["id"], {"member_bot_ids": members})
+
+    def remove_channel_member(self, channel_id: str, bot_id: str) -> dict[str, Any]:
+        ch = self.get_channel(channel_id)
+        if not ch:
+            raise KeyError("Channel not found.")
+        bot = self.get_bot(bot_id)
+        bid = bot["id"] if bot else bot_id
+        members = [m for m in ch["member_bot_ids"] if m != bid]
+        patch: dict[str, Any] = {"member_bot_ids": members}
+        if ch["lead_bot_id"] == bid:
+            patch["lead_bot_id"] = members[0] if members else ""
+        return self.update_channel(ch["id"], patch)
+
+    def add_channel_message(
+        self,
+        channel_id: str,
+        *,
+        author_type: str,
+        author_id: str,
+        body_md: str,
+        run_id: str | None = None,
+        attachments: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        mid = uuid.uuid4().hex[:12]
+        now = time.time()
+        atts_json = json.dumps(list(attachments or []))
+        with closing(self._connect()) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO channel_messages(
+                    id, channel_id, author_type, author_id, run_id, body_md,
+                    attachments, created_at, read_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    mid,
+                    channel_id,
+                    author_type,
+                    author_id,
+                    run_id,
+                    body_md,
+                    atts_json,
+                    now,
+                    now if author_type == "user" else None,
+                ),
+            )
+        return {
+            "id": mid,
+            "channel_id": channel_id,
+            "author_type": author_type,
+            "author_id": author_id,
+            "run_id": run_id,
+            "body_md": body_md,
+            "attachments": list(attachments or []),
+            "created_at": now,
+            "read_at": now if author_type == "user" else None,
+        }
+
+    def list_channel_messages(self, channel_id: str, limit: int = 200) -> list[dict[str, Any]]:
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT * FROM channel_messages WHERE channel_id = ? ORDER BY created_at ASC LIMIT ?",
+                (channel_id, max(1, min(int(limit), 500))),
+            ).fetchall()
+            out = []
+            for r in rows:
+                try:
+                    atts = json.loads(r["attachments"] or "[]")
+                except ValueError:
+                    atts = []
+                out.append(
+                    {
+                        "id": r["id"],
+                        "channel_id": r["channel_id"],
+                        "author_type": r["author_type"],
+                        "author_id": r["author_id"],
+                        "run_id": r["run_id"],
+                        "body_md": r["body_md"],
+                        "attachments": atts if isinstance(atts, list) else [],
+                        "created_at": r["created_at"],
+                        "read_at": r["read_at"],
+                    }
+                )
+            return out
+
+    def mark_channel_read(self, channel_id: str) -> None:
+        now = time.time()
+        with closing(self._connect()) as conn, conn:
+            conn.execute(
+                "UPDATE channel_messages SET read_at = ? WHERE channel_id = ? AND read_at IS NULL",
+                (now, channel_id),
+            )
+
+    def list_channel_run_ids(self, channel_id: str) -> list[str]:
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT run_id FROM channel_messages WHERE channel_id = ? AND run_id IS NOT NULL ORDER BY created_at DESC LIMIT 30",
+                (channel_id,),
+            ).fetchall()
+            return [r["run_id"] for r in rows if r["run_id"]]
+
+    async def decide_channel_responder_async(
+        self,
+        channel_id: str,
+        message: str,
+        decision_caller=None,
+        decision_model: str = DEFAULT_DECISION_MODEL,
+        timeout_seconds: float = 0.45,
+    ) -> tuple[list[dict[str, Any]], str]:
+        """Async channel routing supporting @mentions, mentions_only, lead, and <500ms decision model auto routing."""
+        channel = self.get_channel(channel_id)
+        if not channel:
+            raise KeyError("Channel not found.")
+        bots = {b["id"]: b for b in self.list_bots(include_hidden=True)}
+        members = [bots[bid] for bid in channel["member_bot_ids"] if bid in bots]
+        if not members:
+            members = list(bots.values())
+        if not members:
+            return [], "no_bots"
+
+        # 1. Explicit @handle mentions always win
+        mentions = re.findall(r"@([a-zA-Z0-9_-]{2,32})", message or "")
+        matched_mentions: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for raw_slug in mentions:
+            key = raw_slug.lower()
+            for bot in bots.values():
+                if (bot["slug"].lower() == key or bot["handle"].lower() == key) and bot["id"] not in seen:
+                    matched_mentions.append(bot)
+                    seen.add(bot["id"])
+        if matched_mentions:
+            return matched_mentions, "mention"
+
+        rule = channel.get("responder_rule") or _norm_responder_rule(channel.get("responder_mode"))
+        if rule == "mentions_only":
+            return [], "mentions_only_unaddressed"
+
+        lead = bots.get(channel["lead_bot_id"]) or members[0]
+        if rule == "lead":
+            return [lead], "lead"
+
+        # 2. Try fast <500ms small decision model if provided
+        if decision_caller is not None:
+            roster_desc = "\n".join(
+                f"- {b['handle']}: {b['tagline'] or b['name']}" for b in members
+            )
+            prompt = (
+                "Pick ONE best bot handle for this message, or 'unsure'. Reply ONLY with JSON "
+                '{"handle":"<handle>"}.\nBots:\n'
+                f"{roster_desc}\nMessage: {(message or '')[:600]}"
+            )
+            try:
+                raw = await asyncio.wait_for(
+                    decision_caller(prompt, model_id=decision_model),
+                    timeout=timeout_seconds,
+                )
+                txt = raw if isinstance(raw, str) else getattr(raw, "final_response", str(raw))
+                m = re.search(r'"handle"\s*:\s*"([a-zA-Z0-9_-]+)"', txt or "")
+                picked_handle = (m.group(1) if m else (txt or "").strip().lstrip("@")).lower()
+                for candidate in members:
+                    if candidate["handle"].lower() == picked_handle or candidate["slug"].lower() == picked_handle:
+                        return [candidate], "decision_model"
+            except (asyncio.TimeoutError, Exception):
+                pass
+
+        # 3. Deterministic keyword fallback -> lead fallback
+        return self.pick_channel_responders(channel_id, message)
 
     def pick_channel_responders(
         self, channel_id: str, message: str

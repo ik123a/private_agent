@@ -32,6 +32,7 @@ from backend.gateway.discord_connector import discord_router
 from backend.api.orchestrator_routes import orchestrator_router
 from backend.api.hermes_routes import hermes_router
 from backend.api.maus_routes import maus_router
+from backend.api.team_routes import team_router
 
 app = FastAPI(title="Private Downloadable Agent API")
 
@@ -62,6 +63,7 @@ app.include_router(discord_router)
 app.include_router(orchestrator_router)
 app.include_router(hermes_router)
 app.include_router(maus_router)
+app.include_router(team_router)
 
 @app.middleware("http")
 async def add_no_cache_header(request: Request, call_next):
