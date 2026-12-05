@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f0f14">
     <meta name="description" content="A private, self-hosted AI workspace with agent capabilities">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,6 +28,7 @@
     <script src="security.js"></script>
 </head>
 <body class="dark-theme atelier">
+    <a class="workspace-skip-link" href="#main-workspace">Skip to workspace</a>
     <div class="app-container">
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
@@ -42,28 +43,28 @@
             </div>
             
             <nav class="nav-menu">
-                <button type="button" class="nav-item" onclick="openAgentWorkspace()"><i class="fa-solid fa-list-check"></i><span>Agent Workspace</span></button>
-                <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
-                    <i class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
-                </div>
-                <div class="nav-item" data-tab="media-studio" onclick="switchTab('media-studio')">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Media Studio</span>
-                </div>
-                <div class="nav-item" data-tab="compare"  onclick="switchTab('compare')">
-                    <i class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
-                </div>
-                <div class="nav-item" data-tab="orchestrator" onclick="switchTab('orchestrator')">
-                    <i class="fa-solid fa-microchip"></i> <span>Orchestration & Models</span>
-                </div>
-                <div class="nav-item" data-tab="documents" onclick="switchTab('documents')">
-                    <i class="fa-solid fa-file-lines"></i> <span>Documents</span>
-                </div>
-                <div class="nav-item" data-tab="notes-tasks" onclick="switchTab('notes-tasks')">
-                    <i class="fa-solid fa-clipboard-list"></i> <span>Notes & Tasks</span>
-                </div>
-                <div class="nav-item" data-tab="memory-skills" onclick="switchTab('memory-skills')">
-                    <i class="fa-solid fa-brain"></i> <span>Memory & Skills</span>
-                </div>
+                <button type="button" class="nav-item" onclick="openAgentWorkspace()"><i aria-hidden="true" class="fa-solid fa-list-check"></i><span>Agent Workspace</span></button>
+                <button type="button" class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
+                    <i aria-hidden="true" class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="media-studio" onclick="switchTab('media-studio')">
+                    <i aria-hidden="true" class="fa-solid fa-wand-magic-sparkles"></i> <span>Media Studio</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="compare"  onclick="switchTab('compare')">
+                    <i aria-hidden="true" class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="orchestrator" onclick="switchTab('orchestrator')">
+                    <i aria-hidden="true" class="fa-solid fa-microchip"></i> <span>Orchestration & Models</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="documents" onclick="switchTab('documents')">
+                    <i aria-hidden="true" class="fa-solid fa-file-lines"></i> <span>Documents</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="notes-tasks" onclick="switchTab('notes-tasks')">
+                    <i aria-hidden="true" class="fa-solid fa-clipboard-list"></i> <span>Notes & Tasks</span>
+                </button>
+                <button type="button" class="nav-item" data-tab="memory-skills" onclick="switchTab('memory-skills')">
+                    <i aria-hidden="true" class="fa-solid fa-brain"></i> <span>Memory & Skills</span>
+                </button>
             </nav>
 
             <!-- Chat History Panel (only visible when in Chat Tab) -->
@@ -88,7 +89,7 @@
         </aside>
 
         <!-- Main Workspace Area -->
-        <main class="main-content">
+        <main class="main-content" id="main-workspace" tabindex="-1">
             
             
             <!-- MEDIA STUDIO WORKSPACE -->
@@ -317,7 +318,7 @@
                             <span id="artifactSelected"></span><button id="artifactNew" type="button">New artifact</button>
                             <span id="artifactTaskStatus" role="status"></span>
                         </div>
-                        <textarea id="userInput" placeholder="Message Private Agent..." rows="1"></textarea>
+                        <textarea id="userInput" name="message" autocomplete="off" placeholder="Message Private Agent…" rows="1"></textarea>
 
                         <div class="input-toolbar">
                             <div class="toolbar-left">

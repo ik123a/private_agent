@@ -254,3 +254,148 @@ body.atelier :is(.brand,.top-nav,.quick-action-chips,.media-mode-toggle,.aspect-
     body.atelier :is(.media-mode-toggle,.mode-pill-selector) {background:var(--pa-panel)!important;border-radius:4px!important;}
     @media(max-width:600px) {body.atelier .quick-action-chips {display:none!important;}}
 }
+
+/* Keep the conversation readable and reserve the frosted surface for composing. */
+body.atelier #chatView {
+    --composer-fill: var(--atelier-elevated);
+    --composer-wash: color-mix(in srgb, var(--atelier-info) 13%, var(--atelier-app));
+    --composer-edge: color-mix(in srgb, var(--atelier-info) 29%, var(--atelier-border));
+}
+
+body.atelier #chatView .input-container {
+    background: linear-gradient(180deg, var(--atelier-app), var(--composer-wash)) !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+}
+
+body.atelier #chatView .input-box {
+    background: var(--composer-fill) !important;
+    border-color: var(--composer-edge) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+}
+
+body.atelier #chatView .input-box:focus-within {
+    border-color: var(--atelier-accent) !important;
+}
+
+@supports (backdrop-filter: blur(10px)) {
+    body.atelier #chatView .input-box {
+        background: color-mix(in srgb, var(--composer-fill) 77%, transparent) !important;
+        backdrop-filter: blur(10px) saturate(122%) !important;
+    }
+}
+
+body.atelier #chatView .top-nav {
+    justify-content: flex-start !important;
+}
+
+body.atelier #chatView .top-nav > div:first-child {
+    margin-inline-end: auto;
+    min-width: 0;
+}
+
+body.atelier #headerModelName {
+    max-inline-size: min(34vw, 270px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.atelier #shellCommandButton {
+    border: 1px solid var(--atelier-border) !important;
+    background: var(--atelier-app) !important;
+    margin-bottom: 8px;
+}
+
+body.atelier #shellCommandButton:hover {
+    border-color: var(--atelier-secondary) !important;
+    background: var(--atelier-elevated) !important;
+}
+
+body.atelier .shell-shortcut {
+    margin-inline-start: auto;
+    flex: none;
+    color: var(--atelier-secondary);
+    font: inherit;
+    font-size: 11px;
+    padding: 1px 4px;
+    border: 1px solid var(--atelier-border);
+    border-radius: 4px;
+}
+
+body.atelier .sidebar.collapsed .shell-shortcut {
+    display: none;
+}
+
+body.atelier .shell-dialog {
+    border-radius: 14px;
+    overscroll-behavior: contain;
+}
+
+body.atelier .shell-command-list button:focus-visible {
+    outline-offset: -2px;
+}
+
+body.atelier .shell-command-list p {
+    margin: 0;
+    padding: 12px;
+    color: var(--atelier-secondary);
+}
+
+body.atelier :is(.shell-search-status, .workspace-skip-link:not(:focus)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+body.atelier .workspace-skip-link:focus {
+    position: fixed;
+    z-index: 2000;
+    top: 8px;
+    left: 8px;
+    padding: 9px 14px;
+    border-radius: 6px;
+    background: var(--atelier-elevated);
+}
+
+@media (max-width: 600px) {
+    body.atelier .sidebar .nav-menu {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding-inline: 3px;
+    }
+
+    body.atelier .sidebar.collapsed .sidebar-footers {
+        display: flex !important;
+        flex: none;
+    }
+}
+
+@media (pointer: coarse) {
+    body.atelier #chatView :is(#sendBtn, .active-model-indicator, #shellInspectorToggle, #subagentDrawerToggle) {
+        min-height: 44px !important;
+        min-width: 44px !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    body.atelier #chatView .input-box {
+        background: var(--composer-fill) !important;
+        backdrop-filter: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    body.atelier #chatView .input-box {
+        background: Canvas !important;
+        border-color: CanvasText !important;
+        backdrop-filter: none !important;
+    }
+
+    body.atelier #chatView .input-box:focus-within {
+        border-color: Highlight !important;
+    }
+}

@@ -21,6 +21,11 @@
         b.append(make('span','',label));nav.append(b);return b;
     };
     const commandButton=route('Search workspace','fa-magnifying-glass',()=>openCommand(),'shellCommandButton');
+    const isApple=/Mac|iPhone|iPad/.test(navigator.platform);
+    commandButton.setAttribute('aria-keyshortcuts',isApple?'Meta+K':'Control+K');
+    const shortcut=make('kbd','shell-shortcut',isApple?'⌘ K':'Ctrl K');
+    shortcut.setAttribute('aria-hidden','true');
+    commandButton.append(shortcut);
     nav.prepend(commandButton);
     route('Research','fa-magnifying-glass-chart',()=>{window.switchTab('documents');$('.tab[data-tab="research"]')?.click();},'shellResearchButton');
     route('Models','fa-layer-group',e=>{window.switchTab('chat');window.toggleModelDropdown(e);$('#modelSearchInput')?.focus();},'shellModelsButton');
@@ -72,19 +77,45 @@
     const header=make('div','shell-command-header');header.append(make('i','fa-solid fa-magnifying-glass'));
     const search=make('input');search.id='shellCommandSearch';search.placeholder='Search workspace';search.setAttribute('aria-label','Search workspace commands');
     header.append(search,iconButton('fa-xmark','Close search',()=>dialog.close()));
-    const results=make('div','shell-command-list');dialog.append(header,results);document.body.append(dialog);
+    const results=make('div','shell-command-list');
+    const resultStatus=make('span','shell-search-status');
+    resultStatus.setAttribute('role','status');
+    dialog.append(header,results,resultStatus);
+    document.body.append(dialog);
     const commands=[...nav.querySelectorAll('.nav-item')].filter(n=>n!==commandButton).map(n=>({label:n.textContent.trim(),run:()=>n.click()}));
     commands.push({label:'New chat',run:()=>{window.switchTab('chat');window.newChat();}},{label:'Settings',run:()=>window.toggleSettings()},{label:'Toggle theme',run:()=>window.toggleTheme()});
+    commands.push({label:'Focus message composer',run:()=>{
+        window.switchTab('chat');
+        $('#userInput').focus();
+    }});
+
     function renderCommands(){
+        const terms=search.value.trim().toLowerCase().split(/\s+/);
+        const matches=commands.filter(({label})=>terms.every(term=>label.toLowerCase().includes(term)));
         results.replaceChildren();
-        commands.filter(c=>c.label.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{
-            const b=make('button','',c.label);b.type='button';b.addEventListener('click',()=>{dialog.close();c.run();});results.append(b);
-        });
-        if(!results.childElementCount)results.append(make('p','','No matching commands.'));
+        for(const command of matches){
+            const button=make('button','',command.label);
+            button.type='button';
+            button.addEventListener('click',()=>{dialog.close();command.run();});
+            results.append(button);
+        }
+        if(!matches.length)results.append(make('p','','No matching commands. Try another search.'));
+        resultStatus.textContent=matches.length===1?'1 command available':matches.length+' commands available';
     }
-    function openCommand(){search.value='';renderCommands();if(!dialog.open)dialog.showModal();search.focus();}
+    function openCommand(){
+        search.value='';
+        renderCommands();
+        if(!dialog.open)dialog.showModal();
+        search.focus();
+    }
     search.addEventListener('input',renderCommands);
-    search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('button')?.focus();}});
+    search.addEventListener('keydown',event=>{
+        if(!['Enter','ArrowDown','ArrowUp'].includes(event.key))return;
+        event.preventDefault();
+        const buttons=results.querySelectorAll('button');
+        if(event.key==='Enter')buttons[0]?.click();
+        else buttons[event.key==='ArrowUp'?buttons.length-1:0]?.focus();
+    });
     let activeModal=null,returnFocus=null;
     const enhanced=new WeakSet();
     function enhance(){
