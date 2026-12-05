@@ -20,6 +20,7 @@
         recognition: null,
         listening: false,
         speakingBtn: null,
+        activeAudio: null,
     };
 
     const $ = (sel) => document.querySelector(sel);
@@ -48,20 +49,28 @@
 
     function stopSpeech() {
         try { window.speechSynthesis?.cancel?.(); } catch { /* ignore */ }
+        if (state.activeAudio) {
+            try { state.activeAudio.pause(); } catch { /* ignore */ }
+            state.activeAudio = null;
+        }
         if (state.speakingBtn) {
             state.speakingBtn.classList.remove('maus-speaking-active');
             state.speakingBtn = null;
         }
     }
 
-    function speakText(text, btn = null) {
+    async function speakText(text, btn = null) {
         const clean = stripMarkdownForSpeech(text);
         if (!clean) {
             window.showToast?.('Nothing to read aloud');
             return;
         }
-        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-            window.showToast?.('Voice playback unavailable in this browser');
+        const activeBot = state.activeTarget?.type === 'bot'
+            ? state.bots.find((b) => b.id === state.activeTarget.id)
+            : state.bots.find((b) => b.id === state.inspectedBotId);
+        const profile = activeBot?.voice_profile || 'browser';
+        if (profile === 'none') {
+            window.showToast?.('Bot voice is muted');
             return;
         }
         if (btn && state.speakingBtn === btn) {
@@ -69,6 +78,35 @@
             return;
         }
         stopSpeech();
+        if (profile === 'sapi') {
+            try {
+                if (btn) { btn.classList.add('maus-speaking-active'); state.speakingBtn = btn; }
+                const res = await fetch('/api/connectors/voice/synthesize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: clean.slice(0, 1200) }),
+                });
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const audio = new Audio(url);
+                    state.activeAudio = audio;
+                    audio.onended = () => {
+                        URL.revokeObjectURL(url);
+                        if (btn) btn.classList.remove('maus-speaking-active');
+                        if (state.speakingBtn === btn) state.speakingBtn = null;
+                        state.activeAudio = null;
+                    };
+                    audio.onerror = audio.onended;
+                    await audio.play();
+                    return;
+                }
+            } catch { /* fallback to browser speech */ }
+        }
+        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+            window.showToast?.('Voice playback unavailable in this browser');
+            return;
+        }
         const utter = new SpeechSynthesisUtterance(clean.slice(0, 4000));
         utter.rate = 1.03;
         if (btn) {

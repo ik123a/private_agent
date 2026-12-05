@@ -1,7 +1,11 @@
 """Connected Apps & Gateway Connector registry backed by DPAPI write-only CredentialStore."""
 from __future__ import annotations
 
+import asyncio
 import os
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from backend.core.credentials import CredentialStore, load_settings
@@ -108,3 +112,52 @@ def configure_connector(connector_id: str, credential: str, *, store: Credential
     vault = store or CredentialStore()
     vault.set_many({field: val})
     return {"id": entry["id"], "configured": True}
+
+
+async def synthesize_local_sapi_wav(text: str, *, rate: int = 0) -> bytes:
+    """Synthesize bounded speech locally using Windows SAPI SpeechSynthesizer (offline WAV)."""
+    if os.name != "nt":
+        raise RuntimeError("Windows SAPI TTS is only supported on Windows hosts.")
+    exe = shutil.which("powershell.exe") or shutil.which("powershell")
+    if not exe:
+        raise RuntimeError("PowerShell executable not available for SAPI synthesis.")
+    clean = " ".join(str(text or "").split())[:1200]
+    if not clean:
+        raise ValueError("Text to synthesize cannot be empty.")
+
+    bounded_rate = max(-5, min(5, int(rate)))
+    fd, tmp_wav = tempfile.mkstemp(prefix="pa-sapi-", suffix=".wav")
+    os.close(fd)
+    try:
+        from backend.core.terminal_backends import _sanitized_env
+
+        env = _sanitized_env()
+        env["PRIVATE_AGENT_TTS_TEXT"] = clean
+        env["PRIVATE_AGENT_TTS_OUT"] = tmp_wav
+        env["PRIVATE_AGENT_TTS_RATE"] = str(bounded_rate)
+        ps_script = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = [int]$env:PRIVATE_AGENT_TTS_RATE; "
+            "$s.SetOutputToWaveFile($env:PRIVATE_AGENT_TTS_OUT); "
+            "$s.Speak($env:PRIVATE_AGENT_TTS_TEXT); "
+            "$s.Dispose()"
+        )
+        proc = await asyncio.create_subprocess_exec(
+            exe, "-NoProfile", "-NonInteractive", "-Command", ps_script,
+            env=env,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=15)
+        if proc.returncode != 0:
+            raise RuntimeError(f"SAPI synthesis failed: {stderr_b.decode('utf-8', 'replace')[:200]}")
+        data = Path(tmp_wav).read_bytes()
+        if len(data) < 12 or data[:4] != b"RIFF":
+            raise RuntimeError("SAPI produced empty or invalid WAV output.")
+        return data
+    finally:
+        try:
+            Path(tmp_wav).unlink(missing_ok=True)
+        except OSError:
+            pass
