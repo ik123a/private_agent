@@ -52,8 +52,8 @@ class MediaEngine:
     @classmethod
     def _get_api_key(cls) -> str:
         config = load_settings()
-        if config.get('settingRoutingPolicy', 'local_only') != 'balanced':
-            raise PermissionError('Cloud media requires Allow selected cloud model in workspace privacy settings.')
+        if config.get('settingRoutingPolicy', 'local_only') not in ('balanced', 'nvidia_only'):
+            raise PermissionError('Cloud media requires Balanced or NVIDIA Only routing in workspace privacy settings.')
         return config.get('settingKeyNvidia') or os.getenv('NVIDIA_API_KEY', '')
 
     @classmethod

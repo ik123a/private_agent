@@ -23,6 +23,8 @@
     <link rel="stylesheet" href="activity.css">
     <link rel="stylesheet" href="atelier.css">
     <link rel="stylesheet" href="artifact.css">
+    <link rel="stylesheet" href="hermes.css">
+    <link rel="stylesheet" href="maus.css">
     <script src="vendor/marked.umd.js"></script>
     <script src="vendor/purify.min.js"></script>
     <script src="security.js"></script>
@@ -65,6 +67,19 @@
                     <i class="fa-solid fa-brain"></i> <span>Memory & Skills</span>
                 </div>
             </nav>
+
+            <!-- MausBot Contacts & Department Channels -->
+            <div class="maus-roster-section" id="mausRosterSection">
+                <div class="maus-roster-header">
+                    <span>Bots &amp; Rooms</span>
+                    <div class="maus-roster-actions">
+                        <button type="button" class="maus-mini-btn" id="mausNewBotBtn" onclick="window.PrivateAgentMaus?.openOverlay('create')" title="New Bot or Channel"><i class="fa-solid fa-plus"></i></button>
+                        <button type="button" class="maus-mini-btn" id="mausTriggersOpenBtn" onclick="window.PrivateAgentMaus?.openOverlay('triggers')" title="Triggers &amp; Webhooks"><i class="fa-solid fa-bolt"></i></button>
+                        <button type="button" class="maus-mini-btn" id="mausPlaybooksOpenBtn" onclick="window.PrivateAgentMaus?.openOverlay('playbooks')" title="Import / Export Team Playbook (.md)"><i class="fa-solid fa-box-open"></i></button>
+                    </div>
+                </div>
+                <div id="mausRosterList"></div>
+            </div>
 
             <!-- Chat History Panel (only visible when in Chat Tab) -->
             <div class="chat-history-container" id="chatHistorySection">
@@ -221,14 +236,31 @@
             <!-- 1. CHAT WORKSPACE -->
             <section id="chatView" class="workspace-view active">
                 <header class="top-nav" style="position: relative;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="hermes-top-cluster">
                         <span class="active-model-indicator" onclick="toggleModelDropdown(event)">
                             <span class="indicator-dot"></span> 
-                            <span id="headerModelName">llama-3.1-8b</span> 
+                            <span id="headerModelName">nemotron-3.5-lightning-30b-a3b</span> 
+                            <span class="hermes-ctx-badge is-1m" id="hermesCtxBadge">1M CTX</span>
                             <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i>
                         </span>
+                        <button type="button" class="hermes-pill" id="hermesPersonalityBtn" onclick="window.PrivateAgentHermes?.togglePersonalityMenu(event)" title="Switch Hermes personality">
+                            <i class="fa-solid fa-masks-theater"></i>
+                            <span id="hermesPersonalityLabel">neutral</span>
+                        </button>
+                        <button type="button" class="hermes-pill" id="hermesContextMeterBtn" onclick="window.PrivateAgentHermes?.handleSlashCommand('/context')" title="Context usage (/context) — click to inspect">
+                            <i class="fa-solid fa-gauge-high"></i>
+                            <span id="hermesContextMeterText">0 / 1M</span>
+                        </button>
                     </div>
 
+                    <div id="hermesPersonalityMenu" class="hermes-personality-menu" hidden></div>
+
+                    <button type="button" class="hermes-pill" id="hermesCommandCenterBtn" onclick="window.PrivateAgentHermes?.openCommandCenter('sessions')" title="Hermes Command Center (FTS5 Search & Insights)">
+                        <i class="fa-solid fa-compass"></i> <span>Command Center</span>
+                    </button>
+                    <button type="button" class="hermes-pill" id="hermesKanbanBtn" onclick="window.PrivateAgentHermes?.openKanbanOverlay('kanban')" title="Kanban Board & Cron Schedules">
+                        <i class="fa-solid fa-table-columns"></i> <span>Kanban & Cron</span>
+                    </button>
                     <button class="subagent-monitor-btn" onclick="toggleSubagentDrawer(event)" title="Subagent Swarm Monitor" id="subagentDrawerToggle">
                         <i class="fa-solid fa-network-wired"></i> <span>Swarm (<span id="activeSubagentsCount">0</span>)</span>
                     </button>
@@ -255,6 +287,8 @@
                     </div>
                 </header>
                 
+                <div id="mausTargetBar" class="maus-target-bar" hidden></div>
+
                 <div class="chat-scroll-area" id="messages">
                     <div class="message agent-message">
                         <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
@@ -267,7 +301,22 @@
                 </div>
 
                 
-                <div class="input-container">
+                <div class="input-container" style="position: relative;">
+                    <div id="hermesSlashPopover" class="hermes-slash-popover" hidden></div>
+                    <div id="hermesGoalBanner" class="hermes-composer-strip" hidden>
+                        <div class="hermes-composer-strip-meta">
+                            <i class="fa-solid fa-bullseye" style="color:var(--pa-accent);"></i>
+                            <span class="hermes-composer-strip-text" id="hermesGoalText"></span>
+                        </div>
+                        <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.clearStandingGoal()">Clear goal</button>
+                    </div>
+                    <div id="hermesQueueStrip" class="hermes-composer-strip" hidden>
+                        <div class="hermes-composer-strip-meta">
+                            <i class="fa-solid fa-layer-group" style="color:var(--pa-accent);"></i>
+                            <span class="hermes-composer-strip-text" id="hermesQueueText"></span>
+                        </div>
+                        <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.clearQueue()">Clear queue</button>
+                    </div>
                     <!-- Quick Action Chips -->
                     <div class="quick-action-chips" id="quickActionChips">
                         <button class="action-chip" onclick="activateComposerMedia('image')">
@@ -281,6 +330,12 @@
                         </button>
                         <button class="action-chip" onclick="toggleTerminalMode()">
                             <i class="fa-solid fa-terminal" style="color:#f59e0b;"></i> Terminal
+                        </button>
+                        <button type="button" class="action-chip" onclick="window.PrivateAgentHermes?.handleSlashCommand('/compress')" title="Compact older conversation turns">
+                            <i class="fa-solid fa-compress"></i> Compress
+                        </button>
+                        <button type="button" class="action-chip" onclick="window.PrivateAgentHermes?.openSkillsOverlay('skills')" title="Browse Hermes Skills Hub & SOUL.md">
+                            <i class="fa-solid fa-brain"></i> Skills & Soul
                         </button>
                     </div>
 
@@ -383,6 +438,9 @@
                                 </button>
                                 <button class="tool-btn icon-toggle" id="autoApproveToggle" onclick="toggleAutoApprove()" title="Auto Approve Shell Commands">
                                     <i class="fa-solid fa-bolt"></i>
+                                </button>
+                                <button type="button" class="tool-btn icon-toggle" id="mausMicBtn" onclick="window.PrivateAgentMaus?.toggleDictation()" title="Voice Dictation (Mic)">
+                                    <i class="fa-solid fa-microphone"></i>
                                 </button>
 
                                 <div class="folder-tag" id="folderTag" style="display: none;">
@@ -1215,6 +1273,12 @@
                 <button class="details-tab-btn" onclick="switchDetailsTab('memory', event)" id="detailsTabBtn-memory">
                     <i class="fa-solid fa-brain"></i> Memory
                 </button>
+                <button class="details-tab-btn" onclick="switchDetailsTab('files', event)" id="detailsTabBtn-files">
+                    <i class="fa-solid fa-folder-tree"></i> Files
+                </button>
+                <button class="details-tab-btn" onclick="switchDetailsTab('mausbot', event)" id="detailsTabBtn-mausbot">
+                    <i class="fa-solid fa-desktop"></i> Bot
+                </button>
             </div>
 
             <div class="details-tabs-content">
@@ -1231,17 +1295,31 @@
                     </div>
 
                     <div class="details-section">
-                        <div class="details-section-title">Active Model</div>
+                        <div class="details-section-title">Active Model & Context Window</div>
                         <div class="details-card">
                             <div class="details-model-info">
                                 <div class="details-model-logo" id="detailsModelLogo">
                                     <i class="fa-solid fa-robot" style="color: var(--pa-accent);"></i>
                                 </div>
                                 <div class="details-model-meta">
-                                    <span class="details-model-name" id="detailsModelName">llama-3.1-8b</span>
+                                    <span class="details-model-name" id="detailsModelName">nemotron-3.5-lightning-30b-a3b</span>
                                     <span class="details-model-provider" id="detailsModelProvider">NVIDIA</span>
                                 </div>
                             </div>
+                            <div style="margin-top:10px;font-size:11px;color:var(--pa-text-secondary);" id="detailsContextGaugeLabel">0 / 1,048,576 tokens (0%)</div>
+                            <div class="hermes-gauge-track"><div class="hermes-gauge-fill" id="detailsContextGaugeFill"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="details-section">
+                        <div class="details-section-title">Standing Goal</div>
+                        <div class="details-card" style="font-size:12px;color:var(--pa-text-secondary);" id="detailsStandingGoal">None set (/goal &lt;text&gt;)</div>
+                    </div>
+
+                    <div class="details-section">
+                        <div class="details-section-title">Hermes Session Todos</div>
+                        <div class="details-card" id="detailsAgentTodos">
+                            <div style="font-size:11.5px;color:var(--pa-text-secondary);">No active agent todos.</div>
                         </div>
                     </div>
 
@@ -1296,6 +1374,39 @@
                         <button class="details-view-all-btn" onclick="switchTab('memorySkills')">
                             Manage Memories & Skills <i class="fa-solid fa-arrow-right"></i>
                         </button>
+                    </div>
+                    <div class="details-section" style="padding: 0 20px 20px 20px;">
+                        <div class="details-section-title">Curated MEMORY.md / USER.md</div>
+                        <div style="display:flex;gap:6px;margin-bottom:8px;">
+                            <select id="detailsCuratedMemoryTarget" style="padding:4px 6px;font-size:11.5px;">
+                                <option value="memory">MEMORY</option>
+                                <option value="user">USER</option>
+                            </select>
+                            <input id="detailsCuratedMemoryInput" type="text" placeholder="Add curated note..." style="flex:1;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter') window.PrivateAgentHermes?.addCuratedMemoryFromInspector()">
+                            <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.addCuratedMemoryFromInspector()">Add</button>
+                        </div>
+                        <div id="detailsCuratedMemoryList"></div>
+                    </div>
+                </div>
+
+                <!-- Files & Diff Tab Content -->
+                <div class="details-tab-content" id="detailsTabContent-files" style="display: none; flex-direction: column;">
+                    <div class="details-section" style="padding: 16px 20px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <div class="details-section-title" style="margin:0;">Workspace Files</div>
+                            <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.loadWorkspaceFiles('.')">Refresh</button>
+                        </div>
+                        <div id="detailsFilesList" style="max-height:200px;overflow:auto;border:1px solid var(--pa-border);border-radius:4px;padding:4px;"></div>
+                        <pre id="detailsFilePreview" style="margin-top:10px;max-height:180px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:11px;white-space:pre-wrap;">Select a file to inspect</pre>
+                        <div class="details-section-title" style="margin-top:12px;">Git Status</div>
+                        <pre id="detailsGitDiffBox" style="max-height:110px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:11px;white-space:pre-wrap;">Clean</pre>
+                    </div>
+                </div>
+
+                <!-- Bot & Computer Tab Content -->
+                <div class="details-tab-content" id="detailsTabContent-mausbot" style="display: none; flex-direction: column;">
+                    <div class="details-section" style="padding: 16px 20px;" id="detailsMausBotBox">
+                        <div style="font-size:12px;color:var(--pa-text-secondary);">Select a bot to inspect its model, computer environment, and memory.</div>
                     </div>
                 </div>
             </div>
@@ -1839,7 +1950,24 @@
     <script src="activity.js"></script>
     <script src="workspace.js"></script>
     <script src="artifact-chat.js"></script>
+    <div id="mausOverlay" class="maus-overlay-backdrop" hidden>
+        <div class="maus-overlay-modal" role="dialog" aria-modal="true" aria-label="MausBot Triggers & Playbooks">
+            <div class="maus-overlay-header">
+                <strong style="font-size:14px;">MausBot Control Center</strong>
+                <button type="button" class="maus-mini-btn" id="mausOverlayClose" aria-label="Close overlay">&times;</button>
+            </div>
+            <div class="maus-overlay-tabs">
+                <button type="button" class="maus-overlay-tab active" data-maus-tab="triggers">Triggers &amp; Webhooks</button>
+                <button type="button" class="maus-overlay-tab" data-maus-tab="playbooks">Playbooks (.md Import/Export)</button>
+                <button type="button" class="maus-overlay-tab" data-maus-tab="create">+ Bot / Channel</button>
+            </div>
+            <div class="maus-overlay-body" id="mausOverlayBody"></div>
+        </div>
+    </div>
+
     <script src="shell.js"></script>
+    <script src="hermes.js"></script>
+    <script src="maus.js"></script>
     <!-- Service Worker Registration for PWA -->
     <script>
     // Prevent browser PWA install prompt

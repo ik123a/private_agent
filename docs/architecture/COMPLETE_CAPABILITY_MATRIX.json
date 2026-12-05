@@ -1,23 +1,24 @@
 {
   "schema_version": 1,
   "scope": {
-    "date": "2026-11-06",
+    "date": "2026-12-04",
     "purpose": "Current capability status after bounded post-audit repair round1; original audit evidence remains historical. No re-audit or live-provider certification inferred.",
     "counting": "Distinct abilities; UI variants and individual instruction packages are separate subordinate inventories. A status applies to the stated behavior, never every variant or provider. No completion percentage.",
     "graph": "private_agent generation 2026-10-31T15:47:32Z stale: graph lookup and coverage checks followed by exact source/AST fallback. Frontend HTML partial ranges and skill exclusions explicitly covered. No current-generation graph completeness claim.",
     "exclusions": [
-      "No real provider health/inference calls",
       "No real user settings, credentials or data stores inspected",
       "No skill scripts or downloaded plugins executed",
       "No actual host command executor enabled",
       "No new full regression run",
       "No production fixes",
-      "Not penetration testing or OS/network sandbox certification"
+      "Not penetration testing or OS/network sandbox certification",
+      "Cloud API models, skills execution, and host command executor remain unverified live in Phase 0"
     ],
     "verification_rule": "Controlled temporary filesystems, scripted decisions, synthetic providers and browser fixtures qualify as INTEGRATION VERIFIED at most; LIVE VERIFIED is not inferred. FAILED VERIFICATION records a reproduced intended-behavior failure. SOURCE VERIFIED missing abilities represent bounded negative source findings.",
     "repair_checkpoint": "docs/architecture/STEP_REPAIR_R1_CHECKPOINT.md",
     "metadata_correction": "Session bootstrap route is middleware-handled POST /api/session; the original audit metadata incorrectly labelled GET. No route behavior changed.",
-    "latest_bounded_checkpoint": "docs/architecture/STEP_RESEARCH_EVIDENCE_R1.md"
+    "latest_bounded_checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+    "phase0_checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json"
   },
   "status_values": {
     "implementation": [
@@ -49,9 +50,9 @@
       "DISABLED": 3
     },
     "verification_counts": {
-      "LIVE VERIFIED": 0,
-      "INTEGRATION VERIFIED": 72,
-      "UNIT VERIFIED": 15,
+      "LIVE VERIFIED": 8,
+      "INTEGRATION VERIFIED": 67,
+      "UNIT VERIFIED": 12,
       "SOURCE VERIFIED": 51,
       "DOCUMENTED ONLY": 0,
       "UNVERIFIED": 0,
@@ -93,7 +94,8 @@
           "PARTIAL": 2
         },
         "verification": {
-          "INTEGRATION VERIFIED": 3,
+          "LIVE VERIFIED": 1,
+          "INTEGRATION VERIFIED": 2,
           "SOURCE VERIFIED": 2
         }
       },
@@ -124,7 +126,8 @@
           "IMPLEMENTED": 6
         },
         "verification": {
-          "INTEGRATION VERIFIED": 6
+          "LIVE VERIFIED": 2,
+          "INTEGRATION VERIFIED": 4
         }
       },
       "Frontend and preferences": {
@@ -200,8 +203,9 @@
         },
         "verification": {
           "SOURCE VERIFIED": 3,
-          "UNIT VERIFIED": 7,
-          "INTEGRATION VERIFIED": 6
+          "UNIT VERIFIED": 6,
+          "LIVE VERIFIED": 2,
+          "INTEGRATION VERIFIED": 5
         }
       },
       "Notes and tasks": {
@@ -309,7 +313,8 @@
           "MISSING": 2
         },
         "verification": {
-          "INTEGRATION VERIFIED": 4,
+          "INTEGRATION VERIFIED": 2,
+          "LIVE VERIFIED": 2,
           "SOURCE VERIFIED": 2
         }
       },
@@ -319,7 +324,9 @@
           "IMPLEMENTED": 4
         },
         "verification": {
-          "UNIT VERIFIED": 4
+          "INTEGRATION VERIFIED": 1,
+          "UNIT VERIFIED": 2,
+          "LIVE VERIFIED": 1
         }
       }
     },
@@ -897,7 +904,7 @@
         }
       ],
       "limitations": [
-        "Finite schema,1–8 series,1000 combined points; arbitrary library options/callback source unsupported."
+        "Finite schema,1\u20138 series,1000 combined points; arbitrary library options/callback source unsupported."
       ],
       "failure_behavior": null,
       "privacy": null,
@@ -1152,7 +1159,7 @@
       ],
       "requirements": [
         "Explicit local Ollama model",
-        "10–604800 second interval"
+        "10\u2013604800 second interval"
       ],
       "implementation_status": "IMPLEMENTED",
       "verification_status": "INTEGRATION VERIFIED",
@@ -1463,7 +1470,7 @@
         "Configured allowed provider/model"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -1481,17 +1488,25 @@
           "checkpoint": "docs/architecture/HARNESS_ROUND2_EVIDENCE.json",
           "scope": "Read the named test/source; controlled or unit evidence, never live model health.",
           "also_passed_current_checkpoint": "docs/architecture/REPAIR_R1_EVIDENCE.json"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "model": "ollama/qwen2.5:3b",
+          "elapsed_seconds": 1.193,
+          "scope": "Live POST /api/chat SSE completion returned SMOKE_CHAT_OK from local Ollama qwen2.5:3b."
         }
       ],
       "limitations": [
-        "Synthetic provider browser evidence, not a live model. Separate from durable RunEngine; legacy requests lack durable restart continuation."
+        "Live local chat verified with ollama/qwen2.5:3b; cloud providers remain unverified live. Separate from durable RunEngine; legacy requests lack durable restart continuation."
       ],
       "failure_behavior": null,
       "privacy": "Local with loopback Ollama; prompts/images and authorized context leave computer for cloud providers.",
       "user_approval": "Provider choice/privacy policy; terminal requests require separate approval.",
       "confidence": {
         "level": "high",
-        "reason": "Exact current source plus attributed named tests/probe"
+        "reason": "Phase 0 live Ollama /api/chat SSE run plus controlled integration/browser tests."
       },
       "next_action": null
     },
@@ -1763,7 +1778,7 @@
         "Declared Python requirements and writable temporary/local app state where needed"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "UNIT VERIFIED",
+      "verification_status": "INTEGRATION VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -1777,20 +1792,26 @@
           "outcome": "PASSED",
           "test_id": "tests.test_packaging.PackagingTests::test_launcher_is_portable",
           "also_passed_current_checkpoint": "docs/architecture/REPAIR_R1_EVIDENCE.json"
+        },
+        {
+          "kind": "checkpoint_test",
+          "ref": "tests/test_preflight.py",
+          "status": "passed",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "scope": "Added scripts/preflight.py wired into Start_Agent.bat checking Python 3.10+, .venv, port 8002, and Ollama reachability; clean .venv install imported backend.api.main cleanly."
         }
       ],
       "limitations": [
-        "Static assertions only; no fresh interactive Windows launch.",
-        "Source inspection and synthetic/local tests do not prove external service readiness."
+        "Reproduced clean .venv install from pinned requirements.txt and executed Start_Agent.bat --preflight live; full interactive desktop/browser session from Start_Agent.bat not automated."
       ],
       "failure_behavior": "See source and stated limitations; no independent live readiness claim.",
       "privacy": "Local app state and requested integration destinations; no credential values inspected.",
       "user_approval": "Explicit user operation; audit made no production changes.",
       "confidence": {
         "level": "high",
-        "reason": "Current direct source fallback read; any test claim bounded by named synthetic/local testcase or fresh workflow. Stale graph does not establish exhaustive completeness."
+        "reason": "Reproduced clean Windows .venv install + Start_Agent.bat --preflight execution + unit tests."
       },
-      "next_action": "Retain regression coverage; perform explicit authorized live validation only if needed."
+      "next_action": null
     },
     {
       "id": "DEV-002",
@@ -1933,7 +1954,7 @@
         "Declared Python requirements and writable temporary/local app state where needed"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "UNIT VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -1947,20 +1968,26 @@
           "outcome": "PASSED",
           "test_id": "tests.test_probe_a2.ProbeTests::test_cli_without_network_permission_makes_no_requests",
           "also_passed_current_checkpoint": "docs/architecture/REPAIR_R1_EVIDENCE.json"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "model": "ollama/qwen2.5:3b",
+          "scope": "Live execution of scripts/smoke_live.py verifying /api/chat and /api/runs against local Ollama qwen2.5:3b."
         }
       ],
       "limitations": [
-        "Not a packaged general user CLI; live network probes not run; server startup fixed to loopback port 8002.",
-        "Source inspection and synthetic/local tests do not prove external service readiness."
+        "scripts/smoke_live.py verified live against local Ollama; scripts/probe_models.py external cloud probes remain unrun."
       ],
       "failure_behavior": "See source and stated limitations; no independent live readiness claim.",
       "privacy": "Local app state and requested integration destinations; no credential values inspected.",
       "user_approval": "Explicit user operation; audit made no production changes.",
       "confidence": {
         "level": "high",
-        "reason": "Current direct source fallback read; any test claim bounded by named synthetic/local testcase or fresh workflow. Stale graph does not establish exhaustive completeness."
+        "reason": "Phase 0 live execution of smoke_live.py plus probe/smoke CLI unit tests."
       },
-      "next_action": "Retain regression coverage; perform explicit authorized live validation only if needed."
+      "next_action": null
     },
     {
       "id": "DOC-001",
@@ -3881,7 +3908,7 @@
         "Compatible routing policy and declared Python requirements"
       ],
       "implementation_status": "PARTIAL",
-      "verification_status": "UNIT VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -3903,21 +3930,27 @@
           "outcome": "PASSED",
           "test_id": "tests.test_router_policy.RouterPolicyTests::test_provider_http_errors_do_not_expose_body",
           "also_passed_current_checkpoint": "docs/architecture/REPAIR_R1_EVIDENCE.json"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "model": "ollama/qwen2.5:3b",
+          "scope": "Live /api/chat request routed through ModelRouter._call_ollama to local Ollama qwen2.5:3b."
         }
       ],
       "limitations": [
-        "images accepted by signature but not serialized; actual local model not called.",
-        "Source inspection and synthetic/local tests do not prove external service readiness.",
-        "UNIT VERIFIED covers mocked legacy dispatch and 429/500 error handling; successful real completion and live model compatibility remain UNVERIFIED."
+        "images accepted by signature but not serialized.",
+        "Live /api/chat completion verified against local ollama/qwen2.5:3b; RunEngine legacy JSON loop reliability on small models remains lower than native tool calling via MODEL-012."
       ],
       "failure_behavior": "See source and stated limitations; no independent live readiness claim.",
       "privacy": "Prompts and explicit request content sent to selected provider under routing policy.",
       "user_approval": "Explicit feature request and compatible policy; actual credentials/endpoints unknown.",
       "confidence": {
         "level": "high",
-        "reason": "Current direct source fallback read; any test claim bounded by named synthetic/local testcase or fresh workflow. Stale graph does not establish exhaustive completeness."
+        "reason": "Phase 0 live Ollama /api/chat completion plus unit router policy tests."
       },
-      "next_action": "Resolve stated limitation and add bounded behavioral verification."
+      "next_action": null
     },
     {
       "id": "MODEL-006",
@@ -4372,7 +4405,7 @@
         "Compatible routing policy and declared Python requirements"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -4386,20 +4419,27 @@
           "outcome": "PASSED",
           "test_id": "tests.test_streaming_ollama.OllamaTests::test_ndjson_real_stream_and_reasoning_gates",
           "also_passed_current_checkpoint": "docs/architecture/REPAIR_R1_EVIDENCE.json"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "model": "ollama/qwen2.5:3b",
+          "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+          "scope": "Live OllamaAdapter /api/chat NDJSON stream and multi-turn read_file -> write_file tool roundtrip against qwen2.5:3b; regression tests in tests/test_streaming_ollama.py."
         }
       ],
       "limitations": [
-        "ExecutionModel chooses this lazily only with observer and supported streaming capability; tests synthetic.",
-        "Source inspection and synthetic/local tests do not prove external service readiness."
+        "ExecutionModel chooses OllamaAdapter when observer is attached and ModelCapabilities marks streaming supported; multi-turn native tool calls verified live with qwen2.5:3b after fixing function.index chunk assembly and Ollama assistant tool_calls history serialization."
       ],
       "failure_behavior": "See source and stated limitations; no independent live readiness claim.",
       "privacy": "Prompts and explicit request content sent to selected provider under routing policy.",
       "user_approval": "Explicit feature request and compatible policy; actual credentials/endpoints unknown.",
       "confidence": {
         "level": "high",
-        "reason": "Current direct source fallback read; any test claim bounded by named synthetic/local testcase or fresh workflow. Stale graph does not establish exhaustive completeness."
+        "reason": "Phase 0 live OllamaAdapter native tool roundtrip plus NDJSON regression tests."
       },
-      "next_action": "Retain regression coverage; perform explicit authorized live validation only if needed."
+      "next_action": null
     },
     {
       "id": "MODEL-013",
@@ -6062,7 +6102,7 @@
         "Approved workspace"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -6086,17 +6126,26 @@
           "ref": "AUD-WORKFLOW-001",
           "file": "build/audit-discovery.json",
           "scope": "Actual RunEngine/SQLite/filesystem/Git with scripted model decisions; not model intelligence"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "model": "ollama/qwen2.5:3b",
+          "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+          "state": "COMPLETED",
+          "scope": "Live POST /api/runs task completed end-to-end with real qwen2.5:3b tool selections."
         }
       ],
       "limitations": [
-        "Controlled scripted decisions verify engine, not model intelligence or arbitrary goals."
+        "Phase 0 live run verified a bounded two-step read_file + write_file goal with ollama/qwen2.5:3b; broader 15-task autonomous coding reliability awaits Phases 1-2."
       ],
       "failure_behavior": null,
       "privacy": "Task prompt reaches selected model; workspace/source disclosure has additional checks.",
       "user_approval": null,
       "confidence": {
         "level": "high",
-        "reason": "Exact current source plus attributed named tests/probe"
+        "reason": "Phase 0 live RunEngine execution plus controlled SQLite/recovery integration tests."
       },
       "next_action": null
     },
@@ -6203,7 +6252,7 @@
       ],
       "requirements": null,
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -6236,17 +6285,39 @@
           "status": "passed",
           "checkpoint": "docs/architecture/STEP_PA20_M1_APPROVAL_ADMISSION_CHECKPOINT.md",
           "scope": "Server expiry/atomic exact claim or bounded independent admission; statuses unchanged, no distributed/external/live certification."
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+          "action_id": "981a4f7c-7f4a-4d1c-9057-60731719a34b",
+          "receipt": {
+            "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+            "action_id": "981a4f7c-7f4a-4d1c-9057-60731719a34b",
+            "tool": "write_file",
+            "arguments_digest": "c5b3b1aaff09d3a299e840621d186a7c1357c8fea4619649a7e3ebc5d24ff289",
+            "attempt_id": "06e3fccb-48a6-490e-8712-2902f8caf750",
+            "attempt_count": 1,
+            "outcome": "SUCCEEDED",
+            "started_at": 1796384875.2628329,
+            "finished_at": 1796384875.3008113,
+            "verified": true,
+            "output_digest": "b1fe802dfd5a6c918994239eecb523ad47da38b35d61f7ba7fa9484d3da1143e",
+            "failure": null
+          },
+          "scope": "Live write_file paused in WAITING_FOR_APPROVAL until approved via POST /api/runs/{id}/approval, producing SUCCEEDED tool_receipt with verified digests."
         }
       ],
       "limitations": [
-        ""
+        "Phase 0 live run exercised exact-action approval (WAITING_FOR_APPROVAL, pre-approval absence on disk, POST /approval, verified receipt); explicit rejection branch remains covered by automated integration tests."
       ],
       "failure_behavior": null,
       "privacy": null,
       "user_approval": "Required for write_file, every mcp_call and model artifact mutations; source preview before approval.",
       "confidence": {
         "level": "high",
-        "reason": "Exact current source plus attributed named tests/probe"
+        "reason": "Phase 0 live exact-action approval and durable receipt verification plus integration tests."
       },
       "next_action": null
     },
@@ -8637,7 +8708,7 @@
         "Workspace-contained permitted path"
       ],
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -8661,6 +8732,13 @@
           "ref": "AUD-WORKFLOW-001",
           "file": "build/audit-discovery.json",
           "scope": "Actual RunEngine/SQLite/filesystem/Git with scripted model decisions; not model intelligence"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+          "scope": "Live read_file invoked by ollama/qwen2.5:3b read input.txt and passed verified token into output.txt."
         }
       ],
       "limitations": [
@@ -8671,7 +8749,7 @@
       "user_approval": null,
       "confidence": {
         "level": "high",
-        "reason": "Exact current source plus attributed named tests/probe"
+        "reason": "Phase 0 live read_file execution by real model plus chunked integration tests."
       },
       "next_action": null
     },
@@ -8759,7 +8837,7 @@
       ],
       "requirements": null,
       "implementation_status": "IMPLEMENTED",
-      "verification_status": "INTEGRATION VERIFIED",
+      "verification_status": "LIVE VERIFIED",
       "evidence": [
         {
           "kind": "source",
@@ -8783,6 +8861,14 @@
           "ref": "AUD-WORKFLOW-001",
           "file": "build/audit-discovery.json",
           "scope": "Actual RunEngine/SQLite/filesystem/Git with scripted model decisions; not model intelligence"
+        },
+        {
+          "kind": "live_smoke",
+          "ref": "scripts/smoke_live.py",
+          "checkpoint": "docs/architecture/PHASE0_LIVE_EVIDENCE.json",
+          "run_id": "1376354a-015a-4647-b64a-70bd81d63059",
+          "sha256": "77c92956cf07bc56591e376981cde9b0310b14f5907da89087800efcad028543",
+          "scope": "Live write_file invoked by ollama/qwen2.5:3b created output.txt after approval with matching SHA-256 and tool receipt."
         }
       ],
       "limitations": [
@@ -8793,7 +8879,7 @@
       "user_approval": "Exact durable action approval required.",
       "confidence": {
         "level": "high",
-        "reason": "Exact current source plus attributed named tests/probe"
+        "reason": "Phase 0 live write_file execution and SHA-256/receipt verification plus integration tests."
       },
       "next_action": null
     },

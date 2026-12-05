@@ -35,7 +35,7 @@ class AgentOrchestrator:
     async def process_message(
         self,
         user_message: str,
-        model_id: str = "nvidia/deepseek-ai/deepseek-r1",
+        model_id: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
         mode: str = "agent",
         web_search: bool = False,
         terminal: bool = False,
@@ -67,6 +67,14 @@ class AgentOrchestrator:
             history = None
         memories = (await self.memory_agent.run(user_message, {})
                     if not cloud or allow_private_context else 'Private memory not authorized for this task.')
+        hermes_snapshot = ''
+        if not cloud or allow_private_context:
+            from backend.core.hermes_memory import curated_memory_store
+            from backend.core.hermes_runtime import todo_store
+            hermes_snapshot = curated_memory_store.snapshot_for_prompt()
+            active_todos = todo_store.format_active('default')
+            if active_todos:
+                hermes_snapshot = (hermes_snapshot + '\n\n## ACTIVE TODOS\n' + active_todos).strip()
         search_results = ""
         if web_search:
             search_results = await self._perform_web_search(user_message)
@@ -91,6 +99,9 @@ class AgentOrchestrator:
             f"Available Autonomous Tools:\n"
             f"- <execute_command>terminal command</execute_command> (Run commands on Windows cmd/powershell)\n"
             f"- <execute_skill name=\"skill_name\">query</execute_skill> (Use a specialized skill from 140+ plugins)\n"
+            f"- <memory_op action=\"add\" target=\"memory|user\">concise durable fact</memory_op> (Persist cross-session notes)\n"
+            f"- <todo_op>[{{\"id\":\"1\",\"content\":\"step\",\"status\":\"in_progress\"}}]</todo_op> (Track multi-step plan)\n"
+            f"- <session_search query=\"topic\"/> (Recall past sessions via FTS5)\n"
             f"- <generate_image prompt=\"...\" model=\"flux.1-dev\" aspect_ratio=\"16:9\"/> (Generate high-res images via NVIDIA FLUX.1 / SD 3.5)\n"
             f"- <generate_video prompt=\"...\" model=\"cosmos-1.0-diffusion-7b\"/> (Generate physical 3D video simulations via NVIDIA Cosmos 1.0)\n"
             f"- <file_action action=\"read\" path=\"...\"/> (Read permitted workspace files; use durable runs for approved writes)\n\n"
@@ -101,6 +112,8 @@ class AgentOrchestrator:
         if search_results:
             conversation_context += f"Web Search Context:\n{search_results}\n\n"
 
+        if hermes_snapshot:
+            conversation_context += f"Curated Hermes Context:\n{hermes_snapshot}\n\n"
         conversation_context += (
             f"User Memories:\n{memories}\n\n"
             f"{history_context}"
@@ -141,6 +154,10 @@ class AgentOrchestrator:
             skill_match = re.search(r'<execute_skill\s+name=["\'](.*?)["\']>(.*?)</execute_skill>', raw_response, re.DOTALL)
             # 6. Tool Matching: <file_action>
             file_match = re.search(r'<file_action\s+([^>]+?)/>|<file_action\s+([^>]+?)>(.*?)</file_action>', raw_response, re.DOTALL)
+            # 7. Hermes Tool Matching: <memory_op>, <todo_op>, <session_search>
+            mem_match = re.search(r'<memory_op\s+([^>]+?)>(.*?)</memory_op>', raw_response, re.DOTALL)
+            todo_match = re.search(r'<todo_op>(.*?)</todo_op>', raw_response, re.DOTALL)
+            sess_match = re.search(r'<session_search\s+([^>]+?)/>', raw_response, re.DOTALL)
 
             if img_match:
                 attrs_str = img_match.group(1) or img_match.group(2) or ""
@@ -257,6 +274,56 @@ class AgentOrchestrator:
                             if cloud and not allow_private_context else self._handle_file_action(action, path, content))
                 conversation_context += f"\n\n[System Tool Output (file_action)]:\n{res_text}\n"
 
+            elif mem_match:
+                attrs_str = mem_match.group(1) or ""
+                body = (mem_match.group(2) or "").strip()
+                act_m = re.search(r'action=["\'](.*?)["\']', attrs_str)
+                tgt_m = re.search(r'target=["\'](.*?)["\']', attrs_str)
+                old_m = re.search(r'old_text=["\'](.*?)["\']', attrs_str)
+                from backend.core.hermes_memory import curated_memory_store
+                from backend.core.credentials import load_settings
+                act = (act_m.group(1) if act_m else "add").strip()
+                tgt = "user" if (tgt_m and tgt_m.group(1).strip() == "user") else "memory"
+                if load_settings().get("settingMemoryWriteApproval"):
+                    res = curated_memory_store.stage(act, tgt, content=body, old_text=old_m.group(1) if old_m else "")
+                elif act == "patch":
+                    res = curated_memory_store.patch(tgt, old_m.group(1) if old_m else "", body)
+                elif act == "remove":
+                    res = curated_memory_store.remove(tgt, old_m.group(1) if old_m else body)
+                else:
+                    res = curated_memory_store.add(tgt, body)
+                draft_logs.append(f"Memory {act} ({tgt})")
+                if on_draft:
+                    await on_draft(draft_logs[-1])
+                conversation_context += f"\n\n[System Tool Output (memory_op)]:\n{json.dumps(res)}\n"
+
+            elif todo_match:
+                from backend.core.hermes_runtime import todo_store
+                try:
+                    items = json.loads((todo_match.group(1) or "[]").strip())
+                    res = todo_store.write(items if isinstance(items, list) else [])
+                except Exception as ex:
+                    res = {"error": str(ex)}
+                draft_logs.append("Updated task checklist")
+                if on_draft:
+                    await on_draft(draft_logs[-1])
+                conversation_context += f"\n\n[System Tool Output (todo_op)]:\n{json.dumps(res)}\n"
+
+            elif sess_match:
+                attrs_str = sess_match.group(1) or ""
+                q_m = re.search(r'query=["\'](.*?)["\']', attrs_str)
+                if cloud and not allow_private_context:
+                    res_json = json.dumps({"error": "Session recall requires allow_private_context for cloud models."})
+                else:
+                    from backend.core.hermes_sessions import session_search_index
+                    session_search_index.sync_from_conversations_file()
+                    hits = session_search_index.search(q_m.group(1) if q_m else "", limit=6)
+                    res_json = json.dumps({"results": hits})
+                draft_logs.append("Searched session history")
+                if on_draft:
+                    await on_draft(draft_logs[-1])
+                conversation_context += f"\n\n[System Tool Output (session_search)]:\n{res_json}\n"
+
             else:
                 msg = "Final response generated by agent."
                 draft_logs.append(msg)
@@ -274,6 +341,16 @@ class AgentOrchestrator:
 
         draft = "\n".join(draft_logs)
         final_ui_response = f"<think>\n{draft}\n</think>\n\n{final_response}"
+        try:
+            from backend.core.hermes_sessions import estimate_tokens, session_search_index
+            session_search_index.record_usage(
+                model=model_id,
+                prompt_tokens=estimate_tokens(conversation_context),
+                completion_tokens=estimate_tokens(final_response),
+                tool_calls=max(0, loop_count - 1),
+            )
+        except Exception:
+            pass
         
         return {"draft": draft, "final_response": final_ui_response}
 
@@ -310,10 +387,14 @@ class AgentOrchestrator:
                 pass
                 
         from backend.core import persona
+        from backend.core.hermes_runtime import active_personality_prompt, load_soul_md
 
-        soul_md = config.get("settingSoulMd", "").strip()
+        soul_md = (config.get("settingSoulMd") or load_soul_md()).strip()
         global_system = config.get("settingGlobalSystem", "").strip()
         override = config.get("settingPersonaOverride", "").strip()
+        _, personality_prompt = active_personality_prompt(config.get("settingPersonality"))
+        if personality_prompt:
+            global_system = f"{global_system}\n\n{personality_prompt}".strip() if global_system else personality_prompt
 
         base_prompt = persona.build_identity_block(
             soul_md=soul_md,
@@ -423,7 +504,7 @@ class AgentOrchestrator:
             return
         prompt = f"Analyze this interaction and extract any reusable skill as JSON with fields 'name', 'description', 'when_to_use', 'how':\nQuery: {user_message}\nTrace: {logs_str}"
         try:
-            raw = await router.call_model(prompt, model_id="nvidia/meta/llama-3.1-8b-instruct")
+            raw = await router.call_model(prompt, model_id="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b")
             clean_j = re.sub(r'^```(?:json)?\n', '', raw.strip())
             clean_j = re.sub(r'\n```$', '', clean_j)
             data = json.loads(clean_j.strip())

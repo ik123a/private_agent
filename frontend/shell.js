@@ -24,6 +24,10 @@
     nav.prepend(commandButton);
     route('Research','fa-magnifying-glass-chart',()=>{window.switchTab('documents');$('.tab[data-tab="research"]')?.click();},'shellResearchButton');
     route('Models','fa-layer-group',e=>{window.switchTab('chat');window.toggleModelDropdown(e);$('#modelSearchInput')?.focus();},'shellModelsButton');
+    route('Command Center','fa-compass',()=>window.PrivateAgentHermes?.openCommandCenter('sessions'),'shellCommandCenterButton');
+    route('Kanban & Cron','fa-table-columns',()=>window.PrivateAgentHermes?.openKanbanOverlay('kanban'),'shellKanbanButton');
+    route('Skills & Soul','fa-masks-theater',()=>window.PrivateAgentHermes?.openSkillsOverlay('skills'),'shellSkillsHubButton');
+    route('Triggers & Teams','fa-bolt',()=>window.PrivateAgentMaus?.openOverlay('triggers'),'shellMausTriggersButton');
     const attach=iconButton('fa-paperclip','Attach files',e=>window.triggerFileAttachment(e));
     $('.toolbar-left')?.prepend(attach);
     const inspectorToggle=iconButton('fa-sidebar','Toggle context panel',()=>window.toggleDetailsPanel());
@@ -74,7 +78,20 @@
     header.append(search,iconButton('fa-xmark','Close search',()=>dialog.close()));
     const results=make('div','shell-command-list');dialog.append(header,results);document.body.append(dialog);
     const commands=[...nav.querySelectorAll('.nav-item')].filter(n=>n!==commandButton).map(n=>({label:n.textContent.trim(),run:()=>n.click()}));
-    commands.push({label:'New chat',run:()=>{window.switchTab('chat');window.newChat();}},{label:'Settings',run:()=>window.toggleSettings()},{label:'Toggle theme',run:()=>window.toggleTheme()});
+    commands.push(
+        {label:'New chat',run:()=>{window.switchTab('chat');window.newChat();}},
+        {label:'Settings',run:()=>window.toggleSettings()},
+        {label:'Toggle theme',run:()=>window.toggleTheme()},
+        {label:'Compress context (/compress)',run:()=>window.PrivateAgentHermes?.handleSlashCommand('/compress')},
+        {label:'Usage & Insights (/insights)',run:()=>window.PrivateAgentHermes?.openCommandCenter('insights')},
+        {label:'Search sessions (FTS5)',run:()=>window.PrivateAgentHermes?.openCommandCenter('sessions')},
+        {label:'Kanban board',run:()=>window.PrivateAgentHermes?.openKanbanOverlay('kanban')},
+        {label:'Cron schedules',run:()=>window.PrivateAgentHermes?.openKanbanOverlay('cron')},
+        {label:'Skills Hub & SOUL.md',run:()=>window.PrivateAgentHermes?.openSkillsOverlay('skills')},
+        {label:'MausBot Triggers & Webhooks',run:()=>window.PrivateAgentMaus?.openOverlay('triggers')},
+        {label:'Import Bot / Team Playbook (.md)',run:()=>window.PrivateAgentMaus?.openOverlay('playbooks')},
+        {label:'Create New Bot or Channel',run:()=>window.PrivateAgentMaus?.openOverlay('create')}
+    );
     function renderCommands(){
         results.replaceChildren();
         commands.filter(c=>c.label.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{

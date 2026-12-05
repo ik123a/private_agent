@@ -1,3 +1,7 @@
+## Phase 0 live verification checkpoint — 2026-12-04
+
+Reproduced a clean Windows `.venv` install from pinned `requirements.txt`, added `scripts/preflight.py` wired into `Start_Agent.bat`, and executed `scripts/smoke_live.py` against a live local Ollama daemon (`ollama/qwen2.5:3b`). Updated **138-capability** registry verification totals from [COMPLETE_CAPABILITY_MATRIX.json](COMPLETE_CAPABILITY_MATRIX.json): **8 LIVE VERIFIED** (`CHAT-001`, `DEV-004`, `MODEL-005`, `MODEL-012`, `RUN-001`, `RUN-003`, `TOOL-001`, `TOOL-003`), **67 INTEGRATION VERIFIED** (including `DEV-001`), **12 UNIT VERIFIED**, **51 SOURCE VERIFIED**, **0 DOCUMENTED ONLY**, **0 UNVERIFIED**, **0 FAILED VERIFICATION**. Exact live run log and receipt digests: [PHASE0_LIVE_EVIDENCE.json](PHASE0_LIVE_EVIDENCE.json). Earlier checkpoint sections below remain historical.
+
 ## Current research evidence checkpoint — 2026-11-06
 
 **292 distinct Python cases verified: full run291 passed/1 fixture failure/1 skipped (338.40s), corrected ordered rerun18 passed (40.60s); 5 existing warnings; 73 Node passed.** Current138-capability registry: 98 IMPLEMENTED, 25 PARTIAL, 1 MOCKED, 0 BROKEN, 11 MISSING, 3 DISABLED. Verification: 0 LIVE VERIFIED, 72 INTEGRATION VERIFIED, 15 UNIT VERIFIED, 51 SOURCE VERIFIED, 0 DOCUMENTED ONLY, 0 UNVERIFIED, 0 FAILED VERIFICATION. These are capability statuses, not test counts or a security certification.

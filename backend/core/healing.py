@@ -11,7 +11,7 @@ class HealingModule:
     async def invoke_with_healing(
         prompt: str,
         max_retries: int = 3,
-        model_id: str = "nvidia/llama-3.1-8b",
+        model_id: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
         images: Optional[List[str]] = None,
         fallback_models: Optional[List[str]] = None,
         routing_policy: Optional[str] = None,

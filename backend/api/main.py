@@ -30,6 +30,8 @@ from backend.core.mcp_client import MCPManager
 from backend.gateway.slack_connector import slack_router
 from backend.gateway.discord_connector import discord_router
 from backend.api.orchestrator_routes import orchestrator_router
+from backend.api.hermes_routes import hermes_router
+from backend.api.maus_routes import maus_router
 
 app = FastAPI(title="Private Downloadable Agent API")
 
@@ -58,6 +60,8 @@ app.include_router(discord_router)
 
 # Multi-Model Orchestrator & Lifecycle
 app.include_router(orchestrator_router)
+app.include_router(hermes_router)
+app.include_router(maus_router)
 
 @app.middleware("http")
 async def add_no_cache_header(request: Request, call_next):
@@ -69,7 +73,7 @@ async def add_no_cache_header(request: Request, call_next):
 
 class ChatRequest(BaseModel):
     message: str
-    model: str = "nvidia/deepseek-ai/deepseek-r1"
+    model: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
     mode: Optional[str] = "agent"
     web_search: Optional[bool] = False
     terminal: Optional[bool] = False
@@ -430,7 +434,7 @@ from backend.core.compare import ModelCompareManager
 
 class CompareRequest(BaseModel):
     prompt: str
-    model_a: str = "nvidia/llama-3.1-8b"
+    model_a: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
     model_b: str = "openai/gpt-4o-mini"
 
 class CompareVoteRequest(BaseModel):
@@ -459,7 +463,7 @@ from backend.core.research import DeepResearchManager
 
 class ResearchRequest(BaseModel):
     query: str = Field(min_length=1,max_length=2000)
-    model: str = Field(default="nvidia/llama-3.1-8b",min_length=1,max_length=200)
+    model: str = Field(default="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",min_length=1,max_length=200)
 
 @app.post("/api/research/start")
 async def start_research(req: ResearchRequest):
@@ -494,7 +498,7 @@ class DocumentSaveRequest(BaseModel):
 class DocumentAiEditRequest(BaseModel):
     content: str
     instruction: str
-    model: str = "nvidia/llama-3.1-8b"
+    model: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
 
 @app.get("/api/documents")
 async def list_documents():

@@ -147,7 +147,10 @@ class TurnAssembler:
             if not isinstance(calls,list): raise ValueError()
             if calls and not self.native: raise ValueError()
             for slot,call in enumerate(calls):
-                index=call.get('index',slot if self.wire=='ndjson' else None)
+                if not isinstance(call,dict) or not isinstance(call.get('function'),dict): raise ValueError()
+                index=call.get('index')
+                if index is None and self.wire=='ndjson':
+                    index=call['function'].get('index',slot)
                 if type(index)!=int or not 0<=index<CALL_LIMIT: raise ValueError()
                 current=self.calls.setdefault(index,{'id':None,'type':'function','function':{'name':'','arguments':''}})
                 identifier=call.get('id')

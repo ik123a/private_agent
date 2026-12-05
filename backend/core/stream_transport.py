@@ -37,7 +37,8 @@ async def read_stream(adapter,payload,observer,attempt_id,native,reasoning):
         last=time.monotonic()
 
     try:
-        request=client.build_request('POST',base+suffix,json={**payload,'stream':True},
+        wire_payload=adapter.prepare_payload(payload) if hasattr(adapter,'prepare_payload') else payload
+        request=client.build_request('POST',base+suffix,json={**wire_payload,'stream':True},
             headers={'Authorization':'Bearer '+key} if key else {})
         response=await client.send(request,stream=True)
         if response.status_code in (400,422):

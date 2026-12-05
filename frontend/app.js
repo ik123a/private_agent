@@ -471,7 +471,7 @@ function appendMessage(text, type, isHTML = false, modelId = null, engineeredPro
         contentDiv.classList.add('assistant');
         
         // Resolve model details
-        const activeModel = modelId || window.selectedModelId || 'nvidia/meta/llama-3.1-8b-instruct';
+        const activeModel = modelId || window.selectedModelId || 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
         const provider = getProviderFromModel(activeModel);
         let shortName = activeModel.split('/').pop() || activeModel;
         
@@ -535,6 +535,7 @@ function appendMessage(text, type, isHTML = false, modelId = null, engineeredPro
         actionsDiv.innerHTML = `
             <button onclick="copyMessage(this)" title="Copy"><i class="fa-regular fa-copy"></i></button>
             <button onclick="regenerateMessage(this)" title="Regenerate"><i class="fa-solid fa-rotate-right"></i></button>
+            <button type="button" onclick="window.PrivateAgentMaus?.speakMessageButton(this)" title="Listen aloud"><i class="fa-solid fa-volume-high"></i></button>
         `;
     }
 
@@ -717,115 +718,20 @@ window.sendMessage = async function() {
         return;
     }
 
-    // Intercept slash commands
+    // Intercept slash commands (Hermes unified dispatcher)
     if (text.startsWith('/')) {
-        const parts = text.split(' ');
-        const command = parts[0].toLowerCase();
-        const arg = parts.slice(1).join(' ').trim();
-        
-        // Append user command bubble to the chat
-        appendMessage(text, 'user', false, null, null);
-        inputField.value = '';
-        inputField.style.height = 'auto';
-        
-        // Handle command
-        if (command === '/help') {
-            const helpText = `### Available Slash Commands
-
-- \`/help\`: List all available slash commands.
-- \`/skills\`: View and manage the agentic skills library.
-- \`/model\`: Show active model or open model selection dropdown.
-- \`/insights\`: Display statistics about memories, database sizes, and workspace environment files.
-- \`/clear\`: Clear the current chat history view.`;
-            if (window.marked) {
-                appendMessage(marked.parse(helpText), 'agent', true, null, null);
-            } else {
-                appendMessage(helpText, 'agent', false, null, null);
-            }
-            return;
-        }
-        else if (command === '/skills') {
-            if (window.marked) {
-                appendMessage(marked.parse("Opening skills library dashboard..."), 'agent', true, null, null);
-            } else {
-                appendMessage("Opening skills library dashboard...", 'agent', false, null, null);
-            }
-            switchTab('memory-skills');
-            switchBrainTab('skills');
-            return;
-        }
-        else if (command === '/model') {
-            if (window.marked) {
-                appendMessage(marked.parse("Opening model selector dropdown..."), 'agent', true, null, null);
-            } else {
-                appendMessage("Opening model selector dropdown...", 'agent', false, null, null);
-            }
-            const modelIndicator = document.querySelector('.active-model-indicator');
-            if (modelIndicator) {
-                modelIndicator.click();
-            }
-            return;
-        }
-        else if (command === '/insights') {
-            if (window.marked) {
-                appendMessage(marked.parse("Gathering brain insights and memory stats..."), 'agent', true, null, null);
-            } else {
-                appendMessage("Gathering brain insights and memory stats...", 'agent', false, null, null);
-            }
-            try {
-                const statsData = await apiFetch('/api/memories/stats');
-                const skillsData = await apiFetch('/api/skills');
-                
-                const totalMemories = statsData.total_count || 0;
-                const dbSizeKb = statsData.total_size_kb || 0;
-                const dbPath = statsData.db_path || 'unknown';
-                const totalSkills = (skillsData.skills || []).length;
-                
-                let sourceBreakdownStr = '';
-                if (statsData.source_breakdown) {
-                    for (const [src, count] of Object.entries(statsData.source_breakdown)) {
-                        sourceBreakdownStr += `\n  - **${src}**: ${count}`;
-                    }
-                }
-                
-                const insightsText = `### Brain Insights & Memory Analytics
-
-- **Persistent Profile & Env Files**:
-  - \`USER.md\`: Enabled (profile facts)
-  - \`MEMORY.md\`: Enabled (workspace environment facts)
-- **Persistent Long-Term Memory (ChromaDB)**:
-  - **Total Memories**: ${totalMemories}${sourceBreakdownStr}
-  - **Vector Database Size**: ${dbSizeKb} KB
-  - **DB Path**: \`${dbPath}\`
-- **Agentic Skills**:
-  - **Total Loaded Skills**: ${totalSkills}
-- **Autonomous Curator**: Enabled (monitoring background processes)`;
-                if (window.marked) {
-                    appendMessage(marked.parse(insightsText), 'agent', true, null, null);
-                } else {
-                    appendMessage(insightsText, 'agent', false, null, null);
-                }
-            } catch(e) {
-                appendMessage(`Failed to gather brain stats: ${e.message}`, 'agent', false, null, null);
-            }
-            return;
-        }
-        else if (command === '/clear') {
-            const messagesDiv = document.getElementById('messages');
-            if (messagesDiv) {
-                messagesDiv.innerHTML = '';
-            }
-            if (window.marked) {
-                appendMessage(marked.parse("Chat view cleared."), 'agent', true, null, null);
-            } else {
-                appendMessage("Chat view cleared.", 'agent', false, null, null);
-            }
+        if (window.PrivateAgentHermes && await window.PrivateAgentHermes.handleSlashCommand(text)) {
             return;
         }
     }
 
+    if (window.PrivateAgentMaus?.hasActiveTarget?.()) {
+        await window.PrivateAgentMaus.sendToActiveTarget(text);
+        return;
+    }
+
     // Append attachments if any to the message sent to the model
-    let finalMsgText = text;
+    let finalMsgText = (window.PrivateAgentHermes?.getStandingGoalPrefix?.() || '') + text;
     if (window.attachedFiles && window.attachedFiles.length > 0) {
         finalMsgText += "\n\n[Attached Files]:";
         for (const file of window.attachedFiles) {
@@ -860,7 +766,7 @@ ${MASTER_SYSTEM_PROMPT}`;
     window.attachedFiles = [];
     renderAttachments();
     
-    const selectedModel = window.selectedModelId || "nvidia/llama-3.1-8b";
+    const selectedModel = window.selectedModelId || "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b";
 
     // Update right details panel status
     const detailsStatusDot = document.getElementById('detailsStatusDot');
@@ -937,6 +843,7 @@ ${MASTER_SYSTEM_PROMPT}`;
                             // Finished streaming. Clear thought indicator and render final response.
                             if (loadingMsg.parentNode) messagesDiv.removeChild(loadingMsg);
                             renderAgentResponse(jsonData, selectedModel);
+                            window.PrivateAgentHermes?.onTurnFinished?.();
                         }
                     } catch (e) {
                         console.error('Failed to parse SSE event data:', e);
@@ -1729,7 +1636,7 @@ window.clearSessionSearch = function() {
 };
 
 window.availableModels = [];
-window.selectedModelId = localStorage.getItem('selectedModelId') || "nvidia/llama-3.1-8b";
+window.selectedModelId = localStorage.getItem('selectedModelId') || "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b";
 
 async function loadModels() {
     const listContainer = document.querySelector('.dropdown-list-container');
@@ -1804,6 +1711,7 @@ function syncModelHeaderIndicator() {
             const logoHtml = getHeaderLogo(provider);
             detailsModelLogo.innerHTML = logoHtml;
         }
+        window.PrivateAgentHermes?.onModelChanged?.();
     }
 }
 
@@ -2525,7 +2433,7 @@ window.deleteDocument = async function() {
 window.applyAiDocumentEdit = async function() {
     const content = document.getElementById('docEditor').value;
     const instruction = document.getElementById('aiEditInstruction').value.trim();
-    const selectedModel = window.selectedModelId || "nvidia/llama-3.1-8b";
+    const selectedModel = window.selectedModelId || "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b";
     
     if (!content || !instruction) return;
     
@@ -2865,7 +2773,7 @@ window.curateFileWithAI = async function(docName) {
         const currentContent = fileRes.content;
         
         // 2. Call AI edit
-        const selectedModel = window.selectedModelId || "nvidia/llama-3.1-8b";
+        const selectedModel = window.selectedModelId || "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b";
         const response = await apiFetch('/api/documents/ai-edit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -3718,7 +3626,7 @@ Be objective and focus on helpfulness, accuracy, and clarity.`;
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 message: prompt,
-                model: 'nvidia/llama-3.1-8b',
+                model: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b',
                 system: 'You are a fair and objective AI judge. Provide clear, concise analysis.'
             })
         });
@@ -3927,13 +3835,13 @@ window.autoConfigureBestAuxModels = function() {
     const session = document.getElementById('settingAuxSession');
     
     if (vision) vision.value = 'openai/gpt-4o-mini';
-    if (web) web.value = 'nvidia/meta/llama-3.1-8b-instruct';
-    if (summarize) summarize.value = 'nvidia/meta/llama-3.1-8b-instruct';
+    if (web) web.value = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
+    if (summarize) summarize.value = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
     if (session) session.value = 'openai/gpt-4o-mini';
     
     // Save settings
     window.saveModelSettings();
-    alert('Auxiliary models populated with recommended defaults: Vision Parsing & Session Search configured with openai/gpt-4o-mini, Web Extract & Context Summarization configured with nvidia/meta/llama-3.1-8b-instruct.');
+    alert('Auxiliary models populated with recommended defaults: Vision Parsing & Session Search configured with openai/gpt-4o-mini, Web Extract & Context Summarization configured with nvidia/nvidia/nemotron-3.5-lightning-30b-a3b (1M context).');
 };
 
 // Load all settings from localStorage
@@ -4012,10 +3920,10 @@ async function loadAllSettings(syncFromBackend = false) {
     if (auxVision) auxVision.value = localStorage.getItem('settingAuxVision') || 'openai/gpt-4o-mini';
     
     const auxWeb = document.getElementById('settingAuxWeb');
-    if (auxWeb) auxWeb.value = localStorage.getItem('settingAuxWeb') || 'nvidia/meta/llama-3.1-8b-instruct';
+    if (auxWeb) auxWeb.value = localStorage.getItem('settingAuxWeb') || 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
     
     const auxSummarize = document.getElementById('settingAuxSummarize');
-    if (auxSummarize) auxSummarize.value = localStorage.getItem('settingAuxSummarize') || 'nvidia/meta/llama-3.1-8b-instruct';
+    if (auxSummarize) auxSummarize.value = localStorage.getItem('settingAuxSummarize') || 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
     
     const auxSession = document.getElementById('settingAuxSession');
     if (auxSession) auxSession.value = localStorage.getItem('settingAuxSession') || 'openai/gpt-4o-mini';
@@ -4562,6 +4470,11 @@ window.switchDetailsTab = function(tabName, event) {
         window.loadDetailsTasks();
     } else if (tabName === 'memory') {
         window.loadDetailsMemory();
+        window.PrivateAgentHermes?.loadInspectorExtras?.();
+    } else if (tabName === 'files') {
+        window.PrivateAgentHermes?.loadWorkspaceFiles?.('.');
+    } else if (tabName === 'mausbot') {
+        window.PrivateAgentMaus?.loadBotInspector?.();
     }
 };
 

@@ -1,16 +1,16 @@
-# Compatibility ranges, not a pinned or reproducible lock file.
-fastapi>=0.100,<1
-uvicorn>=0.23,<1
-psutil>=5.9,<8
-chromadb>=0.4,<2
-requests>=2.31,<3
-pydantic>=2,<3
-httpx>=0.24,<1
-jsonschema>=4.20,<5
-python-dotenv>=1,<2
-PyYAML>=6,<7
-opencv-python>=4.8,<5
-numpy>=1.24,<3
-Pillow>=10,<13
-imageio>=2.31,<3
-imageio-ffmpeg>=0.4.9,<1
+# Pinned exact runtime versions (ranges preserved for compatibility checks).
+fastapi>=0.165.1,<=0.165.1,<0.166
+uvicorn>=0.55.0,<=0.55.0,<0.56
+psutil>=7.2.2,<=7.2.2,<7.3
+chromadb>=1.5.9,<=1.5.9,<1.6
+requests>=2.34.2,<=2.34.2,<2.35
+pydantic>=2.14.4,<=2.14.4,<2.15
+httpx>=0.29.0,<=0.29.0,<0.30
+jsonschema>=4.26.0,<=4.26.0,<4.27
+python-dotenv>=1.2.4,<=1.2.4,<1.3
+PyYAML>=6.0.4,<=6.0.4,<6.1
+opencv-python>=4.14.0.94,<=4.14.0.94,<4.14.1
+numpy>=2.5.5,<=2.5.5,<2.6
+Pillow>=12.3.0,<=12.3.0,<12.4
+imageio>=2.38.2,<=2.38.2,<2.39
+imageio-ffmpeg>=0.8.2,<=0.8.2,<0.9

@@ -29,39 +29,62 @@ def _check_provider_response(response, provider):
     if response.status_code != 200:
         raise ValueError(f"{provider} request failed (HTTP {response.status_code})")
 
-# Standard catalog of top-tier 2026 NVIDIA NIMs models
+# Standard catalog of live 2026 NVIDIA NIMs models (1M-context frontier & fast chat lineup)
+DEFAULT_NVIDIA_CHAT_MODEL = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+
+_NON_CHAT_NVIDIA_MARKERS = (
+    "embed",
+    "nvclip",
+    "gliner2-pii",
+    "content-safety",
+    "nemoguard",
+    "safety-guard",
+    "synthetic-video-detector",
+    "ising-calibration",
+)
+
 NVIDIA_NIMS_DEFAULT_CATALOG = [
-    # Frontier Reasoning & Thinking
-    {"id": "nvidia/deepseek-ai/deepseek-r1", "name": "DeepSeek R1 (Reasoning)", "provider": "deepseek", "type": "reasoning", "cost": "medium", "context": "64k"},
-    {"id": "nvidia/deepseek-ai/deepseek-v3", "name": "DeepSeek V3", "provider": "deepseek", "type": "general", "cost": "low", "context": "64k"},
-    {"id": "nvidia/deepseek-ai/deepseek-r1-distill-llama-70b", "name": "DeepSeek R1 Distill Llama 70B", "provider": "deepseek", "type": "reasoning", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/deepseek-ai/deepseek-r1-distill-qwen-32b", "name": "DeepSeek R1 Distill Qwen 32B", "provider": "deepseek", "type": "reasoning", "cost": "low", "context": "128k"},
+    # 1M Context Window Models (1,048,576 tokens)
+    {"id": "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "name": "Nemotron 3.5 Lightning 30B (1M)", "provider": "nvidia", "type": "agent", "cost": "low", "context": "1M", "context_window": 1048576},
+    {"id": "nvidia/nvidia/nemotron-3-ultra-550b-a55b", "name": "Nemotron 3 Ultra 550B (1M)", "provider": "nvidia", "type": "reasoning", "cost": "high", "context": "1M", "context_window": 1048576},
+    {"id": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "name": "Nemotron 3.5 Super VL 120B (1M)", "provider": "nvidia", "type": "vision", "cost": "medium", "context": "1M", "context_window": 1048576},
+    {"id": "nvidia/moonshotai/kimi-k3.1-pro", "name": "Kimi K3.1 Pro (1M)", "provider": "moonshotai", "type": "reasoning", "cost": "high", "context": "1M", "context_window": 1048576},
+    {"id": "nvidia/minimaxai/minimax-m3.1-flash", "name": "MiniMax M3.1 Flash (1M)", "provider": "minimaxai", "type": "agent", "cost": "low", "context": "1M", "context_window": 1048576},
+    {"id": "nvidia/mistralai/mistral-large-4-1t-a52b", "name": "Mistral Large 4 1T (1M)", "provider": "mistralai", "type": "reasoning", "cost": "high", "context": "1M", "context_window": 1048576},
 
-    # Meta Llama Family
-    {"id": "nvidia/meta/llama-3.3-70b-instruct", "name": "Llama 3.3 70B Instruct", "provider": "meta", "type": "general", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/meta/llama-3.1-405b-instruct", "name": "Llama 3.1 405B Instruct", "provider": "meta", "type": "general", "cost": "high", "context": "128k"},
-    {"id": "nvidia/meta/llama-3.1-70b-instruct", "name": "Llama 3.1 70B Instruct", "provider": "meta", "type": "general", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/meta/llama-3.1-8b-instruct", "name": "Llama 3.1 8B Instruct", "provider": "meta", "type": "fast", "cost": "low", "context": "128k"},
-
-    # Coding Specialists
-    {"id": "nvidia/qwen/qwen2.5-coder-32b-instruct", "name": "Qwen 2.5 Coder 32B", "provider": "qwen", "type": "code", "cost": "low", "context": "128k"},
-    {"id": "nvidia/qwen/qwen2.5-72b-instruct", "name": "Qwen 2.5 72B Instruct", "provider": "qwen", "type": "general", "cost": "medium", "context": "128k"},
-
-    # NVIDIA Nemotron & Agentic Models
-    {"id": "nvidia/nvidia/llama-3.1-nemotron-70b-instruct", "name": "Llama 3.1 Nemotron 70B", "provider": "nvidia", "type": "agent", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/nvidia/nemotron-4-340b-instruct", "name": "Nemotron 4 340B Instruct", "provider": "nvidia", "type": "agent", "cost": "high", "context": "128k"},
-
-    # Multimodal & Vision
-    {"id": "nvidia/nvidia/nvlm-d-72b", "name": "NVLM-D 72B (Vision & Text)", "provider": "nvidia", "type": "vision", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/meta/llama-3.2-90b-vision-instruct", "name": "Llama 3.2 90B Vision", "provider": "meta", "type": "vision", "cost": "high", "context": "128k"},
-    {"id": "nvidia/mistralai/pixtral-12b", "name": "Pixtral 12B (Vision)", "provider": "mistralai", "type": "vision", "cost": "low", "context": "128k"},
-
-    # Mistral, Gemma, Phi
-    {"id": "nvidia/mistralai/mistral-large-2-instruct", "name": "Mistral Large 2", "provider": "mistralai", "type": "general", "cost": "medium", "context": "128k"},
-    {"id": "nvidia/mistralai/mistral-nemo-12b-instruct", "name": "Mistral NeMo 12B", "provider": "mistralai", "type": "fast", "cost": "low", "context": "128k"},
-    {"id": "nvidia/google/gemma-2-27b-it", "name": "Gemma 2 27B IT", "provider": "google", "type": "general", "cost": "low", "context": "8k"},
-    {"id": "nvidia/microsoft/phi-3.5-vision-instruct", "name": "Phi 3.5 Vision", "provider": "microsoft", "type": "vision", "cost": "low", "context": "128k"},
+    # Fast, Coding & Specialist Live NIM Models
+    {"id": "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "name": "Nemotron 3 Nano Omni Reasoning", "provider": "nvidia", "type": "reasoning", "cost": "low", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/nvidia/nemotron-3.5-bolt-e4b", "name": "Nemotron 3.5 Bolt E4B", "provider": "nvidia", "type": "fast", "cost": "low", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/z-ai/glm-5.3-flash", "name": "GLM-5.3 Flash", "provider": "z-ai", "type": "fast", "cost": "low", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/google/gemma-3-12b-it", "name": "Gemma 3 12B IT", "provider": "google", "type": "general", "cost": "low", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/google/gemma-3-4b-it", "name": "Gemma 3 4B IT", "provider": "google", "type": "fast", "cost": "low", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/bigcode/starcoder2-15b", "name": "StarCoder2 15B", "provider": "bigcode", "type": "code", "cost": "low", "context": "16k", "context_window": 16384},
+    {"id": "nvidia/stepfun-ai/step-5-preview", "name": "Step 5 Preview", "provider": "stepfun-ai", "type": "general", "cost": "medium", "context": "128k", "context_window": 131072},
+    {"id": "nvidia/poolside/laguna-xs-2.1", "name": "Laguna XS 2.1", "provider": "poolside", "type": "code", "cost": "low", "context": "128k", "context_window": 131072},
 ]
+
+_KNOWN_CONTEXT_WINDOWS = {
+    entry["id"]: entry["context_window"] for entry in NVIDIA_NIMS_DEFAULT_CATALOG
+}
+
+
+def get_model_context_window(model_id: str) -> int:
+    """Return known context window tokens for a model identifier."""
+    if model_id in _KNOWN_CONTEXT_WINDOWS:
+        return _KNOWN_CONTEXT_WINDOWS[model_id]
+    lower = (model_id or "").lower()
+    if any(k in lower for k in (
+        "nemotron-3-ultra", "nemotron-3.5-lightning", "nemotron-3.5-super",
+        "kimi-k3.1", "minimax-m3.1", "mistral-large-4", "1m"
+    )):
+        return 1048576
+    if lower.startswith("anthropic/"):
+        return 200000
+    if lower.startswith("openai/") or lower.startswith("custom/"):
+        return 128000
+    if lower.startswith("ollama/"):
+        return 32768
+    return 131072
 
 class ModelRouter:
     """
@@ -99,14 +122,19 @@ class ModelRouter:
                         data = response.json()
                         for m in data.get("data", []):
                             model_id = m.get("id")
-                            if model_id:
-                                owned_by = m.get("owned_by") or (model_id.split("/")[0] if "/" in model_id else "nvidia")
-                                dynamic_fetched.append({
-                                    "id": f"nvidia/{model_id}",
-                                    "name": model_id.split("/")[-1].replace("-", " ").title(),
-                                    "provider": owned_by,
-                                    "cost": "medium"
-                                })
+                            if not model_id or any(marker in model_id.lower() for marker in _NON_CHAT_NVIDIA_MARKERS):
+                                continue
+                            owned_by = m.get("owned_by") or (model_id.split("/")[0] if "/" in model_id else "nvidia")
+                            ctx_tokens = m.get("context_window") or get_model_context_window(f"nvidia/{model_id}")
+                            ctx_label = "1M" if ctx_tokens >= 1_000_000 else f"{max(1, ctx_tokens // 1024)}k"
+                            dynamic_fetched.append({
+                                "id": f"nvidia/{model_id}",
+                                "name": model_id.split("/")[-1].replace("-", " ").title() + (" (1M)" if ctx_tokens >= 1_000_000 else ""),
+                                "provider": owned_by,
+                                "cost": "medium",
+                                "context": ctx_label,
+                                "context_window": ctx_tokens,
+                            })
             except Exception as e:
                 print(f"Notice: Dynamic NVIDIA model query failed, using built-in catalog ({e})")
 
@@ -173,7 +201,7 @@ class ModelRouter:
     async def call_model(
         self,
         prompt: str,
-        model_id: str = "nvidia/deepseek-ai/deepseek-r1",
+        model_id: str = DEFAULT_NVIDIA_CHAT_MODEL,
         images: Optional[List[str]] = None,
         system_instruction: Optional[str] = None,
         max_tokens: int = 4096,
@@ -280,18 +308,20 @@ class ModelRouter:
             "Content-Type": "application/json"
         }
 
-        # Normalize model identifier
+        # Normalize legacy/shorthand model identifiers to active 1M-context NIM models
         api_model = model_name
-        if model_name in ["llama-3.1-8b", "meta/llama-3.1-8b"]:
-            api_model = "meta/llama-3.1-8b-instruct"
-        elif model_name in ["llama-3.3-70b", "meta/llama-3.3-70b"]:
-            api_model = "meta/llama-3.3-70b-instruct"
-        elif model_name in ["deepseek-r1"]:
-            api_model = "deepseek-ai/deepseek-r1"
-        elif model_name in ["deepseek-v3"]:
-            api_model = "deepseek-ai/deepseek-v3"
-        elif model_name in ["qwen2.5-coder-32b", "qwen-coder-32b"]:
-            api_model = "qwen/qwen2.5-coder-32b-instruct"
+        if model_name in ["nemotron-lightning", "nemotron-3.5-lightning", "llama-3.1-8b", "meta/llama-3.1-8b", "meta/llama-3.1-8b-instruct"]:
+            api_model = "nvidia/nemotron-3.5-lightning-30b-a3b"
+        elif model_name in ["nemotron-ultra", "nemotron-3-ultra", "llama-3.3-70b", "meta/llama-3.3-70b", "meta/llama-3.3-70b-instruct"]:
+            api_model = "nvidia/nemotron-3-ultra-550b-a55b"
+        elif model_name in ["deepseek-r1", "deepseek-ai/deepseek-r1"]:
+            api_model = "nvidia/nemotron-3-ultra-550b-a55b"
+        elif model_name in ["kimi-k3.1-pro", "kimi"]:
+            api_model = "moonshotai/kimi-k3.1-pro"
+        elif model_name in ["minimax-m3.1-flash", "minimax"]:
+            api_model = "minimaxai/minimax-m3.1-flash"
+        elif model_name in ["mistral-large-4", "mistral"]:
+            api_model = "mistralai/mistral-large-4-1t-a52b"
 
         # Build messages payload
         messages = []

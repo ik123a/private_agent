@@ -61,7 +61,7 @@ class DocumentsManager:
         raise FileNotFoundError(f"Document {name} not found.")
 
     @staticmethod
-    async def ai_edit(content: str, instruction: str, model_id: str = "nvidia/llama-3.1-8b") -> str:
+    async def ai_edit(content: str, instruction: str, model_id: str = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b") -> str:
         """Sends the document content and edit instruction to the LLM to get a revised version."""
         prompt = f"""You are a professional editor and writer. 
 Modify the following document according to the instruction. 

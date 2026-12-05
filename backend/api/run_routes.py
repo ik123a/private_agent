@@ -20,7 +20,7 @@ from backend.core.goal_acceptance import AcceptanceCheck
 run_router = APIRouter(prefix='/api/runs')
 store = RunStore(DATA_DIR / 'runs.sqlite3')
 execution_model = ExecutionModel()
-engine = RunEngine(store, ToolRegistry(workspace_root()), execution_model)
+engine = RunEngine(store, ToolRegistry(workspace_root(), hermes_tools_enabled=True), execution_model)
 
 
 class RunEventResponse(StreamingResponse):

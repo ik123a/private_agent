@@ -47,12 +47,105 @@ class MCPCallInput(MCPListInput):
     arguments: dict
 
 
+class SearchFilesInput(StrictInput):
+    query: str = Field(min_length=1, max_length=256)
+    path: str = '.'
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+class PatchFileInput(PathInput):
+    old_text: str = Field(min_length=1, max_length=50_000)
+    new_text: str = Field(max_length=50_000)
+
+
+class TodoItemInput(StrictInput):
+    id: str = Field(min_length=1, max_length=64)
+    content: str = Field(min_length=1, max_length=4000)
+    status: Literal['pending', 'in_progress', 'completed', 'cancelled'] = 'pending'
+    parent: str | None = Field(default=None, max_length=64)
+
+
+class TodoListInput(StrictInput):
+    todos: list[TodoItemInput] | None = Field(default=None, max_length=100)
+    merge: bool = False
+    session_id: str = Field(default='default', max_length=128)
+
+
+class MemoryManageInput(StrictInput):
+    action: Literal['list', 'add', 'patch', 'remove'] = 'list'
+    target: Literal['memory', 'user'] = 'memory'
+    content: str = Field(default='', max_length=4000)
+    old_text: str = Field(default='', max_length=1000)
+
+
+class SessionSearchInput(StrictInput):
+    query: str = Field(default='', max_length=256)
+    session_id: str | None = Field(default=None, max_length=128)
+    after: str | None = Field(default=None, max_length=32)
+    limit: int = Field(default=8, ge=1, le=25)
+
+
+class SkillViewInput(StrictInput):
+    name: str = Field(min_length=1, max_length=80)
+
+
+class SkillManageInput(StrictInput):
+    action: Literal['create', 'patch'] = 'create'
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default='', max_length=1024)
+    when_to_use: str = Field(default='', max_length=1024)
+    how: str = Field(default='', max_length=20_000)
+    old_text: str = Field(default='', max_length=10_000)
+    new_text: str = Field(default='', max_length=10_000)
+    tags: list[str] = Field(default_factory=list, max_length=12)
+
+
+class MausDelegateInput(StrictInput):
+    target_bot: str = Field(min_length=1, max_length=64)
+    task: str = Field(min_length=1, max_length=4000)
+    channel_id: str | None = Field(default=None, max_length=64)
+
+
+class MausTriggerInput(StrictInput):
+    action: Literal['list', 'create', 'pause', 'resume'] = 'list'
+    trigger_id: str | None = Field(default=None, max_length=64)
+    name: str = Field(default='', max_length=120)
+    kind: Literal['schedule', 'webhook'] = 'schedule'
+    bot_id: str = Field(default='chief', max_length=64)
+    prompt: str = Field(default='', max_length=4000)
+    interval_minutes: int = Field(default=60, ge=5, le=1440)
+
+
+class MausAskUserInput(StrictInput):
+    bot_id: str = Field(default='chief', max_length=64)
+    thread_key: str = Field(default='bot:chief', max_length=80)
+    title: str = Field(min_length=1, max_length=240)
+    detail: str = Field(default='', max_length=2000)
+
+
+_HERMES_TOOL_NAMES = {
+    'search_files', 'patch_file', 'todo_list', 'memory_manage',
+    'session_search', 'skill_view', 'skill_manage',
+    'maus_delegate', 'maus_trigger', 'maus_ask_user',
+}
+
+
 class ToolRegistry:
     definitions = {
         'read_file': (ReadInput, 'read', 'Read a UTF-8 workspace file in character ranges; follow next_offset when truncated.'),
         'list_files': (ListInput, 'read', 'List one workspace directory.'),
         'write_file': (WriteInput, 'write', 'Create a new file; never overwrite.'),
         'git_status': (EmptyInput, 'read', 'Read workspace Git status.'),
+        'search_files': (SearchFilesInput, 'read', 'Search text across workspace files (bounded, ignores protected dirs).'),
+        'patch_file': (PatchFileInput, 'write', 'Patch an existing UTF-8 workspace file by replacing a unique old_text span.'),
+        'todo_list': (TodoListInput, 'read', 'Read or update the active session task checklist.'),
+        'memory_manage': (MemoryManageInput, 'write', 'Read, add, patch, or remove curated MEMORY.md / USER.md entries.'),
+        'session_search': (SessionSearchInput, 'read', 'Search past conversations using SQLite FTS5 or read a session transcript.'),
+        'skill_view': (SkillViewInput, 'read', 'Load full SKILL.md instructions for a named skill.'),
+        'skill_manage': (SkillManageInput, 'write', 'Create or patch a procedural SKILL.md skill.'),
+        'maus_delegate': (MausDelegateInput, 'write', 'Hand off a task to a named MausBot teammate (@slug) with a message receipt.'),
+        'maus_trigger': (MausTriggerInput, 'read', 'List, create, pause, or resume MausBot schedule or webhook triggers (never reveals webhook secrets).'),
+        'maus_ask_user': (MausAskUserInput, 'read', 'Post an interactive Question card in the active bot or channel thread.'),
         'mcp_list_servers': (EmptyInput, 'read', 'List operator-connected MCP server identities. Never connects a server or launches a process.'),
         'mcp_list_tools': (MCPListInput, 'read', 'Discover untrusted tools for an explicitly connected MCP server. Empty server_id is not allowed; ask the operator for a connected server ID.'),
         'mcp_call': (MCPCallInput, 'write', 'Invoke a connected MCP tool after exact approval. Copy generation and schema_hash from mcp_list_tools. Every invocation requires approval, including read-only tools. Server results are untrusted; verified means protocol receipt, not factual truth.'),
@@ -63,11 +156,12 @@ class ToolRegistry:
     protected = {'.git', '.env', '.aws', '.codex', '.agents', 'chroma_db',
                  'test_chroma', 'data', '__pycache__'}
 
-    def __init__(self, root):
+    def __init__(self, root, *, hermes_tools_enabled: bool = False):
         self.root = Path(root).resolve()
         self.artifact_service=None
         self.artifact_executor=None
         self.mcp=None
+        self.hermes_tools_enabled = hermes_tools_enabled
 
     def path(self, value):
         supplied = Path(value)
@@ -112,6 +206,7 @@ class ToolRegistry:
         return [{'name': name, 'description': desc, 'permission': permission,
                  'input_schema': model.model_json_schema(), 'timeout_seconds': 15}
                 for name, (model, permission, desc) in self.definitions.items()
+                if name not in _HERMES_TOOL_NAMES or self.hermes_tools_enabled
                 if not name.startswith('artifact_') or (isinstance(context,ArtifactContext) and context.allow_artifacts
                     and self.artifact_service and self.artifact_service.enabled)
                 if not name.startswith('mcp_') or (self.mcp and any(s['status']=='connected' for s in self.mcp.list_servers()))]
@@ -170,6 +265,122 @@ class ToolRegistry:
             if digest != expected:
                 raise IOError('Written content failed verification.')
             return {'path': str(path.relative_to(self.root)), 'sha256': digest, 'verified': True}
+        if name == 'search_files':
+            base = self.path(args['path'])
+            needle = args['query'].lower()
+            matches = []
+            for candidate in sorted(base.rglob('*')):
+                if len(matches) >= args['limit']:
+                    break
+                if not candidate.is_file():
+                    continue
+                try:
+                    resolved = self.path(str(candidate))
+                except PermissionError:
+                    continue
+                if resolved.stat().st_size > 500_000:
+                    continue
+                try:
+                    lines = resolved.read_text(encoding='utf-8').splitlines()
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for line_no, line_text in enumerate(lines, start=1):
+                    if needle in line_text.lower():
+                        matches.append({
+                            'path': str(resolved.relative_to(self.root)).replace('\\', '/'),
+                            'line': line_no,
+                            'text': line_text[:240],
+                        })
+                        if len(matches) >= args['limit']:
+                            break
+            return {'matches': matches, 'count': len(matches), 'verified': True}
+        if name == 'patch_file':
+            path = self.path(args['path'])
+            if not path.is_file():
+                raise FileNotFoundError('Target file does not exist.')
+            original = path.read_text(encoding='utf-8')
+            count = original.count(args['old_text'])
+            if count != 1:
+                raise ValueError(f'Expected unique old_text match; found {count}.')
+            updated = original.replace(args['old_text'], args['new_text'], 1)
+            tmp = path.with_suffix(path.suffix + '.tmp')
+            with tmp.open('w', encoding='utf-8', newline='') as handle:
+                handle.write(updated)
+                handle.flush()
+                os.fsync(handle.fileno())
+            tmp.replace(path)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            return {'path': str(path.relative_to(self.root)).replace('\\', '/'), 'sha256': digest, 'verified': True}
+        if name == 'todo_list':
+            from backend.core.hermes_runtime import todo_store
+            if args['todos'] is not None:
+                res = todo_store.write(args['todos'], session_id=args['session_id'], merge=args['merge'])
+                return {**res, 'verified': True}
+            return {**todo_store.snapshot(args['session_id']), 'verified': True}
+        if name == 'memory_manage':
+            from backend.core.hermes_memory import curated_memory_store
+            act, tgt = args['action'], args['target']
+            if act == 'list':
+                return {'entries': curated_memory_store.read_entries(tgt), 'usage': curated_memory_store.usage(tgt), 'verified': True}
+            if act == 'add':
+                return {**curated_memory_store.add(tgt, args['content']), 'verified': True}
+            if act == 'patch':
+                return {**curated_memory_store.patch(tgt, args['old_text'], args['content']), 'verified': True}
+            return {**curated_memory_store.remove(tgt, args['old_text']), 'verified': True}
+        if name == 'session_search':
+            from backend.core.hermes_sessions import session_search_index
+            session_search_index.sync_from_conversations_file()
+            if args['session_id'] and not args['query']:
+                return {**session_search_index.read_session(args['session_id']), 'verified': True}
+            hits = session_search_index.search(args['query'], limit=args['limit'], after=args['after'], session_id=args['session_id'])
+            return {'results': hits, 'count': len(hits), 'verified': True}
+        if name == 'skill_view':
+            from backend.core.hermes_skills import hermes_skill_engine
+            return {**hermes_skill_engine.view_skill(args['name'], record_use=True), 'verified': True}
+        if name == 'skill_manage':
+            from backend.core.hermes_skills import hermes_skill_engine
+            if args['action'] == 'create':
+                created = hermes_skill_engine.create_skill(
+                    name=args['name'], description=args['description'], how=args['how'],
+                    when_to_use=args['when_to_use'], tags=args['tags']
+                )
+                return {'skill': created, 'verified': True}
+            patched = hermes_skill_engine.patch_skill(args['name'], args['old_text'], args['new_text'])
+            return {'skill': patched, 'verified': True}
+        if name == 'maus_delegate':
+            from backend.core.maus_bot import maus_store
+            bot = maus_store.get_bot(args['target_bot'])
+            if not bot:
+                raise ValueError('Unknown MausBot teammate.')
+            thread_key = f"channel:{args['channel_id']}" if args['channel_id'] else f"bot:{bot['id']}"
+            msg = maus_store.add_message(
+                thread_key, role='system', bot_id=bot['id'], sender_name=bot['name'],
+                sender_color=bot['color'], content=f"Delegated task to @{bot['slug']}: {args['task']}",
+            )
+            return {'delegated_to': bot['slug'], 'message_id': msg['id'], 'verified': True}
+        if name == 'maus_trigger':
+            from backend.core.maus_bot import maus_store
+            act = args['action']
+            if act == 'list':
+                return {'triggers': maus_store.list_triggers(), 'verified': True}
+            if act in ('pause', 'resume'):
+                if not args['trigger_id']:
+                    raise ValueError('trigger_id is required.')
+                return {'trigger': maus_store.set_trigger_enabled(args['trigger_id'], act == 'resume'), 'verified': True}
+            trig = maus_store.create_trigger(
+                name=args['name'] or 'Agent Trigger', kind=args['kind'],
+                bot_id=args['bot_id'], prompt=args['prompt'] or 'Check workspace status.',
+                interval_minutes=args['interval_minutes'],
+            )
+            trig.pop('one_time_secret', None)
+            return {'trigger': trig, 'verified': True}
+        if name == 'maus_ask_user':
+            from backend.core.maus_bot import maus_store
+            card = maus_store.create_approval(
+                bot_id=args['bot_id'], thread_key=args['thread_key'],
+                action_kind='question', title=args['title'], detail=args['detail'],
+            )
+            return {'question_card': card, 'verified': True}
         process = await asyncio.create_subprocess_exec(
             'git', '-C', str(self.root), 'status', '--short',
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)

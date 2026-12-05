@@ -23,8 +23,36 @@ class OllamaAdapter(OpenAICompatibleAdapter):
             raise PermissionError('Ollama requires an explicit loopback endpoint without credentials.')
         return base.rstrip('/'),None
 
+    def prepare_payload(self, payload):
+        """Convert OpenAI-style assistant tool_calls history into Ollama /api/chat shape."""
+        converted = dict(payload)
+        messages = []
+        for message in payload.get('messages') or []:
+            item = dict(message)
+            if item.get('content') is None:
+                item['content'] = ''
+            if item.get('tool_calls'):
+                calls = []
+                for call in item['tool_calls']:
+                    copied_call = dict(call)
+                    fn = dict(copied_call.get('function') or {})
+                    args = fn.get('arguments')
+                    if isinstance(args, str):
+                        try:
+                            parsed = json.loads(args)
+                        except ValueError:
+                            parsed = None
+                        if isinstance(parsed, dict):
+                            fn['arguments'] = parsed
+                    copied_call['function'] = fn
+                    calls.append(copied_call)
+                item['tool_calls'] = calls
+            messages.append(item)
+        converted['messages'] = messages
+        return converted
+
     async def _request(self,payload,before_attempt):
-        data=await self._send('POST','/api/chat',{**payload,'stream':False},before_attempt)
+        data=await self._send('POST','/api/chat',{**self.prepare_payload(payload),'stream':False},before_attempt)
         message=data.get('message',{})
         calls=[]
         for index,call in enumerate(message.get('tool_calls') or []):

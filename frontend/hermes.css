@@ -1,0 +1,387 @@
+/* Hermes Desktop-inspired Obsidian Atelier UI layer */
+body.atelier .hermes-top-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+body.atelier .hermes-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--pa-border);
+    background: var(--pa-surface);
+    color: var(--pa-text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--atelier-motion), color var(--atelier-motion), background var(--atelier-motion);
+}
+
+body.atelier .hermes-pill:hover {
+    border-color: var(--pa-accent);
+    color: var(--pa-text);
+}
+
+body.atelier .hermes-pill.active,
+body.atelier .hermes-pill-accent {
+    border-color: var(--pa-accent);
+    background: var(--pa-accent-subtle);
+    color: var(--pa-accent);
+}
+
+body.atelier .hermes-ctx-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--pa-accent-subtle);
+    color: var(--pa-accent);
+    border: 1px solid color-mix(in srgb, var(--pa-accent) 40%, transparent);
+}
+
+body.atelier .hermes-ctx-badge.is-1m {
+    background: color-mix(in srgb, var(--pa-success) 16%, transparent);
+    color: var(--pa-success);
+    border-color: color-mix(in srgb, var(--pa-success) 45%, transparent);
+}
+
+/* Standing Goal & Queue Strips above Composer */
+body.atelier .hermes-composer-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--pa-border);
+    border-left: 3px solid var(--pa-accent);
+    border-radius: 6px;
+    background: var(--pa-panel);
+    font-size: 12px;
+    color: var(--pa-text);
+}
+
+body.atelier .hermes-composer-strip-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.atelier .hermes-composer-strip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.atelier .hermes-strip-btn {
+    border: 1px solid var(--pa-border);
+    background: var(--pa-surface);
+    color: var(--pa-text-secondary);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+body.atelier .hermes-strip-btn:hover {
+    color: var(--pa-text);
+    border-color: var(--pa-accent);
+}
+
+/* Slash Command Autocomplete Popover */
+body.atelier .hermes-slash-popover {
+    position: absolute;
+    left: max(24px, calc((100% - 800px) / 2));
+    right: max(24px, calc((100% - 800px) / 2));
+    bottom: calc(100% + 4px);
+    max-height: 290px;
+    overflow-y: auto;
+    background: var(--pa-panel);
+    border: 1px solid var(--pa-border);
+    border-radius: 8px;
+    z-index: 40;
+    padding: 6px;
+}
+
+body.atelier .hermes-slash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--pa-text);
+    cursor: pointer;
+    font-size: 12.5px;
+}
+
+body.atelier .hermes-slash-row:hover,
+body.atelier .hermes-slash-row.selected {
+    background: var(--pa-accent-subtle);
+}
+
+body.atelier .hermes-slash-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.atelier .hermes-slash-name {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--pa-accent);
+    white-space: nowrap;
+}
+
+body.atelier .hermes-slash-args {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--pa-text-secondary);
+    white-space: nowrap;
+}
+
+body.atelier .hermes-slash-desc {
+    color: var(--pa-text-secondary);
+    font-size: 11.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.atelier .hermes-slash-cat {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--pa-border);
+    color: var(--pa-text-secondary);
+    flex: none;
+}
+
+/* Hermes Overlay Views (Command Center, Kanban & Cron, Skills & Soul) */
+body.atelier .hermes-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: var(--atelier-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+body.atelier .hermes-overlay-dialog {
+    width: min(1160px, 96vw);
+    height: min(820px, 90dvh);
+    background: var(--pa-bg);
+    border: 1px solid var(--pa-border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+body.atelier .hermes-overlay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--pa-border);
+    background: var(--pa-panel);
+}
+
+body.atelier .hermes-overlay-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+body.atelier .hermes-overlay-tab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--pa-text-secondary);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+body.atelier .hermes-overlay-tab.active {
+    background: var(--pa-accent-subtle);
+    color: var(--pa-accent);
+    border-color: var(--pa-accent);
+}
+
+body.atelier .hermes-overlay-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Flat hairline-grouped list rows & stats */
+body.atelier .hermes-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+
+body.atelier .hermes-stat-box {
+    padding: 14px 16px;
+    border: 1px solid var(--pa-border);
+    border-radius: 6px;
+    background: var(--pa-panel);
+}
+
+body.atelier .hermes-stat-val {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--pa-text);
+    font-family: var(--font-mono);
+}
+
+body.atelier .hermes-stat-lbl {
+    font-size: 11.5px;
+    color: var(--pa-text-secondary);
+    margin-top: 2px;
+}
+
+body.atelier .hermes-list-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--pa-border);
+}
+
+body.atelier .hermes-list-row:last-child {
+    border-bottom: 0;
+}
+
+/* Kanban Columns */
+body.atelier .hermes-kanban-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(190px, 1fr));
+    gap: 12px;
+    align-items: start;
+    overflow-x: auto;
+    padding-bottom: 8px;
+}
+
+body.atelier .hermes-kanban-col {
+    background: var(--pa-panel);
+    border: 1px solid var(--pa-border);
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.atelier .hermes-kanban-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--pa-text-secondary);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--pa-border);
+}
+
+body.atelier .hermes-kanban-card {
+    background: var(--pa-bg);
+    border: 1px solid var(--pa-border);
+    border-radius: 4px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.atelier .hermes-kanban-card-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pa-text);
+}
+
+body.atelier .hermes-kanban-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* Context Gauge in Right Inspector */
+body.atelier .hermes-gauge-track {
+    width: 100%;
+    height: 6px;
+    background: var(--pa-bg);
+    border: 1px solid var(--pa-border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+
+body.atelier .hermes-gauge-fill {
+    height: 100%;
+    background: var(--pa-accent);
+    width: 0%;
+    transition: width 160ms ease;
+}
+
+body.atelier .hermes-gauge-fill.is-high {
+    background: var(--pa-warning);
+}
+
+body.atelier .hermes-badge-sm {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid var(--pa-border);
+    color: var(--pa-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+body.atelier .hermes-personality-menu {
+    position: absolute;
+    top: 54px;
+    right: 24px;
+    width: 280px;
+    max-height: 360px;
+    overflow-y: auto;
+    background: var(--pa-panel);
+    border: 1px solid var(--pa-border);
+    border-radius: 6px;
+    padding: 6px;
+    z-index: 60;
+}
+
+@media (max-width: 900px) {
+    body.atelier .hermes-kanban-grid {
+        grid-template-columns: repeat(2, minmax(220px, 1fr));
+    }
+}
