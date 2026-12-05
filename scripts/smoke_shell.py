@@ -7,6 +7,16 @@ def check_shell(page, screenshots):
         page.screenshot(path=str(before),full_page=True)
     assert page.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor')=='rgb(16, 18, 22)'
     assert page.locator('#shellCommandButton').is_visible()
+    assert page.locator('#shellCommandButton').get_attribute('aria-keyshortcuts')
+    page.locator('.workspace-skip-link').focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'main-workspace'
+    page.keyboard.press('Control+k')
+    page.locator('#shellCommandSearch').fill('composer focus')
+    page.keyboard.press('ArrowUp')
+    assert page.evaluate('document.activeElement.textContent') == 'Focus message composer'
+    page.keyboard.press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'userInput'
     automatic=[]
     page.on('request',lambda request:automatic.append(request.url) if request.url.endswith('/api/chat') else None)
     page.evaluate('window.onerror("Synthetic diagnostic");window.dispatchEvent(new PromiseRejectionEvent("unhandledrejection",{promise:Promise.resolve(),reason:"Synthetic rejection"}))')
