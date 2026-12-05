@@ -1,0 +1,84 @@
+/* Phase 3 REA (Reverse-Engineering Agent) Inspector Styles */
+.details-tabs {
+    flex-wrap: wrap;
+}
+
+.rea-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    min-width: 0;
+}
+
+.rea-box {
+    background: var(--pa-bg, #0d0f14);
+    border: 1px solid var(--pa-border, rgba(255, 255, 255, 0.1));
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rea-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+}
+
+.rea-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.rea-row.active {
+    border-color: rgba(129, 140, 248, 0.45);
+    background: rgba(129, 140, 248, 0.12);
+}
+
+.rea-subtabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.rea-subtab {
+    border: 1px solid var(--pa-border, rgba(255, 255, 255, 0.12));
+    background: transparent;
+    color: var(--pa-text-secondary, #94a3b8);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.rea-subtab.active {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--pa-text, #f8fafc);
+}
+
+.rea-pre {
+    margin: 0;
+    padding: 8px;
+    background: var(--pa-panel, rgba(15, 23, 42, 0.45));
+    border: 1px solid var(--pa-border, rgba(255, 255, 255, 0.08));
+    border-radius: 6px;
+    max-height: 220px;
+    overflow: auto;
+    font-size: 11px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.rea-limitations {
+    border-left: 2px solid #f59e0b;
+    padding-left: 8px;
+    font-size: 11px;
+    color: var(--pa-text-secondary, #94a3b8);
+}

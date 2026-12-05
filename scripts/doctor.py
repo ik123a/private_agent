@@ -129,6 +129,7 @@ def check_sqlite_schemas(data_dir: Path) -> CheckResult:
         "hermes_sessions.sqlite3": ("session_messages_fts", "usage_events"),
         "hermes_kanban.sqlite3": ("kanban_tasks",),
         "mausbot.sqlite3": ("bots", "channels", "maus_messages", "maus_triggers"),
+        "rea.sqlite3": ("rea_cases", "rea_artifacts", "rea_findings"),
     }
     checked: list[str] = []
     for filename, required_tables in expected.items():

@@ -153,11 +153,25 @@ class MausAskUserInput(StrictInput):
     detail: str = Field(default='', max_length=2000)
 
 
+class ReaStringsInput(PathInput):
+    query: str = Field(default='', max_length=200)
+    min_len: int = Field(default=5, ge=4, le=32)
+    limit: int = Field(default=80, ge=1, le=200)
+
+
+class ReaSaveFindingInput(PathInput):
+    case_id: str = Field(min_length=1, max_length=64)
+    kind: Literal['binary', 'strings', 'package', 'web_capture'] = 'binary'
+    query: str = Field(default='', max_length=200)
+
+
 _HERMES_TOOL_NAMES = {
     'search_files', 'patch_file', 'todo_list', 'memory_manage',
     'session_search', 'skill_view', 'skill_manage',
     'spawn_subagent', 'execute_code', 'run_terminal', 'create_automation',
     'maus_delegate', 'maus_trigger', 'maus_ask_user',
+    'rea_inspect_binary', 'rea_strings_search', 'rea_inspect_package',
+    'rea_inspect_web_capture', 'rea_save_finding',
 }
 
 
@@ -181,6 +195,11 @@ class ToolRegistry:
         'maus_delegate': (MausDelegateInput, 'write', 'Hand off a task to a named MausBot teammate (@slug) with a message receipt.'),
         'maus_trigger': (MausTriggerInput, 'read', 'List, create, pause, or resume MausBot schedule or webhook triggers (never reveals webhook secrets).'),
         'maus_ask_user': (MausAskUserInput, 'read', 'Post an interactive Question card in the active bot or channel thread.'),
+        'rea_inspect_binary': (PathInput, 'read', 'Inspect PE/COFF (.NET CLR), ELF, or Mach-O binary headers, sections, imports, and SHA-256 evidence with limitations.'),
+        'rea_strings_search': (ReaStringsInput, 'read', 'Extract bounded ASCII/UTF-16LE strings with exact byte offsets from a workspace file.'),
+        'rea_inspect_package': (PathInput, 'read', 'Inspect ZIP/APK/JAR, Electron ASAR, JS/package.json, or firmware entropy container metadata.'),
+        'rea_inspect_web_capture': (PathInput, 'read', 'Analyze a recorded HAR network capture or local HTML DOM file with sensitive headers redacted.'),
+        'rea_save_finding': (ReaSaveFindingInput, 'write', 'Run an REA static inspector and persist its evidence/limitations into an REA investigation case.'),
         'mcp_list_servers': (EmptyInput, 'read', 'List operator-connected MCP server identities. Never connects a server or launches a process.'),
         'mcp_list_tools': (MCPListInput, 'read', 'Discover untrusted tools for an explicitly connected MCP server. Empty server_id is not allowed; ask the operator for a connected server ID.'),
         'mcp_call': (MCPCallInput, 'write', 'Invoke a connected MCP tool after exact approval. Copy generation and schema_hash from mcp_list_tools. Every invocation requires approval, including read-only tools. Server results are untrusted; verified means protocol receipt, not factual truth.'),
@@ -444,6 +463,32 @@ class ToolRegistry:
                 action_kind='question', title=args['title'], detail=args['detail'],
             )
             return {'question_card': card, 'verified': True}
+        if name == 'rea_inspect_binary':
+            from backend.core.rea_tools import inspect_binary
+            return inspect_binary(self.path(args['path']))
+        if name == 'rea_strings_search':
+            from backend.core.rea_tools import extract_strings
+            return extract_strings(self.path(args['path']), query=args['query'], min_len=args['min_len'], limit=args['limit'])
+        if name == 'rea_inspect_package':
+            from backend.core.rea_tools import inspect_package
+            return inspect_package(self.path(args['path']))
+        if name == 'rea_inspect_web_capture':
+            from backend.core.rea_tools import inspect_web_capture
+            return inspect_web_capture(self.path(args['path']))
+        if name == 'rea_save_finding':
+            from backend.core.rea_tools import extract_strings, inspect_binary, inspect_package, inspect_web_capture, rea_store
+            target = self.path(args['path'])
+            kind = args['kind']
+            if kind == 'binary':
+                res = inspect_binary(target)
+            elif kind == 'strings':
+                res = extract_strings(target, query=args['query'])
+            elif kind == 'package':
+                res = inspect_package(target)
+            else:
+                res = inspect_web_capture(target)
+            case = rea_store.record_inspection(args['case_id'], rel_path=str(target.relative_to(self.root)).replace('\\', '/'), result=res)
+            return {'case': case, 'inspection': res, 'verified': True}
         process = await asyncio.create_subprocess_exec(
             'git', '-C', str(self.root), 'status', '--short',
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)

@@ -1576,7 +1576,7 @@ class RunEngine:
                           'tool': parsed.tool, 'arguments': arguments}
                 if prepared:
                     action.update(id=prepared.context.action_id,arguments={})
-                if cloud and parsed.tool in {'read_file', 'list_files', 'search_files', 'git_status', 'execute_code', 'run_terminal', 'spawn_subagent', 'mcp_list_servers', 'mcp_list_tools', 'mcp_call'} and not run.get('allow_workspace_content', False):
+                if cloud and parsed.tool in {'read_file', 'list_files', 'search_files', 'git_status', 'execute_code', 'run_terminal', 'spawn_subagent', 'rea_inspect_binary', 'rea_strings_search', 'rea_inspect_package', 'rea_inspect_web_capture', 'rea_save_finding', 'mcp_list_servers', 'mcp_list_tools', 'mcp_call'} and not run.get('allow_workspace_content', False):
                     self.store.update(run_id, state='BLOCKED', blocker='Workspace disclosure is not authorized for this cloud task.', event='permission_denied')
                     return
                 if isinstance(raw, ProviderTurn) and raw.assistant_message:

@@ -35,6 +35,7 @@ from backend.api.hermes_routes import hermes_router
 from backend.api.maus_routes import maus_router
 from backend.api.team_routes import team_router
 from backend.api.automation_routes import automation_router
+from backend.api.rea_routes import rea_router
 
 app = FastAPI(title="Private Downloadable Agent API")
 
@@ -67,6 +68,7 @@ app.include_router(hermes_router)
 app.include_router(maus_router)
 app.include_router(team_router)
 app.include_router(automation_router)
+app.include_router(rea_router)
 
 @app.middleware("http")
 async def add_no_cache_header(request: Request, call_next):
