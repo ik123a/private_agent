@@ -188,17 +188,29 @@ fallback to evade quotas; resume is gated by the provider's Retry-After.
 
 No live-model verification was performed in A1 or the offline A2 continuation.
 
-## Existing Windows environment
+## Windows Launch, Environment & Diagnostics
+
 From PowerShell in the project directory:
 
 ```powershell
-& 'C:\Users\SKV\.conda\envs\py310\python.exe' -m backend.api.main
+# 1. Create and populate the virtual environment (once)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Verify environment readiness (Python, venv, requirements hash, Node, Ollama, SQLite, port 8002, DPAPI)
+.\Start_Agent.bat --doctor
+
+# 3. Launch Private Agent at http://127.0.0.1:8002/
+.\Start_Agent.bat
 ```
 
-Open http://127.0.0.1:8002/ and choose Agent Workspace for durable runs.
-The portable Start_Agent.bat instead uses .venv\Scripts\python.exe or Python
-on PATH. To prepare a fresh environment, install requirements.txt explicitly.
-No dependency installation occurs automatically during app startup/build.
+`Start_Agent.bat` resolves Python in strict order: `.venv\Scripts\python.exe`, then `py -3.10`, then `python` on `PATH`, auto-creating `data/` before running `scripts/preflight.py` (or `scripts/doctor.py --doctor` when `--doctor` is passed). `.env` is loaded automatically in `backend/core/paths.py` (`override=False`) before any runtime path, token, or feature flag (`PRIVATE_AGENT_DATA_DIR`, `PRIVATE_AGENT_WORKSPACE`, `PRIVATE_AGENT_API_TOKEN`, `PRIVATE_AGENT_ARTIFACTS_ENABLED`, `PRIVATE_AGENT_PREVIEWS_ENABLED`, `PRIVATE_AGENT_ALLOW_HOST_COMMANDS`) is read, without overriding explicit shell variables. No dependency installation occurs automatically during startup or build.
+
+To run `doctor.py` directly with JSON output:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\doctor.py --json
+```
 
 To use a different port:
 
@@ -243,9 +255,15 @@ Install requirements-dev.txt for test/build tooling. Then:
 
 ```powershell
 python -m pytest -q
-python scripts/audit_skills.py
-python scripts/smoke_workspace.py
+node --test tests\*.test.cjs
+python scripts\audit_skills.py
+python scripts\smoke_workspace.py
 ```
+
+## Hermes & MausBot Surfaces (Obsidian Atelier)
+
+- **Hermes API (`/api/hermes/*`)**: `/` composer slash-command autocomplete (`/status`, `/context`, `/compress`, `/personality`, `/memory`, `/skills`, `/kanban`, `/cron`, `/resume`, `/bots`, `/channel`, `/triggers`, `/import-team`, `/voice`), Command Center (`Command Center` button or `/insights`), `Kanban & Cron` overlay, `Skills & Soul` overlay, and Right Inspector `Files` / `Memory` / `Tasks` panels.
+- **MausBot API (`/api/maus/*`)**: Sidebar **Bots & Rooms** contact roster and department channels (`#general`, `#engineering`), inline `@mention` and Auto-routing channels, per-bot model/computer/access switcher (`#mausTargetBar` + Right Inspector `Bot` tab), inline Permission Broker Approval & Question cards, Schedule & Webhook Triggers (`/api/maus/hooks/{slug}`, bearer/`X-Maus-Secret` SHA-256 verified), BotMRR Markdown v2 playbook preview/import/export, offline Web Speech TTS, and mic dictation. See `docs/architecture/CODEMAP.md` for the full route and SQLite schema inventory.
 
 The browser smoke uses installed Microsoft Edge and Playwright, temporary state,
 a simulated loopback model provider and actual filesystem tools. It does not
