@@ -2,8 +2,10 @@
 import asyncio
 import copy
 import hashlib
+import hmac
 import json
 import os
+import secrets
 import sqlite3
 import time
 import uuid
@@ -968,8 +970,17 @@ class RunEngine:
         self.store, self.registry, self.model = store, registry, model
         self.tasks = {}
         self.control_locks = {}
+        self.nudge_interval = max(1, int(os.getenv('PRIVATE_AGENT_MEMORY_NUDGE_INTERVAL', '10')))
+        self._active_nudges = {}
+        self._rpc_tokens = {}
         self.registry.artifact_service=store.artifacts
         self.registry.artifact_executor=store.commit_artifact_action
+
+    async def execute_rpc(self, run_id: str, token: str, tool: str, arguments: dict | None = None):
+        expected = self._rpc_tokens.get(run_id)
+        if not expected or not token or not hmac.compare_digest(str(token), str(expected)):
+            return 401, {'error': 'Invalid or expired run RPC token.', 'verified': False}
+        return await self.registry.rpc_call_tool(tool, arguments or {})
 
     def _artifact_context(self,run,action_id='schema',attempt_id=None):
         return self.store.artifacts.context(run,action_id,attempt_id) if run.get('allow_artifacts') else None
@@ -1223,6 +1234,18 @@ class RunEngine:
             data['child_results'] = results
         if dependency_results:
             data['dependency_results'] = dependency_results
+        if getattr(self.registry, 'hermes_tools_enabled', False):
+            cloud = not run['model'].startswith('ollama/')
+            if not cloud or run.get('allow_workspace_content', False):
+                try:
+                    from backend.core.hermes_memory import format_workspace_context_prompt
+                    ws_ctx = format_workspace_context_prompt(self.registry.root)
+                    if ws_ctx:
+                        data['workspace_context'] = ws_ctx
+                except Exception:
+                    pass
+            if run['id'] in self._active_nudges:
+                data['memory_nudge'] = self._active_nudges[run['id']]
         return json.dumps(data, ensure_ascii=True)
 
     async def _execute(self, run, action, remaining=15):
@@ -1283,6 +1306,8 @@ class RunEngine:
                               workspace_content_observed=True,
                               tool_calls=run['tool_calls'] + 1, pending_action=None, event='tool_started')
         try:
+            if action['tool'] == 'execute_code':
+                self._rpc_tokens[run_id] = secrets.token_urlsafe(24)
             output = await asyncio.wait_for(self.registry.execute(
                 action['tool'], action['arguments'], approved=action.get('approved', False)), min(15, remaining))
             try:validate_verified_output(output)
@@ -1300,6 +1325,20 @@ class RunEngine:
                               verification_results=run.get('verification_results', []) + [{'action_id': action['id'], 'verified':True}],
                               current_step=run['current_step'] + 1,
                               milestones=run['milestones'] + [action['id']], event='tool_completed')
+            if getattr(self.registry, 'hermes_tools_enabled', False):
+                latest_calls = self.store.get(run_id)['tool_calls']
+                if latest_calls > 0 and latest_calls % self.nudge_interval == 0:
+                    try:
+                        from backend.core.hermes_sessions import session_search_index
+                        msg = (
+                            f'Memory nudge at tool call #{latest_calls}: review durable facts or '
+                            'user preferences learned so far and capture via memory_manage.'
+                        )
+                        session_search_index.record_memory_nudge(run_id, latest_calls, msg)
+                        self._active_nudges[run_id] = msg
+                        self.store.update(run_id, event='memory_nudge')
+                    except Exception:
+                        pass
             return True
         except asyncio.CancelledError:
             raise
@@ -1316,7 +1355,27 @@ class RunEngine:
                               blocker='Tool failed: ' + type(exc).__name__,
                               failed_attempts=run['failed_attempts'] + [{'tool': action['tool'], 'error': type(exc).__name__}],
                               event='tool_failed')
+            if getattr(self.registry, 'hermes_tools_enabled', False):
+                viewed = [
+                    str((obs.get('output') or {}).get('name') or '')
+                    for obs in run.get('observations', [])
+                    if obs.get('tool') == 'skill_view'
+                ]
+                active_skill = next((s for s in reversed(viewed) if s), '')
+                if active_skill:
+                    try:
+                        from backend.core.hermes_skills import hermes_skill_engine
+                        prop = hermes_skill_engine.propose_skill_patch_from_failure(
+                            active_skill, f"{action['tool']}: {type(exc).__name__}", run_id=run_id
+                        )
+                        if prop:
+                            self.store.update(run_id, event='skill_proposal_created')
+                    except Exception:
+                        pass
             return False
+        finally:
+            if action['tool'] == 'execute_code':
+                self._rpc_tokens.pop(run_id, None)
 
     async def _run(self, run_id):
         started = time.monotonic()
@@ -1496,6 +1555,14 @@ class RunEngine:
                            blocker='' if accepted else 'Output acceptance failed; inspect missing, changed or unsupported effects. No automatic retry.',
                            next_action='' if accepted else 'Review output acceptance evidence.',
                            event='run_completed' if accepted else 'run_blocked')
+                    if accepted and getattr(self.registry, 'hermes_tools_enabled', False):
+                        try:
+                            from backend.core.hermes_skills import hermes_skill_engine
+                            prop = hermes_skill_engine.propose_skill_from_run(self.store.get(run_id))
+                            if prop:
+                                self.store.update(run_id, event='skill_proposal_created')
+                        except Exception:
+                            pass
                     return
                 fingerprint = hashlib.sha256(json.dumps([parsed.tool, arguments], sort_keys=True).encode()).hexdigest()
                 read_only = self.registry.definitions[parsed.tool][1] == 'read'
@@ -1509,7 +1576,7 @@ class RunEngine:
                           'tool': parsed.tool, 'arguments': arguments}
                 if prepared:
                     action.update(id=prepared.context.action_id,arguments={})
-                if cloud and parsed.tool in {'read_file', 'list_files', 'git_status', 'mcp_list_servers', 'mcp_list_tools', 'mcp_call'} and not run.get('allow_workspace_content', False):
+                if cloud and parsed.tool in {'read_file', 'list_files', 'search_files', 'git_status', 'execute_code', 'run_terminal', 'spawn_subagent', 'mcp_list_servers', 'mcp_list_tools', 'mcp_call'} and not run.get('allow_workspace_content', False):
                     self.store.update(run_id, state='BLOCKED', blocker='Workspace disclosure is not authorized for this cloud task.', event='permission_denied')
                     return
                 if isinstance(raw, ProviderTurn) and raw.assistant_message:

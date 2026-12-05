@@ -1,9 +1,16 @@
 """Small, explicitly permissioned tool surface for the durable runner."""
 import asyncio
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hmac
 import json
 import os
+import secrets
+import shutil
 import stat
+import sys
+import tempfile
+import threading
 from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
@@ -73,9 +80,32 @@ class TodoListInput(StrictInput):
 
 class MemoryManageInput(StrictInput):
     action: Literal['list', 'add', 'patch', 'remove'] = 'list'
-    target: Literal['memory', 'user'] = 'memory'
-    content: str = Field(default='', max_length=4000)
+    target: Literal['memory', 'user', 'soul'] = 'memory'
+    content: str = Field(default='', max_length=8000)
     old_text: str = Field(default='', max_length=1000)
+
+
+class SpawnSubagentInput(StrictInput):
+    role: str = Field(min_length=1, max_length=80)
+    prompt: str = Field(min_length=1, max_length=4000)
+    model_id: str = Field(default='ollama/qwen2.5:3b', max_length=160)
+
+
+class ExecuteCodeInput(StrictInput):
+    code: str = Field(min_length=1, max_length=20_000)
+    timeout_seconds: int = Field(default=10, ge=1, le=20)
+
+
+class RunTerminalInput(StrictInput):
+    command: str = Field(min_length=1, max_length=4000)
+    backend: Literal['powershell', 'local', 'docker', 'wsl', 'ssh'] = 'powershell'
+    timeout_seconds: int = Field(default=15, ge=2, le=45)
+
+
+class CreateAutomationInput(StrictInput):
+    sentence: str = Field(min_length=3, max_length=500)
+    bot_id: str = Field(default='chief', max_length=64)
+    channel_id: str = Field(default='', max_length=64)
 
 
 class SessionSearchInput(StrictInput):
@@ -126,6 +156,7 @@ class MausAskUserInput(StrictInput):
 _HERMES_TOOL_NAMES = {
     'search_files', 'patch_file', 'todo_list', 'memory_manage',
     'session_search', 'skill_view', 'skill_manage',
+    'spawn_subagent', 'execute_code', 'run_terminal', 'create_automation',
     'maus_delegate', 'maus_trigger', 'maus_ask_user',
 }
 
@@ -139,10 +170,14 @@ class ToolRegistry:
         'search_files': (SearchFilesInput, 'read', 'Search text across workspace files (bounded, ignores protected dirs).'),
         'patch_file': (PatchFileInput, 'write', 'Patch an existing UTF-8 workspace file by replacing a unique old_text span.'),
         'todo_list': (TodoListInput, 'read', 'Read or update the active session task checklist.'),
-        'memory_manage': (MemoryManageInput, 'write', 'Read, add, patch, or remove curated MEMORY.md / USER.md entries.'),
+        'memory_manage': (MemoryManageInput, 'write', 'Read, add, patch, or remove MEMORY.md / USER.md / SOUL.md.'),
         'session_search': (SessionSearchInput, 'read', 'Search past conversations using SQLite FTS5 or read a session transcript.'),
         'skill_view': (SkillViewInput, 'read', 'Load full SKILL.md instructions for a named skill.'),
         'skill_manage': (SkillManageInput, 'write', 'Create or patch a procedural SKILL.md skill.'),
+        'spawn_subagent': (SpawnSubagentInput, 'write', 'Spawn a bounded subagent worker after exact-action approval.'),
+        'execute_code': (ExecuteCodeInput, 'write', 'Run bounded Python code in sandboxed scratch space with read-only loopback tool RPC.'),
+        'run_terminal': (RunTerminalInput, 'write', 'Execute a command via powershell/docker/wsl/ssh backend after exact-action approval.'),
+        'create_automation': (CreateAutomationInput, 'write', 'Schedule a recurring cron automation from one natural-language sentence.'),
         'maus_delegate': (MausDelegateInput, 'write', 'Hand off a task to a named MausBot teammate (@slug) with a message receipt.'),
         'maus_trigger': (MausTriggerInput, 'read', 'List, create, pause, or resume MausBot schedule or webhook triggers (never reveals webhook secrets).'),
         'maus_ask_user': (MausAskUserInput, 'read', 'Post an interactive Question card in the active bot or channel thread.'),
@@ -320,6 +355,12 @@ class ToolRegistry:
         if name == 'memory_manage':
             from backend.core.hermes_memory import curated_memory_store
             act, tgt = args['action'], args['target']
+            if tgt == 'soul':
+                if act == 'list':
+                    return {'content': curated_memory_store.read_workspace_files()['soul']['content'], 'verified': True}
+                if act in ('add', 'patch'):
+                    return {**curated_memory_store.save_workspace_file('soul', args['content']), 'verified': True}
+                raise ValueError('SOUL.md supports list, add, or patch.')
             if act == 'list':
                 return {'entries': curated_memory_store.read_entries(tgt), 'usage': curated_memory_store.usage(tgt), 'verified': True}
             if act == 'add':
@@ -347,6 +388,28 @@ class ToolRegistry:
                 return {'skill': created, 'verified': True}
             patched = hermes_skill_engine.patch_skill(args['name'], args['old_text'], args['new_text'])
             return {'skill': patched, 'verified': True}
+        if name == 'spawn_subagent':
+            from backend.core.subagents import SubagentManager
+            sub = SubagentManager.spawn(role=args['role'], prompt=args['prompt'], model_id=args['model_id'])
+            return {'subagent': sub.to_dict(), 'verified': True}
+        if name == 'run_terminal':
+            from backend.core.terminal_backends import execute_terminal_command
+            return await execute_terminal_command(
+                args['command'],
+                backend=args['backend'],
+                cwd=self.root,
+                timeout_seconds=args['timeout_seconds'],
+            )
+        if name == 'create_automation':
+            from backend.scheduler.cron_service import automation_service
+            created = automation_service.create_automation(
+                nl_prompt=args['sentence'],
+                bot_id=args['bot_id'],
+                channel_id=args['channel_id'],
+            )
+            return {'automation': created, 'verified': True}
+        if name == 'execute_code':
+            return await self._execute_code_with_rpc(args['code'], timeout_seconds=args['timeout_seconds'])
         if name == 'maus_delegate':
             from backend.core.maus_bot import maus_store
             bot = maus_store.get_bot(args['target_bot'])
@@ -394,3 +457,121 @@ class ToolRegistry:
         if process.returncode:
             raise RuntimeError('Git status failed.')
         return {'status': stdout.decode('utf-8', 'replace')[:16000], 'verified': True}
+
+    async def rpc_call_tool(self, tool: str, arguments: dict | None = None) -> tuple[int, dict]:
+        """Execute one read-only tool over loopback RPC; deny any mutating tool cleanly."""
+        tool_name = str(tool or '').strip()
+        if tool_name not in self.definitions:
+            return 404, {'error': f'Unknown tool: {tool_name}', 'verified': False}
+        if tool_name in _HERMES_TOOL_NAMES and not self.hermes_tools_enabled:
+            return 403, {'error': f'Tool {tool_name} is not enabled for this workspace.', 'verified': False}
+        if self.definitions[tool_name][1] != 'read':
+            return 403, {'error': f'Write tool {tool_name!r} denied over RPC; requires explicit approval.', 'verified': False}
+        try:
+            result = await self.execute(tool_name, arguments or {}, approved=False)
+            return 200, {'ok': True, 'result': result}
+        except Exception as exc:
+            return 400, {'error': f'{type(exc).__name__}: {exc}', 'verified': False}
+
+    async def _execute_code_with_rpc(self, code: str, *, timeout_seconds: int = 10) -> dict:
+        """Run bounded Python code in an isolated scratch folder with a read-only loopback RPC server."""
+        from backend.core.terminal_backends import _sanitized_env
+
+        registry = self
+        loop = asyncio.get_running_loop()
+        rpc_token = secrets.token_urlsafe(24)
+
+        class _RpcHandler(BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def _send_json(self, status: int, body: dict):
+                raw = json.dumps(body).encode('utf-8')
+                self.send_response(status)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_POST(self):
+                try:
+                    if self.path != '/rpc':
+                        self._send_json(404, {'ok': False, 'error': 'Not found'})
+                        return
+                    auth = self.headers.get('Authorization', '')
+                    expected = f'Bearer {rpc_token}'
+                    if not hmac.compare_digest(auth, expected):
+                        self._send_json(401, {'ok': False, 'error': 'Invalid RPC token'})
+                        return
+                    length = int(self.headers.get('Content-Length', '0') or '0')
+                    if length <= 0 or length > 65536:
+                        self._send_json(400, {'ok': False, 'error': 'Invalid payload size'})
+                        return
+                    payload = json.loads(self.rfile.read(length).decode('utf-8'))
+                    fut = asyncio.run_coroutine_threadsafe(
+                        registry.rpc_call_tool(payload.get('tool', ''), payload.get('arguments') or {}),
+                        loop,
+                    )
+                    status, body = fut.result(timeout=10)
+                    self._send_json(status, body)
+                except Exception as exc:
+                    self._send_json(500, {'ok': False, 'error': f'{type(exc).__name__}: {exc}'})
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), _RpcHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+
+        try:
+            with tempfile.TemporaryDirectory(prefix='pa-rpc-exec-') as tmp_dir:
+                tmp_path = Path(tmp_dir)
+                helper = (
+                    "import http.client, json, os, urllib.parse\n"
+                    "def call_tool(tool, arguments=None):\n"
+                    "    u = urllib.parse.urlsplit(os.environ['PRIVATE_AGENT_RPC_URL'])\n"
+                    "    conn = http.client.HTTPConnection(u.hostname, u.port, timeout=10)\n"
+                    "    try:\n"
+                    "        conn.request(\n"
+                    "            'POST', u.path,\n"
+                    "            body=json.dumps({'tool': tool, 'arguments': arguments or {}}),\n"
+                    "            headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + os.environ['PRIVATE_AGENT_RPC_TOKEN']},\n"
+                    "        )\n"
+                    "        resp = conn.getresponse()\n"
+                    "        raw = resp.read().decode('utf-8', 'replace')\n"
+                    "        data = json.loads(raw) if raw.strip().startswith('{') else {'error': raw or resp.reason}\n"
+                    "        if resp.status != 200:\n"
+                    "            return {'ok': False, 'status': resp.status, 'error': data.get('error', raw or resp.reason)}\n"
+                    "        return data\n"
+                    "    finally:\n"
+                    "        conn.close()\n"
+                )
+                (tmp_path / 'pa_rpc.py').write_text(helper, encoding='utf-8')
+                script_path = tmp_path / 'script.py'
+                script_path.write_text('from pa_rpc import call_tool\n' + code + '\n', encoding='utf-8')
+                env = _sanitized_env()
+                env['PRIVATE_AGENT_RPC_URL'] = f'http://127.0.0.1:{port}/rpc'
+                env['PRIVATE_AGENT_RPC_TOKEN'] = rpc_token
+                env['PYTHONPATH'] = str(tmp_path)
+                proc = await asyncio.create_subprocess_exec(
+                    sys.executable, str(script_path),
+                    cwd=str(tmp_path),
+                    env=env,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                try:
+                    out_b, err_b = await asyncio.wait_for(proc.communicate(), timeout=timeout_seconds)
+                except BaseException:
+                    if proc.returncode is None:
+                        proc.kill()
+                    await proc.wait()
+                    raise
+                return {
+                    'returncode': int(proc.returncode or 0),
+                    'stdout': out_b.decode('utf-8', 'replace')[:12000],
+                    'stderr': err_b.decode('utf-8', 'replace')[:6000],
+                    'verified': True,
+                }
+        finally:
+            server.shutdown()
+            server.server_close()

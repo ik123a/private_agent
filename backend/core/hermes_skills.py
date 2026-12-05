@@ -1,6 +1,7 @@
 """Hermes-style progressive-disclosure Skills Engine + Curator metadata."""
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import time
@@ -9,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from backend.core.paths import DATA_DIR, PLUGINS_DIR
+from backend.core.paths import DATA_DIR, PLUGINS_DIR, PROJECT_ROOT
 
 VALID_SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
@@ -56,6 +57,7 @@ class HermesSkillEngine:
     """Manages bundled, draft (generated), and user/hermes skills with pin/archive/patch/usage."""
 
     def __init__(self, *, plugins_dir: Path | None = None, data_dir: Path | None = None):
+        self.workspace_skills_dir = PROJECT_ROOT / "skills"
         self.plugins_dir = Path(plugins_dir) if plugins_dir else (PLUGINS_DIR / "skills")
         base_data = Path(data_dir) if data_dir else DATA_DIR
         self.drafts_dir = base_data / "generated_skills"
@@ -111,6 +113,7 @@ class HermesSkillEngine:
         seen: set[str] = set()
         for root, origin, default_status in (
             (self.user_dir, "hermes", "published"),
+            (self.workspace_skills_dir, "workspace", "published"),
             (self.plugins_dir, "bundled", "published"),
             (self.drafts_dir, "draft", "draft"),
         ):
@@ -191,12 +194,18 @@ class HermesSkillEngine:
 
     def patch_skill(self, name: str, old_text: str, new_text: str) -> dict[str, Any]:
         info = self.view_skill(name)
-        path = Path(info["path"])
-        raw = path.read_text(encoding="utf-8")
+        src_path = Path(info["path"])
+        raw = src_path.read_text(encoding="utf-8")
         if old_text not in raw:
             raise ValueError(f"Text {old_text!r} not found in skill {name!r}.")
         updated = raw.replace(old_text, new_text, 1)
-        path.write_text(updated, encoding="utf-8")
+        if info.get("origin") in {"bundled", "workspace"}:
+            dst_dir = self.user_dir / info["name"]
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            dst_path = dst_dir / "SKILL.md"
+        else:
+            dst_path = src_path
+        dst_path.write_text(updated, encoding="utf-8")
         return self.view_skill(name)
 
     def approve_draft(self, name: str) -> dict[str, Any]:
@@ -229,6 +238,137 @@ class HermesSkillEngine:
         """Compact progressive-disclosure index (name + description only)."""
         skills = self.list_skills(status="published")[:max_skills]
         return [{"name": s["name"], "description": s["description"][:160]} for s in skills]
+
+    @staticmethod
+    def unified_diff(old_text: str, new_text: str, filename: str = "SKILL.md") -> str:
+        lines = difflib.unified_diff(
+            (old_text or "").splitlines(keepends=True),
+            (new_text or "").splitlines(keepends=True),
+            fromfile=f"a/{filename}",
+            tofile=f"b/{filename}",
+        )
+        return "".join(lines)
+
+    def propose_skill_from_run(
+        self,
+        run: dict[str, Any],
+        *,
+        sessions_index=None,
+        min_tool_calls: int = 8,
+        min_distinct_tools: int = 3,
+    ) -> dict[str, Any] | None:
+        """Draft a reusable SKILL.md when a durable run meets complexity thresholds."""
+        observations = list(run.get("observations") or [])
+        tool_names = [str(o.get("tool") or "").strip() for o in observations if o.get("tool")]
+        distinct_tools = sorted(set(tool_names))
+        total_calls = max(int(run.get("tool_calls") or 0), len(observations))
+        if total_calls < min_tool_calls and len(distinct_tools) < min_distinct_tools:
+            return None
+
+        goal_words = re.findall(r"[a-z0-9]+", str(run.get("goal") or "").lower())[:5]
+        raw_slug = "-".join(goal_words) or f"workflow-{str(run.get('id') or 'run')[:6]}"
+        slug = _slugify(f"{raw_slug}-{str(run.get('id') or '')[:4]}".strip("-"))
+        steps = [f"1. Call `{o.get('tool')}`" for o in observations[:12] if o.get("tool")]
+        how = (
+            f"Captured from durable run `{run.get('id', '')[:8]}` "
+            f"({total_calls} tool calls across {len(distinct_tools)} tools: {', '.join(distinct_tools)}).\n\n"
+            + ("\n".join(steps) if steps else "- Review workspace state and verify outputs before completion.")
+        )
+        draft = self.create_skill(
+            name=slug,
+            description=f"Reusable procedure learned from run: {str(run.get('goal') or '')[:120]}",
+            when_to_use=f"Tasks similar to: {str(run.get('goal') or '')[:140]}",
+            how=how,
+            tags=["auto-learned", *distinct_tools[:4]],
+            category="learned",
+            draft=True,
+        )
+        diff_md = self.unified_diff("", draft["content"], f"skills/{slug}/SKILL.md")
+        if sessions_index is None:
+            from backend.core.hermes_sessions import session_search_index
+            sessions_index = session_search_index
+        return sessions_index.create_skill_proposal(
+            skill_name=slug,
+            kind="draft",
+            run_id=str(run.get("id") or ""),
+            reason=f"Complex workflow detected ({total_calls} tool calls, {len(distinct_tools)} distinct tools).",
+            old_text="",
+            new_text=draft["content"],
+            diff_md=diff_md,
+            draft_md=draft["content"],
+        )
+
+    def propose_skill_patch_from_failure(
+        self,
+        skill_name: str,
+        error_text: str,
+        *,
+        run_id: str = "",
+        sessions_index=None,
+    ) -> dict[str, Any] | None:
+        """Propose a self-improvement SKILL.md guardrail diff when an active skill hits tool errors."""
+        try:
+            info = self.view_skill(skill_name)
+        except FileNotFoundError:
+            return None
+        raw = info["content"]
+        note = f"- Failure seen in run `{run_id[:8]}`: {str(error_text).strip()[:240]}"
+        if note in raw:
+            return None
+        lines = [ln for ln in raw.splitlines() if ln.strip()]
+        anchor = lines[-1] if lines else raw.strip()
+        if "## Troubleshooting" in raw:
+            replacement = f"{anchor}\n{note}"
+        else:
+            replacement = f"{anchor}\n\n## Troubleshooting & Guardrails\n{note}"
+        updated = raw.replace(anchor, replacement, 1) if anchor else f"{raw}\n\n{replacement}\n"
+        diff_md = self.unified_diff(raw, updated, f"skills/{info['name']}/SKILL.md")
+        if sessions_index is None:
+            from backend.core.hermes_sessions import session_search_index
+            sessions_index = session_search_index
+        return sessions_index.create_skill_proposal(
+            skill_name=info["name"],
+            kind="patch",
+            run_id=run_id,
+            reason=f"Tool error during active skill '{info['name']}': {str(error_text)[:180]}",
+            old_text=anchor,
+            new_text=replacement,
+            diff_md=diff_md,
+            draft_md="",
+        )
+
+    def apply_skill_proposal(
+        self,
+        proposal_id: str,
+        *,
+        approve: bool,
+        sessions_index=None,
+    ) -> dict[str, Any]:
+        if sessions_index is None:
+            from backend.core.hermes_sessions import session_search_index
+            sessions_index = session_search_index
+        prop = sessions_index.get_skill_proposal(proposal_id)
+        if not prop:
+            raise FileNotFoundError("Skill proposal not found.")
+        if prop["status"] != "pending":
+            return {"proposal": prop, "already_resolved": True}
+        if not approve:
+            resolved = sessions_index.resolve_skill_proposal(proposal_id, "rejected")
+            return {"proposal": resolved, "approved": False}
+        if prop["kind"] == "patch":
+            skill = self.patch_skill(prop["skill_name"], prop["old_text"], prop["new_text"])
+        else:
+            try:
+                skill = self.approve_draft(prop["skill_name"])
+            except FileNotFoundError:
+                skill = self.create_skill(
+                    name=prop["skill_name"],
+                    description=prop["reason"] or prop["skill_name"],
+                    how=prop["draft_md"] or prop["new_text"],
+                    draft=False,
+                )
+        resolved = sessions_index.resolve_skill_proposal(proposal_id, "approved")
+        return {"proposal": resolved, "skill": skill, "approved": True}
 
 
 hermes_skill_engine = HermesSkillEngine()

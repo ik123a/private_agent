@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 import time
+import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -100,6 +101,31 @@ class SessionSearchIndex:
                     created_at REAL NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS usage_events_created ON usage_events(created_at);
+                CREATE TABLE IF NOT EXISTS memory_nudges (
+                    id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    tool_call_count INTEGER NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'triggered',
+                    summary_md TEXT NOT NULL DEFAULT '',
+                    created_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS memory_nudges_run ON memory_nudges(run_id, created_at);
+                CREATE TABLE IF NOT EXISTS skill_patch_proposals (
+                    id TEXT PRIMARY KEY,
+                    skill_name TEXT NOT NULL,
+                    kind TEXT NOT NULL DEFAULT 'draft',
+                    run_id TEXT NOT NULL DEFAULT '',
+                    reason TEXT NOT NULL DEFAULT '',
+                    old_text TEXT NOT NULL DEFAULT '',
+                    new_text TEXT NOT NULL DEFAULT '',
+                    diff_md TEXT NOT NULL DEFAULT '',
+                    draft_md TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at REAL NOT NULL,
+                    resolved_at REAL
+                );
+                CREATE INDEX IF NOT EXISTS skill_patch_status ON skill_patch_proposals(status, created_at);
+                PRAGMA user_version = 1;
                 """
             )
 
@@ -171,7 +197,141 @@ class SessionSearchIndex:
                 updated_at=conv.get("updatedAt") or conv.get("updated_at"),
             )
             count += 1
+        count += self.sync_from_channels_db()
         return count
+
+    def sync_from_channels_db(self, db_path: Path | None = None) -> int:
+        """Index Phase 1 channel_messages from mausbot.sqlite3 into FTS5 cross-session search."""
+        maus_db = Path(db_path) if db_path else (self.db_path.parent / "mausbot.sqlite3")
+        if not maus_db.is_file():
+            return 0
+        count = 0
+        try:
+            with closing(sqlite3.connect(str(maus_db), timeout=5)) as mdb:
+                mdb.row_factory = sqlite3.Row
+                tables = {r[0] for r in mdb.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                if "channels" not in tables or "channel_messages" not in tables:
+                    return 0
+                channels = mdb.execute("SELECT id, name FROM channels").fetchall()
+                for ch in channels:
+                    rows = mdb.execute(
+                        "SELECT author_type, author_id, body_md, created_at FROM channel_messages WHERE channel_id=? ORDER BY created_at ASC, rowid ASC",
+                        (ch["id"],),
+                    ).fetchall()
+                    if not rows:
+                        continue
+                    msgs = [
+                        {
+                            "role": "user" if r["author_type"] == "user" else ("system" if r["author_type"] == "system" else "assistant"),
+                            "content": f"[@{r['author_id']}] {r['body_md']}" if r["author_type"] == "bot" else r["body_md"],
+                            "timestamp": r["created_at"],
+                        }
+                        for r in rows
+                    ]
+                    self.index_session(
+                        f"channel:{ch['id']}",
+                        title=f"#{ch['name']} (channel)",
+                        source="channel",
+                        messages=msgs,
+                        updated_at=rows[-1]["created_at"],
+                    )
+                    count += 1
+        except (sqlite3.Error, OSError):
+            return count
+        return count
+
+    def summarize_session(self, session_id: str, *, max_highlights: int = 8) -> dict[str, Any]:
+        """Produce a bounded extractive summary of a session or channel transcript."""
+        data = self.read_session(session_id, window=60)
+        if not data.get("found"):
+            return {"found": False, "session_id": session_id, "summary_md": "", "highlights": []}
+        sess = data["session"]
+        msgs = data["messages"]
+        highlights: list[str] = []
+        for m in msgs:
+            text = " ".join(str(m.get("content") or "").split())
+            if not text or m.get("role") == "system":
+                continue
+            prefix = "User" if m.get("role") == "user" else "Assistant"
+            highlights.append(f"- **{prefix}**: {text[:220]}")
+            if len(highlights) >= max(2, min(20, int(max_highlights))):
+                break
+        summary_md = (
+            f"### Session Summary: {sess.get('title') or session_id}\n"
+            f"Messages: {len(msgs)} · Source: `{sess.get('source', 'chat')}`\n\n"
+            + ("\n".join(highlights) if highlights else "_No non-empty messages recorded._")
+        )
+        return {
+            "found": True,
+            "session_id": session_id,
+            "title": sess.get("title") or session_id,
+            "message_count": len(msgs),
+            "highlights": highlights,
+            "summary_md": summary_md,
+        }
+
+    def record_memory_nudge(self, run_id: str, tool_call_count: int, summary_md: str = "", *, status: str = "triggered") -> dict[str, Any]:
+        row_id = f"nudge_{uuid.uuid4().hex[:10]}"
+        now = time.time()
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT INTO memory_nudges(id, run_id, tool_call_count, status, summary_md, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (row_id, run_id, int(tool_call_count), status, str(summary_md or "")[:2000], now),
+            )
+        return {"id": row_id, "run_id": run_id, "tool_call_count": int(tool_call_count), "status": status, "summary_md": summary_md, "created_at": now}
+
+    def list_memory_nudges(self, run_id: str | None = None, limit: int = 30) -> list[dict[str, Any]]:
+        with closing(self._connect()) as db:
+            if run_id:
+                rows = db.execute("SELECT * FROM memory_nudges WHERE run_id=? ORDER BY created_at DESC LIMIT ?", (run_id, int(limit))).fetchall()
+            else:
+                rows = db.execute("SELECT * FROM memory_nudges ORDER BY created_at DESC LIMIT ?", (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
+
+    def create_skill_proposal(
+        self,
+        *,
+        skill_name: str,
+        kind: str = "draft",
+        run_id: str = "",
+        reason: str = "",
+        old_text: str = "",
+        new_text: str = "",
+        diff_md: str = "",
+        draft_md: str = "",
+    ) -> dict[str, Any]:
+        prop_id = f"sp_{uuid.uuid4().hex[:10]}"
+        now = time.time()
+        with closing(self._connect()) as db, db:
+            db.execute(
+                """
+                INSERT INTO skill_patch_proposals(id, skill_name, kind, run_id, reason, old_text, new_text, diff_md, draft_md, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+                """,
+                (prop_id, skill_name, kind, run_id, reason[:1000], old_text, new_text, diff_md, draft_md, now),
+            )
+            row = db.execute("SELECT * FROM skill_patch_proposals WHERE id=?", (prop_id,)).fetchone()
+        return dict(row)
+
+    def get_skill_proposal(self, proposal_id: str) -> dict[str, Any] | None:
+        with closing(self._connect()) as db:
+            row = db.execute("SELECT * FROM skill_patch_proposals WHERE id=?", (proposal_id,)).fetchone()
+        return dict(row) if row else None
+
+    def list_skill_proposals(self, status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        with closing(self._connect()) as db:
+            if status and status != "all":
+                rows = db.execute("SELECT * FROM skill_patch_proposals WHERE status=? ORDER BY created_at DESC LIMIT ?", (status, int(limit))).fetchall()
+            else:
+                rows = db.execute("SELECT * FROM skill_patch_proposals ORDER BY created_at DESC LIMIT ?", (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
+
+    def resolve_skill_proposal(self, proposal_id: str, status: str) -> dict[str, Any] | None:
+        now = time.time()
+        with closing(self._connect()) as db, db:
+            db.execute("UPDATE skill_patch_proposals SET status=?, resolved_at=? WHERE id=?", (status, now, proposal_id))
+            row = db.execute("SELECT * FROM skill_patch_proposals WHERE id=?", (proposal_id,)).fetchone()
+        return dict(row) if row else None
 
     def search(
         self,

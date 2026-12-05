@@ -8,14 +8,14 @@ import uuid
 from pathlib import Path
 from typing import Any, Literal
 
-from backend.core.paths import DATA_DIR
+from backend.core.paths import DATA_DIR, workspace_root
 
 ENTRY_DELIMITER = "\n§\n"
 DEFAULT_MEMORY_CHAR_LIMIT = 4000
 DEFAULT_USER_CHAR_LIMIT = 2000
 
 _THREAT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("prompt_injection", re.compile(r"(ignore|disregard|override)\s+(all\s+)?(previous|prior|system)\s+instructions", re.I)),
+    ("prompt_injection", re.compile(r"(ignore|disregard|override)\s+(all\s+)?((?:previous|prior|system|above)\s+){1,2}instructions", re.I)),
     ("exfil_command", re.compile(r"(curl|wget|Invoke-WebRequest|irm)\s+[^\n]*(?:\.env|api_key|secret|token|password)", re.I)),
     ("ssh_persistence", re.compile(r"authorized_keys|\.ssh/id_", re.I)),
     ("script_tag", re.compile(r"<\s*script\b", re.I)),
@@ -47,8 +47,72 @@ def _atomic_write(path: Path, text: str) -> None:
     tmp.replace(path)
 
 
+def _safe_child_file(base: Path, relpath: str) -> Path | None:
+    """Resolve relpath strictly under base without traversing symlinks/reparse points."""
+    try:
+        root = base.resolve()
+        candidate = (root / relpath).resolve()
+        candidate.relative_to(root)
+    except (OSError, ValueError):
+        return None
+    cursor = root
+    for part in Path(relpath).parts:
+        cursor = cursor / part
+        if not cursor.exists():
+            return None
+        if cursor.is_symlink():
+            return None
+        attrs = getattr(cursor.lstat(), "st_file_attributes", 0)
+        if attrs & 0x400:  # FILE_ATTRIBUTE_REPARSE_POINT
+            return None
+    return candidate if candidate.is_file() else None
+
+
+def discover_workspace_context_files(
+    folder: Path | str | None = None,
+    *,
+    max_chars_per_file: int = 6000,
+) -> list[dict[str, Any]]:
+    """Discover AGENTS.md, CLAUDE.md, and .private_agent/CONTEXT.md in a workspace folder."""
+    base = Path(folder) if folder else workspace_root()
+    if not base.exists() or not base.is_dir():
+        return []
+    targets = ("AGENTS.md", "CLAUDE.md", ".private_agent/CONTEXT.md")
+    found: list[dict[str, Any]] = []
+    for rel in targets:
+        path = _safe_child_file(base, rel)
+        if not path:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")[:max_chars_per_file].strip()
+        except OSError:
+            continue
+        if not text:
+            continue
+        threat = scan_memory_content(text)
+        found.append({
+            "name": Path(rel).name,
+            "relpath": rel,
+            "path": str(path),
+            "chars": len(text),
+            "blocked": bool(threat),
+            "blocked_reason": threat or "",
+            "content": "" if threat else text,
+        })
+    return found
+
+
+def format_workspace_context_prompt(folder: Path | str | None = None) -> str:
+    """Render sanitized AGENTS.md / CLAUDE.md / .private_agent/CONTEXT.md blocks."""
+    items = [f for f in discover_workspace_context_files(folder) if not f["blocked"] and f["content"]]
+    if not items:
+        return ""
+    blocks = [f"### Project Context ({item['relpath']})\n{item['content']}" for item in items]
+    return "\n\n".join(blocks)
+
+
 class CuratedMemoryStore:
-    """Bounded, §-delimited MEMORY.md & USER.md store with staged write approvals."""
+    """Bounded, §-delimited MEMORY.md & USER.md store + SOUL.md workspace editor."""
 
     def __init__(
         self,
@@ -219,6 +283,52 @@ class CuratedMemoryStore:
             return {"success": False, "error": "Pending memory write not found."}
         self._save_pending(kept)
         return {"success": True, "rejected": pending_id}
+
+    def read_workspace_files(self) -> dict[str, Any]:
+        """Return editable contents of MEMORY.md, USER.md, and global SOUL.md."""
+        from backend.core.hermes_runtime import load_soul_md, soul_path
+
+        mem_path = self._path("memory")
+        usr_path = self._path("user")
+        s_path = soul_path()
+        return {
+            "memory": {
+                "path": str(mem_path),
+                "content": mem_path.read_text(encoding="utf-8") if mem_path.is_file() else "",
+                "usage": self.usage("memory"),
+            },
+            "user": {
+                "path": str(usr_path),
+                "content": usr_path.read_text(encoding="utf-8") if usr_path.is_file() else "",
+                "usage": self.usage("user"),
+            },
+            "soul": {
+                "path": str(s_path),
+                "content": load_soul_md(),
+                "limit": 8000,
+            },
+        }
+
+    def save_workspace_file(self, target: Literal["memory", "user", "soul"], content: str) -> dict[str, Any]:
+        """Atomically overwrite MEMORY.md, USER.md, or SOUL.md after threat/size validation."""
+        from backend.core.hermes_runtime import save_soul_md
+
+        text = str(content or "")
+        if threat := scan_memory_content(text):
+            return {"success": False, "error": threat}
+        if target == "soul":
+            if len(text) > 8000:
+                return {"success": False, "error": "SOUL.md exceeds 8000 character limit."}
+            saved = save_soul_md(text)
+            return {"success": True, "target": "soul", "content": saved}
+        entries = [p.strip() for p in text.split(ENTRY_DELIMITER) if p.strip()]
+        if not entries and text.strip():
+            entries = [line.strip("- ").strip() for line in text.splitlines() if line.strip()]
+        try:
+            self._write_entries(target, entries)
+        except ValueError as exc:
+            return {"success": False, "error": str(exc), "usage": self.usage(target)}
+        return {"success": True, "target": target, "entries": entries, "usage": self.usage(target)}
 
     def snapshot_for_prompt(self) -> str:
         """Render a frozen session-start snapshot for the system prompt."""
