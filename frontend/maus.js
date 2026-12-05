@@ -861,8 +861,25 @@
 
         if (state.overlayTab === 'playbooks') {
             const exported = extra.exported;
+            const pkgData = await api('/api/packages').catch(() => ({ packages: [] }));
+            const pkgCards = (pkgData.packages || []).map((pkg) => `
+                <div class="maus-card" data-package-card="${esc(pkg.id)}">
+                    <div class="maus-card-title">
+                        <span>${esc(pkg.name)} <span class="maus-chip">${esc(pkg.department)}</span></span>
+                        <span class="maus-chip">${pkg.bot_count} bots</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--pa-text-secondary);">${(pkg.bots || []).map((b) => `@${esc(b.slug)}`).join(' · ')}</div>
+                    <div class="maus-card-actions">
+                        <button type="button" class="maus-btn ${pkg.installed ? '' : 'primary'}" data-install-package="${esc(pkg.id)}"${pkg.installed ? ' disabled' : ''}>${pkg.installed ? 'Installed' : 'Install Team Package'}</button>
+                    </div>
+                </div>
+            `).join('');
             const samplePlaybook = `---\nformat: botmrr-markdown-v2\nkind: team\nname: Launch Ops\ndepartment: Growth\nchief: planner\nresponder_mode: auto\nbots:\n  - slug: planner\n    name: Launch Planner\n    tagline: Coordinates release checklists\n    computer_mode: host_workspace\n  - slug: auditor\n    name: QA Auditor\n    tagline: Verifies builds and regression tests\n    computer_mode: isolated_sandbox\nroutines:\n  - name: Daily Launch Check\n    bot: auditor\n    interval_minutes: 120\n    prompt: Review workspace test readiness\n---\n# Launch Ops Playbook\nCoordinate release prep safely.`;
             body.innerHTML = `
+                <div class="maus-card">
+                    <div class="maus-card-title"><span>Curated Team Packages (Local-First)</span></div>
+                    <div id="pkgCatalogGrid" style="display:flex;flex-direction:column;gap:8px;">${pkgCards || '<div style="font-size:12px;opacity:0.7;">No team packages found.</div>'}</div>
+                </div>
                 ${exported ? `
                 <div class="maus-card trigger">
                     <div class="maus-card-title">
@@ -893,6 +910,15 @@
                     a.click();
                 };
             }
+            body.querySelectorAll('[data-install-package]').forEach((btn) => {
+                btn.onclick = async () => {
+                    const pid = btn.dataset.installPackage;
+                    const res = await api(`/api/packages/${encodeURIComponent(pid)}/install`, { method: 'POST' });
+                    window.showToast?.(res.already_installed ? 'Team package already installed' : `Installed ${(res.created_bots || []).length} teammate(s)`);
+                    await refreshState();
+                    await renderOverlay();
+                };
+            });
             $('#pbPreviewBtn').onclick = async () => {
                 const prev = await api('/api/maus/playbooks/preview', {
                     method: 'POST',

@@ -1892,6 +1892,9 @@ class MausBotStore:
                     "instructions": meta.get("instructions") or body[:2000],
                     "computer_mode": meta.get("computer") if meta.get("computer") in COMPUTER_MODES else "host_workspace",
                     "access_mode": meta.get("access") if meta.get("access") in ACCESS_MODES else "ask",
+                    "model_id": str(meta.get("model_id") or DEFAULT_LOCAL_BOT_MODEL).strip(),
+                    "routing_policy": str(meta.get("routing_policy") or "local_only").strip(),
+                    "enabled_toolsets": meta.get("enabled_toolsets") if isinstance(meta.get("enabled_toolsets"), list) else [],
                 }
             ]
         parsed_bots = []
@@ -1903,6 +1906,9 @@ class MausBotStore:
             bname = str(entry.get("name") or entry.get("slug") or f"Bot {idx + 1}").strip()
             cmode = str(entry.get("computer_mode") or entry.get("computer") or "host_workspace")
             amode = str(entry.get("access_mode") or entry.get("access") or "ask")
+            chosen_model = str(entry.get("model_id") or meta.get("model_id") or DEFAULT_LOCAL_BOT_MODEL).strip() or DEFAULT_LOCAL_BOT_MODEL
+            chosen_policy = str(entry.get("routing_policy") or meta.get("routing_policy") or "local_only").strip() or "local_only"
+            toolsets = [str(t).strip() for t in (entry.get("enabled_toolsets") or []) if str(t).strip()] if isinstance(entry.get("enabled_toolsets"), list) else []
             parsed_bots.append(
                 {
                     "name": bname,
@@ -1912,6 +1918,9 @@ class MausBotStore:
                     "instructions": str(entry.get("instructions") or body[:1500]).strip(),
                     "computer_mode": cmode if cmode in COMPUTER_MODES else "host_workspace",
                     "access_mode": amode if amode in ACCESS_MODES else "ask",
+                    "model_id": chosen_model,
+                    "routing_policy": chosen_policy,
+                    "enabled_toolsets": toolsets,
                 }
             )
         raw_routines = meta.get("routines") if isinstance(meta.get("routines"), list) else []
@@ -1958,6 +1967,9 @@ class MausBotStore:
                 instructions=b["instructions"],
                 computer_mode=b["computer_mode"],
                 access_mode=b["access_mode"],
+                model_id=b.get("model_id") or DEFAULT_LOCAL_BOT_MODEL,
+                routing_policy=b.get("routing_policy") or "local_only",
+                enabled_toolsets=b.get("enabled_toolsets") or [],
             )
             created_bots.append(bot)
             slug_to_id[b["slug"]] = bot["id"]

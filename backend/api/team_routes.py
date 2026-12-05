@@ -634,3 +634,20 @@ async def stream_channel_runs(channel_id: str, request: Request, after: int = 0)
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@team_router.get("/packages")
+async def get_team_packages():
+    from backend.core.team_packages import list_team_packages
+    return {"packages": list_team_packages(store=maus_store)}
+
+
+@team_router.post("/packages/{package_id}/install")
+async def install_team_package_route(package_id: str):
+    from backend.core.team_packages import install_team_package
+    try:
+        return install_team_package(package_id, store=maus_store)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
