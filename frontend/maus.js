@@ -621,11 +621,15 @@
                 </div>
                 <div class="maus-field-row">
                     <div>
-                        <div class="details-section-title">Computer</div>
+                        <div class="details-section-title">Computer & Terminal</div>
                         <select id="inspBotComputer" class="maus-select">
-                            <option value="host_workspace"${bot.computer_mode === 'host_workspace' ? ' selected' : ''}>Host Workspace</option>
+                            <option value="host_workspace"${bot.computer_mode === 'host_workspace' ? ' selected' : ''}>Host Workspace (PowerShell)</option>
                             <option value="isolated_sandbox"${bot.computer_mode === 'isolated_sandbox' ? ' selected' : ''}>Isolated Sandbox</option>
                             <option value="browser_viewport"${bot.computer_mode === 'browser_viewport' ? ' selected' : ''}>Browser Viewport</option>
+                            <option value="powershell"${bot.computer_mode === 'powershell' ? ' selected' : ''}>Terminal: Windows PowerShell</option>
+                            <option value="docker"${bot.computer_mode === 'docker' ? ' selected' : ''}>Terminal: Docker Container</option>
+                            <option value="wsl"${bot.computer_mode === 'wsl' ? ' selected' : ''}>Terminal: WSL2 Linux</option>
+                            <option value="ssh"${bot.computer_mode === 'ssh' ? ' selected' : ''}>Terminal: Remote SSH</option>
                         </select>
                     </div>
                     <div>

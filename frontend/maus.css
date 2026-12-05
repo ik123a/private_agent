@@ -428,6 +428,10 @@
     font-variant-numeric: tabular-nums;
 }
 
+.sidebar.collapsed .maus-roster-section {
+    display: none;
+}
+
 .maus-provisional-delta {
     color: var(--pa-text-secondary, #94a3b8);
     font-style: italic;

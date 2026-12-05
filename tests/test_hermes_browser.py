@@ -31,6 +31,7 @@ class HermesBrowserTests(unittest.TestCase):
             workspace = state / "workspace"
             workspace.mkdir()
             (workspace / "hello_hermes.txt").write_text("Hermes workspace content\n", encoding="utf-8")
+            (workspace / "AGENTS.md").write_text("Browser context discovery check.\n", encoding="utf-8")
 
             env = {
                 **os.environ,
@@ -108,6 +109,26 @@ class HermesBrowserTests(unittest.TestCase):
                         page.locator("#shellInspectorToggle").click()
                     page.locator("#detailsTabBtn-files").click()
                     page.wait_for_function("() => document.getElementById('detailsFilesList').innerText.includes('hello_hermes.txt')")
+
+                    # 7. Phase 2: One-sentence Automation + 7-day calendar strip
+                    page.locator("#hermesKanbanBtn").click()
+                    page.locator(".hermes-overlay-tab[data-otab='cron']").click()
+                    page.locator("#autoSentenceInput").fill("Every Monday at 9 AM summarize weekend errors")
+                    page.locator("#autoPreviewBtn").click()
+                    page.wait_for_function("() => document.getElementById('autoParsePreview').innerText.includes('0 9 * * 1')")
+                    page.locator("#autoCreateBtn").click()
+                    page.wait_for_function("() => document.getElementById('cronOverlayList').innerText.includes('summarize weekend errors')")
+                    page.locator("#autoCalendarStrip").wait_for(state="visible")
+                    page.locator("#hermesOverlayClose").click()
+
+                    # 8. Phase 2: Memory & SOUL.md editor + AGENTS.md detection + Import tab
+                    page.locator("button[onclick*='openSkillsOverlay']").click()
+                    page.locator(".hermes-overlay-tab[data-otab='soul']").click()
+                    page.wait_for_function("() => document.getElementById('hermesOverlayBody').innerText.includes('AGENTS.md')")
+                    page.locator(".hermes-overlay-tab[data-otab='import']").click()
+                    page.locator("#impPreviewBtn").click()
+                    page.wait_for_function("() => document.getElementById('impResultBox').innerText.includes('claude-code')")
+                    page.locator("#hermesOverlayClose").click()
 
                     assert errors == [], f"Unexpected browser page errors: {errors}"
                     browser.close()

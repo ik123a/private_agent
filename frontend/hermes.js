@@ -463,9 +463,10 @@
     // -----------------------------------------------------------------------
     async function loadInspectorExtras() {
         try {
-            const [memData, todoData] = await Promise.all([
+            const [memData, todoData, propData] = await Promise.all([
                 api('/api/hermes/memory'),
                 api(`/api/hermes/todos?session_id=${encodeURIComponent(window.activeConversationId || 'default')}`),
+                api('/api/hermes/skills/proposals?status=pending').catch(() => ({ proposals: [] })),
             ]);
             const todoBox = $('#detailsAgentTodos');
             if (todoBox) {
@@ -506,6 +507,24 @@
                     const rejBtn = document.createElement('button');
                     rejBtn.type = 'button'; rejBtn.className = 'hermes-strip-btn'; rejBtn.textContent = 'Reject';
                     rejBtn.onclick = async () => { await api(`/api/hermes/memory/pending/${p.id}/reject`, { method: 'POST' }); loadInspectorExtras(); };
+                    actions.append(appBtn, rejBtn);
+                    card.append(actions);
+                    curatedBox.append(card);
+                });
+
+                (propData?.proposals || []).forEach((sp) => {
+                    const card = document.createElement('div');
+                    card.className = 'hermes-skill-proposal-card';
+                    card.style.cssText = 'padding:8px;margin-bottom:6px;border:1px solid var(--pa-accent);border-radius:4px;font-size:11.5px;';
+                    card.innerHTML = `<div style="font-weight:600;color:var(--pa-accent);">Skill ${esc(sp.kind)}: ${esc(sp.skill_name)}</div><div style="margin:4px 0;color:var(--pa-text-secondary);">${esc(sp.reason)}</div><pre style="margin:4px 0;padding:4px;max-height:72px;overflow:auto;font-size:10.5px;background:var(--pa-panel);">${esc((sp.diff_md || sp.draft_md || '').slice(0, 400))}</pre>`;
+                    const actions = document.createElement('div');
+                    actions.style.cssText = 'display:flex;gap:6px;';
+                    const appBtn = document.createElement('button');
+                    appBtn.type = 'button'; appBtn.className = 'hermes-strip-btn'; appBtn.textContent = 'Approve Skill';
+                    appBtn.onclick = async () => { await api(`/api/hermes/skills/proposals/${sp.id}/approve`, { method: 'POST' }); loadInspectorExtras(); };
+                    const rejBtn = document.createElement('button');
+                    rejBtn.type = 'button'; rejBtn.className = 'hermes-strip-btn'; rejBtn.textContent = 'Reject';
+                    rejBtn.onclick = async () => { await api(`/api/hermes/skills/proposals/${sp.id}/reject`, { method: 'POST' }); loadInspectorExtras(); };
                     actions.append(appBtn, rejBtn);
                     card.append(actions);
                     curatedBox.append(card);
@@ -683,12 +702,13 @@
     }
 
     async function openKanbanOverlay(initialTab = 'kanban') {
+        const prevMode = state.overlayMode;
         state.overlayMode = 'kanban';
         state.overlayTab = initialTab;
         const host = ensureOverlayHost();
         host.hidden = false;
         const data = initialTab === 'kanban' ? await api('/api/hermes/kanban') : await api('/api/schedules');
-        if (!host.querySelector('.hermes-overlay-dialog') || state.overlayMode !== 'kanban') {
+        if (!host.querySelector('.hermes-overlay-dialog') || prevMode !== 'kanban') {
             host.innerHTML = `
                 <div class="hermes-overlay-dialog" role="dialog" aria-modal="true" aria-label="Hermes Kanban and Cron">
                     <div class="hermes-overlay-header">
@@ -759,11 +779,75 @@
                 grid.append(colEl);
             });
         } else {
-            const jobs = data.schedules || [];
-            body.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span>Recurring scheduled runs</span><button type="button" class="btn-primary" id="cronOpenSettingsBtn">Create / Edit in Settings</button></div><div id="cronOverlayList"></div>`;
-            $('#cronOpenSettingsBtn').onclick = () => { closeOverlay(); window.toggleSettings?.(); window.switchSettingsTab?.('schedules'); };
+            const [autoRes, schedRes] = await Promise.all([
+                api('/api/automations').catch(() => ({ automations: [] })),
+                api('/api/schedules').catch(() => ({ schedules: [] })),
+            ]);
+            const autos = autoRes.automations || [];
+            const jobs = schedRes.schedules || [];
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const dayCells = days.map((d, idx) => {
+                const count = autos.filter((a) => {
+                    if (!a.enabled) return false;
+                    const dow = (a.cron_expr || '').split(/\s+/)[4] || '*';
+                    return dow === '*' || dow.split(',').includes(String(idx)) || (dow === '1-5' && idx >= 1 && idx <= 5);
+                }).length;
+                return `<div style="flex:1;min-width:60px;padding:6px;border:1px solid var(--pa-border);border-radius:4px;text-align:center;font-size:11px;"><div style="font-weight:600;">${d}</div><div style="color:var(--pa-accent);">${count} run(s)</div></div>`;
+            }).join('');
+
+            body.innerHTML = `
+                <div style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--pa-border);border-radius:6px;margin-bottom:10px;">
+                    <div style="font-weight:600;font-size:13px;">One-Sentence Automation</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <input id="autoSentenceInput" type="text" placeholder="e.g. Every Monday at 9 AM summarize weekend errors" style="flex:1;min-width:240px;padding:7px 10px;">
+                        <button type="button" class="hermes-strip-btn" id="autoPreviewBtn">Preview Cron</button>
+                        <button type="button" class="btn-primary" id="autoCreateBtn">Save Automation</button>
+                    </div>
+                    <div id="autoParsePreview" style="font-size:11.5px;color:var(--pa-text-secondary);"></div>
+                </div>
+                <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;" id="autoCalendarStrip">${dayCells}</div>
+                <div id="cronOverlayList"></div>
+            `;
+
+            let parsedDraft = null;
+            $('#autoPreviewBtn').onclick = async () => {
+                const sentence = $('#autoSentenceInput').value.trim();
+                if (!sentence) return;
+                parsedDraft = await api('/api/automations/parse', { method: 'POST', body: JSON.stringify({ sentence }) });
+                $('#autoParsePreview').textContent = `Cron: ${parsedDraft.cron_expr} (${parsedDraft.confidence}) · Prompt: "${parsedDraft.prompt}"`;
+            };
+            $('#autoCreateBtn').onclick = async () => {
+                const sentence = $('#autoSentenceInput').value.trim();
+                if (!sentence) return;
+                await api('/api/automations', { method: 'POST', body: JSON.stringify({ nl_prompt: sentence }) });
+                window.showToast?.('Automation scheduled');
+                openKanbanOverlay('cron');
+            };
+
             const list = $('#cronOverlayList');
-            if (!jobs.length) { list.textContent = 'No cron jobs configured.'; return; }
+            if (!autos.length && !jobs.length) {
+                list.textContent = 'No cron automations configured yet.';
+                return;
+            }
+            autos.forEach((a) => {
+                const row = document.createElement('div');
+                row.className = 'hermes-list-row';
+                row.innerHTML = `<div><strong>${esc(a.name)}</strong> <span class="hermes-badge-sm">${esc(a.cron_expr)} · ${a.enabled ? 'active' : 'paused'}</span><div style="font-size:12px;color:var(--pa-text-secondary);margin-top:4px;">${esc(a.prompt)}</div></div>`;
+                const acts = document.createElement('div');
+                acts.style.cssText = 'display:flex;gap:6px;';
+                const runBtn = document.createElement('button');
+                runBtn.type = 'button'; runBtn.className = 'hermes-strip-btn'; runBtn.textContent = 'Run';
+                runBtn.onclick = async () => { await api(`/api/automations/${a.id}/run`, { method: 'POST' }); window.showToast?.('Dispatched automation'); };
+                const togBtn = document.createElement('button');
+                togBtn.type = 'button'; togBtn.className = 'hermes-strip-btn'; togBtn.textContent = a.enabled ? 'Pause' : 'Enable';
+                togBtn.onclick = async () => { await api(`/api/automations/${a.id}/toggle`, { method: 'POST' }); openKanbanOverlay('cron'); };
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button'; delBtn.className = 'hermes-strip-btn'; delBtn.textContent = 'Delete';
+                delBtn.onclick = async () => { await api(`/api/automations/${a.id}`, { method: 'DELETE' }); openKanbanOverlay('cron'); };
+                acts.append(runBtn, togBtn, delBtn);
+                row.append(acts);
+                list.append(row);
+            });
             jobs.forEach((j) => {
                 const row = document.createElement('div');
                 row.className = 'hermes-list-row';
@@ -789,7 +873,8 @@
                         <strong><i class="fa-solid fa-brain" style="color:var(--pa-accent);margin-right:6px;"></i>Skills Hub & Identity</strong>
                         <div class="hermes-overlay-tabs">
                             <button type="button" class="hermes-overlay-tab ${initialTab === 'skills' ? 'active' : ''}" data-otab="skills">Skills Library</button>
-                            <button type="button" class="hermes-overlay-tab ${initialTab === 'soul' ? 'active' : ''}" data-otab="soul">Personalities & SOUL.md</button>
+                            <button type="button" class="hermes-overlay-tab ${initialTab === 'soul' ? 'active' : ''}" data-otab="soul">Memory & SOUL.md</button>
+                            <button type="button" class="hermes-overlay-tab ${initialTab === 'import' ? 'active' : ''}" data-otab="import">Import Config</button>
                         </div>
                     </div>
                     <button type="button" class="icon-btn" id="hermesOverlayClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
@@ -812,10 +897,11 @@
                 </div>
             `;
             const refreshList = async () => {
-                const q = $('#hubSkillQuery').value;
-                const status = $('#hubSkillStatus').value;
+                const q = $('#hubSkillQuery')?.value || '';
+                const status = $('#hubSkillStatus')?.value || 'all';
                 const data = await api(`/api/hermes/skills?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}`);
                 const box = $('#hubSkillsList');
+                if (!box) return;
                 box.replaceChildren();
                 (data.skills || []).forEach((s) => {
                     const row = document.createElement('div');
@@ -843,16 +929,64 @@
             $('#hubSkillQuery').oninput = refreshList;
             $('#hubSkillStatus').onchange = refreshList;
             await refreshList();
-        } else {
-            const [pData, sData] = await Promise.all([api('/api/hermes/personalities'), api('/api/hermes/soul')]);
+        } else if (initialTab === 'import') {
             body.innerHTML = `
-                <div><h3 style="margin-bottom:8px;">Active Personality</h3><div id="soulPersonalitiesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-                <div style="display:flex;flex-direction:column;gap:8px;flex:1;">
-                    <h3>SOUL.md</h3>
-                    <textarea id="soulMdEditor" rows="10" style="width:100%;padding:10px;font-family:var(--font-mono);font-size:12.5px;">${esc(sData.content || '')}</textarea>
-                    <button id="soulMdSaveBtn" type="button" class="btn-primary" style="align-self:flex-start;">Save SOUL.md</button>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <h3>Import from Other Agents</h3>
+                    <div style="font-size:12px;color:var(--pa-text-secondary);">Non-destructively preview and import memory, identity, and SKILL.md rules (secrets stripped).</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <select id="impSourceSelect" style="padding:7px 10px;">
+                            <option value="claude-code">Claude Code (~/.claude)</option>
+                            <option value="codex">Codex CLI (~/.codex)</option>
+                            <option value="cursor">Cursor (~/.cursor)</option>
+                            <option value="hermes">Hermes (~/.hermes)</option>
+                            <option value="openclaw">OpenClaw (~/.openclaw)</option>
+                        </select>
+                        <input id="impSourceDir" type="text" placeholder="Optional override directory path" style="flex:1;min-width:220px;padding:7px 10px;">
+                        <button type="button" class="hermes-strip-btn" id="impPreviewBtn">Dry-Run Preview</button>
+                        <button type="button" class="btn-primary" id="impApplyBtn">Apply Import</button>
+                    </div>
+                    <pre id="impResultBox" style="margin:0;padding:12px;background:var(--pa-panel);border:1px solid var(--pa-border);border-radius:6px;min-height:180px;overflow:auto;font-size:12px;white-space:pre-wrap;">Select a source and run Dry-Run Preview.</pre>
                 </div>
             `;
+            $('#impPreviewBtn').onclick = async () => {
+                const res = await api('/api/import/preview', { method: 'POST', body: JSON.stringify({ source: $('#impSourceSelect').value, source_dir: $('#impSourceDir').value }) });
+                $('#impResultBox').textContent = JSON.stringify(res, null, 2);
+            };
+            $('#impApplyBtn').onclick = async () => {
+                const res = await api('/api/import/apply', { method: 'POST', body: JSON.stringify({ source: $('#impSourceSelect').value, source_dir: $('#impSourceDir').value }) });
+                $('#impResultBox').textContent = JSON.stringify(res, null, 2);
+                window.showToast?.('Import applied');
+                await loadInspectorExtras();
+            };
+        } else {
+            const [pData, filesData, ctxData] = await Promise.all([
+                api('/api/hermes/personalities'),
+                api('/api/hermes/memory/files'),
+                api('/api/hermes/context-files').catch(() => ({ files: [] })),
+            ]);
+            const ctxSummary = (ctxData.files || []).map((f) => `${f.relpath} (${f.chars} chars)`).join(', ') || 'None detected in workspace';
+            body.innerHTML = `
+                <div><h3 style="margin-bottom:8px;">Active Personality</h3><div id="soulPersonalitiesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+                <div style="font-size:12px;color:var(--pa-text-secondary);">Project Context Files: <code>${esc(ctxSummary)}</code></div>
+                <div style="display:flex;gap:8px;">
+                    <button type="button" class="hermes-pill active" data-memfile="soul">SOUL.md</button>
+                    <button type="button" class="hermes-pill" data-memfile="memory">MEMORY.md</button>
+                    <button type="button" class="hermes-pill" data-memfile="user">USER.md</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;flex:1;">
+                    <textarea id="soulMdEditor" rows="10" style="width:100%;padding:10px;font-family:var(--font-mono);font-size:12.5px;">${esc(filesData.soul?.content || '')}</textarea>
+                    <button id="soulMdSaveBtn" type="button" class="btn-primary" style="align-self:flex-start;">Save File</button>
+                </div>
+            `;
+            let activeMemTarget = 'soul';
+            host.querySelectorAll('[data-memfile]').forEach((btn) => {
+                btn.onclick = () => {
+                    activeMemTarget = btn.dataset.memfile;
+                    host.querySelectorAll('[data-memfile]').forEach((b) => b.classList.toggle('active', b === btn));
+                    $('#soulMdEditor').value = filesData[activeMemTarget]?.content || '';
+                };
+            });
             const pGrid = $('#soulPersonalitiesGrid');
             (pData.personalities || []).forEach((p) => {
                 const chip = document.createElement('button');
@@ -867,8 +1001,9 @@
                 pGrid.append(chip);
             });
             $('#soulMdSaveBtn').onclick = async () => {
-                await api('/api/hermes/soul', { method: 'PUT', body: JSON.stringify({ content: $('#soulMdEditor').value }) });
-                window.showToast?.('Saved SOUL.md');
+                await api('/api/hermes/memory/files', { method: 'PUT', body: JSON.stringify({ target: activeMemTarget, content: $('#soulMdEditor').value }) });
+                window.showToast?.(`Saved ${activeMemTarget.toUpperCase()}.md`);
+                await loadInspectorExtras();
             };
         }
     }
