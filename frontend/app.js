@@ -2708,10 +2708,11 @@ window.loadSystemFilesTab = async function() {
 - **Response Style**: Direct and professional, avoid conversational filler
 - **Form of Address**: Casual / Direct`;
 
+    const workspaceLabel = document.getElementById('detailsWorkspacePath')?.textContent || 'Workspace root';
     const defaultMemoryContent = `# System Facts & Environment Memory
 
 ## Working Directory
-- **Workspace Path**: \`C:/Users/SKV/Desktop/private_agent\`
+- **Workspace Path**: \`${workspaceLabel}\`
 - **OS**: Windows (PowerShell/CMD)
 
 ## Configured Tools
