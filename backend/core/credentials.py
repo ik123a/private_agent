@@ -7,7 +7,9 @@ from backend.core.paths import DATA_DIR
 
 SECRET_FIELDS = {'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
                  'settingKeyCustom', 'settingBackendToken', 'tgBotToken',
-                 'discordBotToken', 'discordWebhook'}
+                 'discordBotToken', 'discordWebhook', 'slackSigningSecret',
+                 'slackBotToken', 'composioApiKey', 'githubToken',
+                 'linearToken', 'elevenlabsApiKey'}
 
 
 class Blob(ctypes.Structure):

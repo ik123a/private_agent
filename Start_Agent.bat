@@ -36,6 +36,13 @@ if /I "%~1"=="--doctor" (
     exit /b %DOCTOR_EXIT%
 )
 
+if /I "%~1"=="--cli" (
+    call %AGENT_PYTHON% "%~dp0scripts\cli.py" %2 %3 %4 %5 %6 %7 %8 %9
+    set "CLI_EXIT=%ERRORLEVEL%"
+    popd
+    exit /b %CLI_EXIT%
+)
+
 call %AGENT_PYTHON% "%~dp0scripts\preflight.py"
 set "PREFLIGHT_EXIT=%ERRORLEVEL%"
 if not "%PREFLIGHT_EXIT%"=="0" (
