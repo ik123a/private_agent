@@ -3,6 +3,9 @@
     'use strict';
 
     const state = {
+        contexts: [],
+        activeContext: 'all',
+        allBots: [],
         bots: [],
         channels: [],
         triggers: [],
@@ -10,6 +13,7 @@
         pendingApprovals: [],
         activeTarget: null, // { type: 'bot'|'channel', id: string } | null
         inspectedBotId: 'chief',
+        showHiddenBots: false,
         overlayTab: 'triggers',
         overlayOpen: false,
         oneTimeSecrets: {}, // triggerId -> secret shown once after creation/rotation
@@ -128,13 +132,19 @@
 
     async function refreshState() {
         try {
-            const data = await api('/api/maus/state');
-            state.bots = data.bots || [];
+            const [data, ctxRes, botsRes] = await Promise.all([
+                api('/api/maus/state'),
+                api('/api/contexts').catch(() => ({ contexts: [] })),
+                api('/api/bots?include_hidden=true').catch(() => ({ bots: [] })),
+            ]);
+            state.contexts = ctxRes.contexts || [];
+            state.allBots = (botsRes.bots && botsRes.bots.length ? botsRes.bots : (data.bots || []));
+            state.bots = state.allBots.filter((b) => state.showHiddenBots || !b.hidden);
             state.channels = data.channels || [];
             state.pendingApprovals = data.pending_approvals || [];
             state.triggers = data.triggers || [];
-            if (!state.bots.find((b) => b.id === state.inspectedBotId) && state.bots[0]) {
-                state.inspectedBotId = state.bots[0].id;
+            if (!state.allBots.find((b) => b.id === state.inspectedBotId) && state.allBots[0]) {
+                state.inspectedBotId = state.allBots[0].id;
             }
             renderRoster();
             renderTargetBar();
@@ -176,10 +186,38 @@
         if (!host) return;
         host.replaceChildren();
 
+        if (state.contexts.length) {
+            const ctxBar = document.createElement('div');
+            ctxBar.className = 'maus-context-bar';
+            const allPill = document.createElement('button');
+            allPill.type = 'button';
+            allPill.className = 'maus-context-pill' + (state.activeContext === 'all' ? ' active' : '');
+            allPill.textContent = 'All';
+            allPill.onclick = () => { state.activeContext = 'all'; renderRoster(); };
+            ctxBar.append(allPill);
+            state.contexts.forEach((c) => {
+                const pill = document.createElement('button');
+                pill.type = 'button';
+                pill.className = 'maus-context-pill' + (state.activeContext === c.id ? ' active' : '');
+                pill.textContent = c.name;
+                pill.onclick = () => { state.activeContext = c.id; renderRoster(); };
+                ctxBar.append(pill);
+            });
+            host.append(ctxBar);
+        }
+
+        const hiddenCount = state.allBots.filter((b) => b.hidden).length;
         const botHeader = document.createElement('div');
         botHeader.className = 'maus-group-label';
-        botHeader.innerHTML = `<span>Bots (${state.bots.length})</span>`;
+        botHeader.innerHTML = `<span>Bots (${state.bots.length})</span>${hiddenCount ? `<button type="button" class="maus-mini-btn" id="mausToggleHiddenBtn">${state.showHiddenBots ? 'Hide hidden' : `Hidden (${hiddenCount})`}</button>` : ''}`;
         host.append(botHeader);
+        if (hiddenCount) {
+            $('#mausToggleHiddenBtn').onclick = () => {
+                state.showHiddenBots = !state.showHiddenBots;
+                state.bots = state.allBots.filter((b) => state.showHiddenBots || !b.hidden);
+                renderRoster();
+            };
+        }
 
         state.bots.forEach((bot) => {
             const row = document.createElement('div');
@@ -197,22 +235,31 @@
                         <span>${esc(bot.name)}</span>
                         ${bot.pinned ? '<i class="fa-solid fa-thumbtack" style="font-size:9px;opacity:0.6;"></i>' : ''}
                     </div>
-                    <div class="maus-contact-sub">@${esc(bot.slug)} · ${esc((bot.model_id || '').split('/').pop())}</div>
+                    <div class="maus-contact-sub">@${esc(bot.handle || bot.slug)} · ${esc((bot.model_id || '').split('/').pop())}</div>
                 </div>
+                ${bot.unread_count > 0 ? `<span class="maus-unread-badge">${bot.unread_count}</span>` : ''}
                 <button type="button" class="maus-row-more" title="Bot actions" aria-label="Actions for ${esc(bot.name)}">
                     <i class="fa-solid fa-ellipsis"></i>
                 </button>
             `;
-            row.onclick = () => openTarget('bot', bot.id);
+            row.onclick = async () => {
+                if (bot.unread_count > 0) {
+                    await api(`/api/bots/${encodeURIComponent(bot.id)}/unread?unread_count=0`, { method: 'POST' }).catch(() => {});
+                }
+                await openTarget('bot', bot.id);
+            };
             const triggerMenu = (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 openContextMenu(e.clientX || 260, e.clientY || 260, [
-                    { icon: 'fa-thumbtack', label: bot.pinned ? 'Unpin bot' : 'Pin bot', onClick: async () => { await api(`/api/maus/bots/${encodeURIComponent(bot.id)}`, { method: 'PATCH', body: JSON.stringify({ pinned: !bot.pinned }) }); await refreshState(); } },
-                    { icon: 'fa-sliders', label: 'Open Bot & Computer panel', onClick: async () => { await inspectBot(bot.id); } },
-                    { icon: 'fa-copy', label: 'Duplicate bot', onClick: async () => { await api(`/api/maus/bots/${encodeURIComponent(bot.id)}/duplicate`, { method: 'POST' }); await refreshState(); } },
+                    { icon: 'fa-thumbtack', label: bot.pinned ? 'Unpin bot' : 'Pin bot', onClick: async () => { await api(`/api/bots/${encodeURIComponent(bot.id)}/pin?pinned=${!bot.pinned}`, { method: 'POST' }); await refreshState(); } },
+                    { icon: 'fa-envelope', label: bot.unread_count > 0 ? 'Mark read' : 'Mark unread', onClick: async () => { await api(`/api/bots/${encodeURIComponent(bot.id)}/unread?unread_count=${bot.unread_count > 0 ? 0 : 1}`, { method: 'POST' }); await refreshState(); } },
+                    { icon: 'fa-sliders', label: 'Edit profile & Computer', onClick: async () => { await inspectBot(bot.id); } },
+                    { icon: 'fa-copy', label: 'Duplicate bot', onClick: async () => { await api(`/api/bots/${encodeURIComponent(bot.id)}/duplicate`, { method: 'POST' }); await refreshState(); } },
+                    { icon: 'fa-id-badge', label: 'Copy conversation ID', onClick: async () => { try { await navigator.clipboard.writeText(`bot:${bot.id}`); window.showToast?.(`Copied bot:${bot.id}`); } catch { window.showToast?.(`bot:${bot.id}`); } } },
+                    { icon: bot.hidden ? 'fa-eye' : 'fa-eye-slash', label: bot.hidden ? 'Unhide bot' : 'Hide bot', onClick: async () => { await api(`/api/bots/${encodeURIComponent(bot.id)}/hide?hidden=${!bot.hidden}`, { method: 'POST' }); if (!bot.hidden && state.activeTarget?.id === bot.id) exitTarget(); await refreshState(); } },
                     { icon: 'fa-file-export', label: 'Export bot.md', onClick: async () => { await exportTemplate('bot', bot.id); } },
-                    { icon: 'fa-trash', label: 'Delete bot', danger: true, onClick: async () => { await api(`/api/maus/bots/${encodeURIComponent(bot.id)}`, { method: 'DELETE' }); if (state.activeTarget?.id === bot.id) exitTarget(); await refreshState(); } },
+                    { icon: 'fa-trash', label: 'Delete bot', danger: true, onClick: async () => { if (!window.confirm(`Delete @${bot.handle || bot.slug}?`)) return; await api(`/api/bots/${encodeURIComponent(bot.id)}`, { method: 'DELETE' }); if (state.activeTarget?.id === bot.id) exitTarget(); await refreshState(); } },
                 ]);
             };
             row.oncontextmenu = triggerMenu;
@@ -220,22 +267,24 @@
             host.append(row);
         });
 
+        const visibleChannels = state.channels.filter((ch) => state.activeContext === 'all' || (ch.context_id || 'work') === state.activeContext);
         const chHeader = document.createElement('div');
         chHeader.className = 'maus-group-label';
         chHeader.style.marginTop = '4px';
-        chHeader.innerHTML = `<span>Channels (${state.channels.length})</span>`;
+        chHeader.innerHTML = `<span>Channels (${visibleChannels.length})</span>`;
         host.append(chHeader);
 
-        state.channels.forEach((ch) => {
+        visibleChannels.forEach((ch) => {
             const row = document.createElement('div');
             const isActive = state.activeTarget?.type === 'channel' && state.activeTarget?.id === ch.id;
             row.className = 'maus-contact-row' + (isActive ? ' active' : '');
             row.dataset.mausChannel = ch.id;
+            const rule = ch.responder_rule || ch.responder_mode;
             row.innerHTML = `
                 <div class="maus-avatar" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);border-radius:8px;">#</div>
                 <div class="maus-contact-meta">
                     <div class="maus-contact-name"><span>${esc(ch.name)}</span></div>
-                    <div class="maus-contact-sub">${esc(ch.department)} · ${esc(ch.responder_mode)}</div>
+                    <div class="maus-contact-sub">${esc(ch.department)} · ${esc(rule)}</div>
                 </div>
                 <button type="button" class="maus-row-more" title="Channel actions" aria-label="Actions for ${esc(ch.name)}">
                     <i class="fa-solid fa-ellipsis"></i>
@@ -246,9 +295,10 @@
                 e.preventDefault();
                 e.stopPropagation();
                 openContextMenu(e.clientX || 260, e.clientY || 320, [
-                    { icon: 'fa-shuffle', label: `Routing: ${ch.responder_mode === 'auto' ? 'Switch to Mention' : 'Switch to Auto'}`, onClick: async () => { await api(`/api/maus/channels/${encodeURIComponent(ch.id)}`, { method: 'PATCH', body: JSON.stringify({ responder_mode: ch.responder_mode === 'auto' ? 'mention' : 'auto' }) }); await refreshState(); } },
+                    { icon: 'fa-shuffle', label: `Routing: ${rule === 'auto' ? 'Switch to @Mention' : 'Switch to Auto'}`, onClick: async () => { await api(`/api/channels/${encodeURIComponent(ch.id)}`, { method: 'PATCH', body: JSON.stringify({ responder_rule: rule === 'auto' ? 'mentions_only' : 'auto' }) }); await refreshState(); } },
+                    { icon: 'fa-id-badge', label: 'Copy channel ID', onClick: async () => { try { await navigator.clipboard.writeText(ch.id); window.showToast?.(`Copied ${ch.id}`); } catch { window.showToast?.(ch.id); } } },
                     { icon: 'fa-file-export', label: 'Export team.md', onClick: async () => { await exportTemplate('channel', ch.id); } },
-                    { icon: 'fa-trash', label: 'Delete channel', danger: true, onClick: async () => { await api(`/api/maus/channels/${encodeURIComponent(ch.id)}`, { method: 'DELETE' }); if (state.activeTarget?.id === ch.id) exitTarget(); await refreshState(); } },
+                    { icon: 'fa-trash', label: 'Delete channel', danger: true, onClick: async () => { if (!window.confirm(`Delete ${ch.name}?`)) return; await api(`/api/channels/${encodeURIComponent(ch.id)}`, { method: 'DELETE' }); if (state.activeTarget?.id === ch.id) exitTarget(); await refreshState(); } },
                 ]);
             };
             row.oncontextmenu = triggerChMenu;
@@ -275,7 +325,8 @@
         if (state.activeTarget.type === 'bot') {
             const bot = state.bots.find((b) => b.id === state.activeTarget.id);
             if (!bot) { bar.hidden = true; return; }
-            const optsHtml = modelOptions.map((mid) => `<option value="${esc(mid)}"${mid === bot.model_id ? ' selected' : ''}>${esc(mid)}</option>`).join('');
+            const mergedOptions = Array.from(new Set([bot.model_id, 'ollama/qwen2.5:3b', 'ollama/llama3.2', ...modelOptions].filter(Boolean)));
+            const optsHtml = mergedOptions.map((mid) => `<option value="${esc(mid)}"${mid === bot.model_id ? ' selected' : ''}>${esc(mid)}</option>`).join('');
             bar.innerHTML = `
                 <div class="maus-target-bar-left">
                     <div class="maus-avatar" style="background:${esc(bot.color)}24;color:${esc(bot.color)};border:1px solid ${esc(bot.color)}44;">${esc(bot.avatar_initials)}</div>
@@ -293,9 +344,10 @@
                 </div>
             `;
             $('#mausTargetModelSelect').onchange = async (e) => {
-                await api(`/api/maus/bots/${encodeURIComponent(bot.id)}`, { method: 'PATCH', body: JSON.stringify({ model_id: e.target.value }) });
+                await api(`/api/bots/${encodeURIComponent(bot.id)}/model`, { method: 'POST', body: JSON.stringify({ model_id: e.target.value }) });
                 window.showToast?.(`Switched @${bot.slug} model`);
                 await refreshState();
+                await loadActiveThread();
             };
             $('#mausInspectBotBtn').onclick = () => inspectBot(bot.id);
             $('#mausExitTargetBtn').onclick = exitTarget;
@@ -321,7 +373,8 @@
                 </div>
             `;
             $('#mausChannelResponderSelect').onchange = async (e) => {
-                await api(`/api/maus/channels/${encodeURIComponent(ch.id)}`, { method: 'PATCH', body: JSON.stringify({ responder_mode: e.target.value }) });
+                const map = { auto: 'auto', mention: 'mentions_only', manual: 'lead' };
+                await api(`/api/channels/${encodeURIComponent(ch.id)}`, { method: 'PATCH', body: JSON.stringify({ responder_rule: map[e.target.value] || 'auto' }) });
                 await refreshState();
             };
             $('#mausExportChannelBtn').onclick = () => exportTemplate('channel', ch.id);
@@ -464,8 +517,49 @@
             input.style.height = 'auto';
         }
         window.appendMessage?.(text, 'user', false, null, null);
-        const loading = window.appendMessage?.('Bot turn in progress...', 'agent', false, null);
+        const loading = window.appendMessage?.('Durable bot run in progress...', 'agent', false, null);
         try {
+            if (state.activeTarget.type === 'channel') {
+                const chId = state.activeTarget.id;
+                const postRes = await api(`/api/channels/${encodeURIComponent(chId)}/messages`, {
+                    method: 'POST',
+                    body: JSON.stringify({ body_md: text, wait: false }),
+                });
+                const seenIds = new Set();
+                const attemptBuf = {};
+                await new Promise((resolve) => {
+                    const es = new EventSource(`/api/channels/${encodeURIComponent(chId)}/stream`);
+                    es.onmessage = (evt) => {
+                        try {
+                            const ev = JSON.parse(evt.data);
+                            if (seenIds.has(ev.id)) return;
+                            seenIds.add(ev.id);
+                            if (ev.type === 'model_token' && ev.payload?.attempt_id) {
+                                attemptBuf[ev.payload.attempt_id] = (attemptBuf[ev.payload.attempt_id] || '') + (ev.payload.text || '');
+                                const wrap = loading?.querySelector('.message-wrapper');
+                                if (wrap) {
+                                    wrap.className = 'message-wrapper maus-provisional-delta';
+                                    wrap.textContent = attemptBuf[ev.payload.attempt_id];
+                                }
+                            } else if (ev.type === 'run_completed' || ev.type === 'run_failed' || ev.type === 'run_blocked') {
+                                // Check when stream closes
+                            }
+                        } catch { /* ignore */ }
+                    };
+                    es.onerror = () => {
+                        es.close();
+                        resolve();
+                    };
+                });
+                loading?.remove();
+                if (postRes.route_reason) {
+                    const who = (postRes.responders || []).map((r) => `@${r.handle || r.slug}`).join(', ');
+                    window.showToast?.(`Channel route (${postRes.route_reason}): ${who}`);
+                }
+                await loadActiveThread();
+                await refreshState();
+                return;
+            }
             const res = await api('/api/maus/send', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -475,10 +569,6 @@
                 }),
             });
             loading?.remove();
-            if (res.route_reason && state.activeTarget.type === 'channel') {
-                const who = (res.responders || []).map((r) => `@${r.slug}`).join(', ');
-                window.showToast?.(`Channel route (${res.route_reason}): ${who}`);
-            }
             (res.bot_messages || []).forEach(renderThreadMessage);
             await loadActiveThread();
             await refreshState();
@@ -566,16 +656,18 @@
             await loadBotInspector();
         };
         $('#inspSaveBotBtn').onclick = async () => {
-            await api(`/api/maus/bots/${encodeURIComponent(bot.id)}`, {
+            await api(`/api/bots/${encodeURIComponent(bot.id)}`, {
                 method: 'PATCH',
                 body: JSON.stringify({
                     model_id: $('#inspBotModel').value,
-                    computer_mode: $('#inspBotComputer').value,
+                    computer_backend: $('#inspBotComputer').value,
                     access_mode: $('#inspBotAccess').value,
                     memory_notes: $('#inspBotMemory').value,
+                    channel_id: state.activeTarget?.type === 'channel' ? state.activeTarget.id : null,
                 }),
             });
             window.showToast?.(`Saved @${bot.slug}`);
+            if (state.activeTarget) await loadActiveThread();
             await refreshState();
         };
         $('#inspExportBotBtn').onclick = () => exportTemplate('bot', bot.id);

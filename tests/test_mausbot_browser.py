@@ -108,6 +108,30 @@ class MausBotBrowserTests(unittest.TestCase):
                     page.locator("#userInput").press("Enter")
                     page.wait_for_function("() => document.getElementById('messages').innerText.includes('MausBot Roster')")
 
+                    # 6. Context filter pills filter channels in sidebar
+                    page.locator(".maus-context-pill", has_text="Personal").click()
+                    page.wait_for_function("() => !document.getElementById('mausRosterList').innerText.includes('#general')")
+                    page.locator(".maus-context-pill", has_text="All").click()
+                    page.wait_for_function("() => document.getElementById('mausRosterList').innerText.includes('#general')")
+
+                    # 7. Bot context menu actions (Mark unread, Hide, Unhide) & mid-conversation model switch
+                    page.locator("[data-maus-bot='researcher'] .maus-row-more").click()
+                    menu_text = page.locator(".maus-context-menu").inner_text()
+                    for expected_label in ("Pin bot", "Mark unread", "Edit profile & Computer", "Duplicate bot", "Copy conversation ID", "Hide bot", "Delete bot"):
+                        assert expected_label in menu_text, f"Missing menu item {expected_label!r}"
+                    page.locator(".maus-context-menu button", has_text="Mark unread").click()
+                    page.locator("[data-maus-bot='researcher'] .maus-unread-badge").wait_for(state="visible")
+
+                    page.locator("[data-maus-bot='researcher'] .maus-row-more").click()
+                    page.locator(".maus-context-menu button", has_text="Hide bot").click()
+                    page.wait_for_function("() => !document.querySelector(\"[data-maus-bot='researcher']\")")
+                    page.locator("#mausToggleHiddenBtn").click()
+                    page.locator("[data-maus-bot='researcher']").wait_for(state="visible")
+
+                    page.locator("[data-maus-bot='coder']").click()
+                    page.locator("#mausTargetModelSelect").select_option("ollama/llama3.2")
+                    page.wait_for_function("() => document.getElementById('messages').innerText.includes('ollama/llama3.2')")
+
                     assert errors == [], f"Unexpected browser page errors: {errors}"
                     browser.close()
             finally:
