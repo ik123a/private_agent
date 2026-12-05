@@ -19,6 +19,7 @@ from backend.core.router import router
 from backend.core.media import MediaEngine, MEDIA_DIR
 from backend.core.subagents import SubagentManager
 from backend.core.scheduler import cron_scheduler
+from backend.scheduler.cron_service import automation_service
 from backend.core.paths import DATA_DIR, FRONTEND_DIR, PLUGINS_DIR, workspace_root
 from backend.core.credentials import CredentialStore, SECRET_FIELDS, load_settings
 from backend.api.security import LocalSecurityMiddleware
@@ -33,6 +34,7 @@ from backend.api.orchestrator_routes import orchestrator_router
 from backend.api.hermes_routes import hermes_router
 from backend.api.maus_routes import maus_router
 from backend.api.team_routes import team_router
+from backend.api.automation_routes import automation_router
 
 app = FastAPI(title="Private Downloadable Agent API")
 
@@ -64,6 +66,7 @@ app.include_router(orchestrator_router)
 app.include_router(hermes_router)
 app.include_router(maus_router)
 app.include_router(team_router)
+app.include_router(automation_router)
 
 @app.middleware("http")
 async def add_no_cache_header(request: Request, call_next):
@@ -92,10 +95,12 @@ orchestrator = AgentOrchestrator()
 @app.on_event("startup")
 async def startup_event():
     cron_scheduler.bind(run_engine)
+    automation_service.bind(run_engine)
     run_store.recover_interrupted()
     # Automatically download/update skills and dependencies on startup
     await plugin_manager.initialize_plugins()
     await cron_scheduler.start()
+    await automation_service.start()
     
     # Seed default USER.md and MEMORY.md if they do not exist
     try:
@@ -141,6 +146,7 @@ async def startup_event():
 @app.on_event("shutdown")
 async def shutdown_event():
     await cron_scheduler.stop()
+    await automation_service.stop()
     await run_engine.shutdown()
     await mcp_manager.shutdown()
     from backend.core.preview_sessions import preview_manager

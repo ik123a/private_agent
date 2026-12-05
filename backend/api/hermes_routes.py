@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.core.credentials import load_settings
-from backend.core.hermes_memory import curated_memory_store
+from backend.core.hermes_memory import curated_memory_store, discover_workspace_context_files
 from backend.core.hermes_runtime import (
     BUILTIN_PERSONALITIES,
     KANBAN_COLUMNS,
@@ -175,6 +175,50 @@ async def decide_pending_memory(pending_id: str, decision: Literal["approve", "r
     return res
 
 
+class WorkspaceFileSaveRequest(BaseModel):
+    target: Literal["memory", "user", "soul"]
+    content: str = Field(max_length=16000)
+
+
+@hermes_router.get("/memory/files")
+async def get_workspace_memory_files():
+    return curated_memory_store.read_workspace_files()
+
+
+@hermes_router.put("/memory/files")
+async def save_workspace_memory_file(req: WorkspaceFileSaveRequest):
+    res = curated_memory_store.save_workspace_file(req.target, req.content)
+    if not res.get("success"):
+        raise HTTPException(status_code=400, detail=res.get("error", "Save failed."))
+    return res
+
+
+@hermes_router.get("/memory/nudges")
+async def list_memory_nudges(run_id: str = "", limit: int = 30):
+    return {"nudges": session_search_index.list_memory_nudges(run_id=run_id or None, limit=limit)}
+
+
+@hermes_router.get("/context-files")
+async def list_context_files(folder: str = ""):
+    base = workspace_root()
+    if folder.strip():
+        candidate = (base / folder).resolve()
+        try:
+            candidate.relative_to(base.resolve())
+        except ValueError:
+            raise HTTPException(status_code=403, detail="Folder outside workspace.") from None
+        target = candidate
+    else:
+        target = base
+    return {"workspace": str(target), "files": discover_workspace_context_files(target)}
+
+
+@hermes_router.get("/terminal-backends")
+async def get_terminal_backends():
+    from backend.core.terminal_backends import list_terminal_backends
+    return {"backends": list_terminal_backends()}
+
+
 class SoulUpdateRequest(BaseModel):
     content: str = Field(max_length=16000)
 
@@ -218,11 +262,29 @@ async def select_personality(req: PersonalitySelectRequest):
     return {"active": key, "prompt": BUILTIN_PERSONALITIES[key]}
 
 
+class SessionSummarizeRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=200)
+    save_to_memory: bool = False
+    max_highlights: int = Field(default=8, ge=2, le=20)
+
+
 @hermes_router.get("/sessions/search")
 async def search_sessions(q: str = "", after: str = "", before: str = "", limit: int = 15):
     session_search_index.sync_from_conversations_file()
     results = session_search_index.search(q, limit=limit, after=after or None, before=before or None)
     return {"results": results, "count": len(results)}
+
+
+@hermes_router.post("/sessions/summarize")
+async def summarize_indexed_session(req: SessionSummarizeRequest):
+    session_search_index.sync_from_conversations_file()
+    summary = session_search_index.summarize_session(req.session_id, max_highlights=req.max_highlights)
+    if not summary.get("found"):
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if req.save_to_memory and summary.get("highlights"):
+        snippet = f"Session '{summary['title']}': " + "; ".join(summary["highlights"][:3])
+        summary["staged_memory"] = curated_memory_store.stage("add", "memory", content=snippet[:800])
+    return summary
 
 
 @hermes_router.get("/sessions/{session_id}")
@@ -268,6 +330,23 @@ async def run_context_compress(req: ContextCompressRequest):
 async def list_hermes_skills(status: str = "all", q: str = ""):
     items = hermes_skill_engine.list_skills(status=status, query=q)
     return {"skills": items, "count": len(items)}
+
+
+@hermes_router.get("/skills/proposals")
+async def list_skill_proposals(status: str = "pending"):
+    return {"proposals": session_search_index.list_skill_proposals(status=status)}
+
+
+@hermes_router.post("/skills/proposals/{proposal_id}/{decision}")
+async def resolve_skill_proposal(proposal_id: str, decision: Literal["approve", "reject"]):
+    try:
+        return hermes_skill_engine.apply_skill_proposal(
+            proposal_id, approve=(decision == "approve"), sessions_index=session_search_index
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
 
 
 @hermes_router.get("/skills/{name}")

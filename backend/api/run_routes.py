@@ -235,6 +235,22 @@ class ApprovalRequest(BaseModel):
     action_id: str = Field(min_length=1, max_length=128)
 
 
+class RunRpcRequest(BaseModel):
+    tool: str = Field(min_length=1, max_length=128)
+    arguments: dict = Field(default_factory=dict)
+    rpc_token: str = Field(default='', max_length=256)
+
+
+@run_router.post('/{run_id}/rpc')
+async def run_rpc(run_id: str, req: RunRpcRequest, request: Request):
+    get_run(run_id)
+    token = request.headers.get('x-rpc-token') or req.rpc_token or ''
+    status, body = await engine.execute_rpc(run_id, token, req.tool, req.arguments)
+    if status != 200:
+        raise HTTPException(status, body.get('error', 'RPC call rejected.'))
+    return body
+
+
 @run_router.post('/{run_id}/approval')
 async def approval(run_id: str, req: ApprovalRequest):
     get_run(run_id)

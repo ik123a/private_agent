@@ -38,7 +38,7 @@ class BotCreate(BaseModel):
     routing_policy: Literal["local_only", "balanced", "nvidia_only", "selected_model", "custom_chain"] = "local_only"
     persona_md: str = Field(default="", max_length=12000)
     working_folder: str = Field(default="", max_length=260)
-    computer_backend: Literal["host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "docker", "ssh", "cloud"] = "host_workspace"
+    computer_backend: Literal["host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "powershell", "docker", "wsl", "ssh", "cloud"] = "host_workspace"
     access_mode: Literal["ask", "full_access", "read_only"] = "ask"
     enabled_toolsets: list[str] = Field(default_factory=list, max_length=20)
     enabled_connectors: list[str] = Field(default_factory=list, max_length=20)
@@ -57,7 +57,7 @@ class BotUpdate(BaseModel):
     routing_policy: Literal["local_only", "balanced", "nvidia_only", "selected_model", "custom_chain"] | None = None
     persona_md: str | None = Field(default=None, max_length=12000)
     working_folder: str | None = Field(default=None, max_length=260)
-    computer_backend: Literal["host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "docker", "ssh", "cloud"] | None = None
+    computer_backend: Literal["host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "powershell", "docker", "wsl", "ssh", "cloud"] | None = None
     access_mode: Literal["ask", "full_access", "read_only"] | None = None
     enabled_toolsets: list[str] | None = None
     enabled_connectors: list[str] | None = None
