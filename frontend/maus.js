@@ -455,9 +455,19 @@
             window.appendMessage(msg.content, 'user', false, null, null);
             return;
         }
-        const rendered = window.marked ? window.marked.parse(msg.content || '') : `<pre>${esc(msg.content || '')}</pre>`;
+        let bodyContent = msg.content || '';
+        let whoHtml = '';
+        const whoIdx = bodyContent.indexOf('### Who did what');
+        if (whoIdx >= 0) {
+            const whoMd = bodyContent.slice(whoIdx + '### Who did what'.length).trim();
+            bodyContent = bodyContent.slice(0, whoIdx).trim();
+            const whoParsed = window.marked ? window.marked.parse(whoMd) : `<pre>${esc(whoMd)}</pre>`;
+            const whoSafe = window.DOMPurify ? window.DOMPurify.sanitize(whoParsed) : whoParsed;
+            whoHtml = `<details class="maus-who-did-what"><summary><i class="fa-solid fa-users-gear"></i> Who did what</summary><div class="maus-who-body">${whoSafe}</div></details>`;
+        }
+        const rendered = window.marked ? window.marked.parse(bodyContent) : `<pre>${esc(bodyContent)}</pre>`;
         const safe = window.DOMPurify ? window.DOMPurify.sanitize(rendered) : rendered;
-        const el = window.appendMessage(`<div class="final-response">${safe}</div>`, 'agent', true, msg.model_id || null);
+        const el = window.appendMessage(`<div class="final-response">${safe}${whoHtml}</div>`, 'agent', true, msg.model_id || null);
         const hdrName = el?.querySelector('.message-sender-name');
         const avatar = el?.querySelector('.avatar');
         if (hdrName) {
@@ -597,18 +607,37 @@
             return;
         }
         let comp = { workspace_dir: '.', entries: [] };
+        let allConnectors = [];
         try {
-            comp = await api(`/api/maus/bots/${encodeURIComponent(bot.id)}/computer`);
+            const [cRes, connRes] = await Promise.all([
+                api(`/api/maus/bots/${encodeURIComponent(bot.id)}/computer`),
+                api('/api/connectors').catch(() => ({ connectors: [] })),
+            ]);
+            comp = cRes;
+            allConnectors = connRes.connectors || [];
         } catch { /* ignore */ }
-        const modelOptions = (window.availableModels && window.availableModels.length ? window.availableModels : [
-            { id: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
-            { id: 'nvidia/nvidia/nemotron-3-ultra-550b-a55b' },
-            { id: 'nvidia/moonshotai/kimi-k3.1-pro' },
-            { id: 'ollama/llama3.2' },
-        ]).map((m) => m.id || m);
+        const modelOptions = Array.from(new Set([
+            bot.model_id,
+            'ollama/qwen2.5:3b',
+            'ollama/llama3.2',
+            ...((window.availableModels && window.availableModels.length ? window.availableModels : [
+                { id: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
+                { id: 'nvidia/nvidia/nemotron-3-ultra-550b-a55b' },
+                { id: 'nvidia/moonshotai/kimi-k3.1-pro' },
+            ]).map((m) => m.id || m)),
+        ].filter(Boolean)));
         const botSelect = state.bots.map((b) => `<option value="${esc(b.id)}"${b.id === bot.id ? ' selected' : ''}>${esc(b.name)} (@${esc(b.slug)})</option>`).join('');
         const modelSelect = modelOptions.map((mid) => `<option value="${esc(mid)}"${mid === bot.model_id ? ' selected' : ''}>${esc(mid)}</option>`).join('');
-        const filesHtml = (comp.entries || []).slice(0, 12).map((e) => `<div style="font-size:11px;font-family:monospace;">${e.is_dir ? '[dir]' : 'file'} ${esc(e.name)}</div>`).join('') || '<div style="font-size:11px;opacity:0.65;">Empty workspace</div>';
+        const filesHtml = (comp.entries || []).slice(0, 14).map((e) => `<div style="font-size:11px;font-family:monospace;">${e.is_dir ? '[dir]' : 'file'} ${esc(e.name)}</div>`).join('') || '<div style="font-size:11px;opacity:0.65;">Empty workspace</div>';
+        const enabledConn = new Set(Array.isArray(bot.enabled_connectors) ? bot.enabled_connectors : []);
+        const connHtml = allConnectors.map((c) => `
+            <label class="maus-connector-chip">
+                <input type="checkbox" class="inspBotConnectorCb" value="${esc(c.id)}"${enabledConn.has(c.id) ? ' checked' : ''}>
+                <span>${esc(c.name)}</span>
+                <span class="maus-chip">${c.configured ? 'ready' : 'key unset'}</span>
+            </label>
+        `).join('') || '<span style="font-size:11px;opacity:0.65;">No connectors registered.</span>';
+        const voiceProfile = bot.voice_profile || 'browser';
         box.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:10px;">
                 <div>
@@ -621,7 +650,7 @@
                 </div>
                 <div class="maus-field-row">
                     <div>
-                        <div class="details-section-title">Computer & Terminal</div>
+                        <div class="details-section-title">Computer &amp; Terminal</div>
                         <select id="inspBotComputer" class="maus-select">
                             <option value="host_workspace"${bot.computer_mode === 'host_workspace' ? ' selected' : ''}>Host Workspace (PowerShell)</option>
                             <option value="isolated_sandbox"${bot.computer_mode === 'isolated_sandbox' ? ' selected' : ''}>Isolated Sandbox</option>
@@ -642,7 +671,24 @@
                     </div>
                 </div>
                 <div>
-                    <div class="details-section-title">Computer Preview (${esc(bot.computer_mode)})</div>
+                    <div class="details-section-title">Voice Profile</div>
+                    <select id="inspBotVoice" class="maus-select">
+                        <option value="browser"${voiceProfile === 'browser' ? ' selected' : ''}>Browser Web Speech</option>
+                        <option value="sapi"${voiceProfile === 'sapi' ? ' selected' : ''}>Windows SAPI</option>
+                        <option value="openai"${voiceProfile === 'openai' ? ' selected' : ''}>OpenAI Voice</option>
+                        <option value="elevenlabs"${voiceProfile === 'elevenlabs' ? ' selected' : ''}>ElevenLabs</option>
+                        <option value="none"${voiceProfile === 'none' ? ' selected' : ''}>Muted</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="details-section-title">Connected Apps</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;" id="inspConnectorsGrid">${connHtml}</div>
+                </div>
+                <div class="maus-computer-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                        <div class="details-section-title" style="margin:0;">Computer Preview (${esc(bot.computer_mode)})</div>
+                        <button type="button" class="maus-mini-btn" id="inspRefreshComputerBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                    </div>
                     <div class="maus-card-detail" style="max-height:110px;overflow:auto;">${esc(comp.workspace_dir)}\n---\n${filesHtml}</div>
                 </div>
                 <div>
@@ -659,13 +705,17 @@
             state.inspectedBotId = e.target.value;
             await loadBotInspector();
         };
+        $('#inspRefreshComputerBtn').onclick = () => loadBotInspector();
         $('#inspSaveBotBtn').onclick = async () => {
+            const selectedConnectors = [...document.querySelectorAll('.inspBotConnectorCb:checked')].map((el) => el.value);
             await api(`/api/bots/${encodeURIComponent(bot.id)}`, {
                 method: 'PATCH',
                 body: JSON.stringify({
                     model_id: $('#inspBotModel').value,
                     computer_backend: $('#inspBotComputer').value,
                     access_mode: $('#inspBotAccess').value,
+                    voice_profile: $('#inspBotVoice').value,
+                    enabled_connectors: selectedConnectors,
                     memory_notes: $('#inspBotMemory').value,
                     channel_id: state.activeTarget?.type === 'channel' ? state.activeTarget.id : null,
                 }),

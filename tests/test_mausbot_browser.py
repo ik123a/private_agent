@@ -80,9 +80,11 @@ class MausBotBrowserTests(unittest.TestCase):
                     page.locator("#mausTargetBar").wait_for(state="visible")
                     assert "Codex Builder" in page.locator("#mausTargetBar").inner_text()
 
-                    # 2. Open Bot & Computer inspector tab and save memory notes
+                    # 2. Open Bot & Computer inspector tab, verify Voice & Connected Apps, and save memory notes
                     page.locator("#mausInspectBotBtn").click()
-                    page.wait_for_function("() => Boolean(document.getElementById('inspBotMemory'))")
+                    page.wait_for_function("() => Boolean(document.getElementById('inspBotMemory') && document.getElementById('inspBotVoice') && document.getElementById('inspConnectorsGrid'))")
+                    page.locator("#inspBotVoice").select_option("sapi")
+                    page.locator("#inspRefreshComputerBtn").click()
                     page.locator("#inspBotMemory").fill("Verified custom bot memory")
                     page.locator("#inspSaveBotBtn").click()
 
