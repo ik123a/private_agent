@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from backend.core.action_protocol import Action, parse_action
 from backend.core.capabilities import ModelCapabilities
-from backend.core.credentials import load_settings
+from backend.core.credentials import load_settings, nvidia_base_url
 from backend.core.router import RateLimitError
 
 
@@ -336,11 +336,4 @@ class NvidiaAdapter(OpenAICompatibleAdapter):
         self.credential_source = 'injected' if self.key_loader else 'environment' if environment_key else 'protected_settings' if key else 'none'
         if not key:
             raise ProviderRequestError('NVIDIA credentials are not configured.')
-        base = config.get('settingBaseNvidia') or 'https://integrate.api.nvidia.com/v1'
-        parsed = urlsplit(base)
-        if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-            raise PermissionError('NVIDIA endpoint must be an HTTPS base URL without credentials.')
-        trusted = config.get('settingTrustedNvidiaEndpoints',[])
-        if parsed.hostname!='integrate.api.nvidia.com' and (not isinstance(trusted,list) or base.rstrip('/') not in trusted):
-            raise PermissionError('Alternate NVIDIA endpoint requires explicit credential-destination authorization.')
-        return base.rstrip('/'),key
+        return nvidia_base_url(config), key

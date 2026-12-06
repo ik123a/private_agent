@@ -84,6 +84,8 @@ def hidden_check(page,context,open_preview,identifier,live_workers):
 
 
 def main():
+    screenshots = Path(os.getenv('PRIVATE_AGENT_TEST_SCREENSHOTS', ROOT / 'docs/screenshots'))
+    screenshots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='private-agent-f2-',ignore_cleanup_errors=True) as tmp:
         state=Path(tmp);data=state/'data';data.mkdir();workspace=state/'workspace';workspace.mkdir()
         (data/'conversations.json').write_text(json.dumps([{'id':'chat_preview','title':'Preview fixtures','html':''}]))
@@ -293,7 +295,7 @@ def main():
                         page.evaluate('(t)=>applyPresetTheme(t)',theme)
                         for width in [1440,390]:
                             page.set_viewport_size({'width':width,'height':900})
-                            page.screenshot(path=str(ROOT/f'docs/screenshots/f3-chart-{theme}-{width}.png'),full_page=True)
+                            page.screenshot(path=str(screenshots/f'f3-chart-{theme}-{width}.png'),full_page=True)
                     frame.get_by_role('button',name='Remove chart',exact=True).click();frame.locator('canvas').wait_for(state='detached')
                     page.get_by_role('button',name='Close artifact',exact=True).click();until(page,lambda:not live_workers)
                     assert not errors,errors
@@ -348,7 +350,7 @@ def main():
                     page.evaluate('(t)=>applyPresetTheme(t)',theme)
                     for width in [1440,1024,768,390]:
                         page.set_viewport_size({'width':width,'height':900});box=page.locator('#artifactPanel').bounding_box();assert box['x']>=0 and box['x']+box['width']<=width+1,box
-                        page.screenshot(path=str(ROOT/f'docs/screenshots/f2-production-{theme}-{width}.png'),full_page=True)
+                        page.screenshot(path=str(screenshots/f'f2-production-{theme}-{width}.png'),full_page=True)
                 page.set_viewport_size({'width':1440,'height':1000})
                 page.get_by_role('tab',name='Code',exact=True).click();assert page.locator('#artifactPanel iframe').count()==0
                 assert 'addEventListener' in page.locator('.artifact-code pre').first.text_content()

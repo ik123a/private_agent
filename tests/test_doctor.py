@@ -41,7 +41,7 @@ def test_doctor_requirements_and_node(tmp_path: Path):
 
 
 def test_doctor_sqlite_and_port_and_ollama(tmp_path: Path):
-    data_dir = tmp_path / "data"
+    data_dir = tmp_path / "data #1"
     data_dir.mkdir()
     db_path = data_dir / "runs.sqlite3"
     with sqlite3.connect(str(db_path)) as conn:

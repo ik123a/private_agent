@@ -8,6 +8,23 @@
     const savePref=(key,value)=>{try{localStorage.setItem(key,value);}catch{/* Private browsing may deny storage. */}};
     const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
     const setText=(n,text)=>{text=String(text??'');if(n.textContent!==text)n.textContent=text;};
+    const reviewText = value => {
+        const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+        return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,
+            char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+    };
+    function approvalArguments(preview, args) {
+        for (const [key,value] of Object.entries(args)) {
+            const item = node('div', undefined, 'activity-approval-argument');
+            const label = node('dt', reviewText(key));
+            const detail = node('dd');
+            const text = node('pre', reviewText(value));
+            detail.append(text);
+            item.append(label, detail);
+            preview.append(item);
+        }
+        if (!preview.childElementCount) preview.append(node('div', 'No arguments.'));
+    }
     const timeLabel=value=>Number.isFinite(value)?new Date(value*1000).toLocaleTimeString():'';
     const icons={copy:'copy',pause:'pause',resume:'play',interrupt:'stop',expand:'chevron-down'};
     function actionButton(label,icon,action) {
@@ -134,6 +151,9 @@
                 catch{this.localError='Clipboard unavailable.';}this.render();
             });this.controls.append(this.copy);this.header.append(this.controls);
             this.error=node('p','','activity-error');this.error.setAttribute('role','alert');
+            this.unresolved=node('details',undefined,'activity-unresolved');
+            this.unresolvedPreview=node('pre');
+            this.unresolved.append(node('summary','Inspect unresolved tool action'),this.unresolvedPreview);
             this.approval=node('div',undefined,'activity-approval');this.approval.setAttribute('aria-label','Permission request');
             this.body=node('div',undefined,'activity-body');this.body.id='activity-'+id+'-'+Math.random().toString(36).slice(2,8);
             this.toggle.setAttribute('aria-controls',this.body.id);
@@ -145,6 +165,16 @@
             this.reasonCheck.addEventListener('change',()=>{this.showReasoning=this.reasonCheck.checked;this.render();});
             this.reason=node('details',undefined,'activity-reasoning');this.reason.open=true;
             this.reasonPre=node('pre');this.reason.append(node('summary','Provider reasoning'),this.reasonPre);
+            this.toolFilterBar=node('div',undefined,'activity-filter-bar');
+            this.toolFilterLabel=node('label','Tool activity');
+            this.toolFilter=node('input');this.toolFilter.type='search';
+            this.toolFilter.placeholder='Filter by tool or status…';
+            this.toolFilter.setAttribute('aria-label','Filter tool activity');
+            this.toolFilterCount=node('span','','activity-secondary');
+            this.toolFilterCount.setAttribute('role','status');
+            this.toolFilterLabel.append(this.toolFilter);
+            this.toolFilterBar.append(this.toolFilterLabel,this.toolFilterCount);
+            this.toolFilter.addEventListener('input',()=>this.render());
             this.timeline=node('ol',undefined,'activity-timeline');this.timeline.setAttribute('aria-label','Tool timeline');
             this.transitions=node('details',undefined,'activity-transitions');this.transitionList=node('ol');
             this.transitions.append(node('summary','Activity timeline'),this.transitionList);
@@ -153,10 +183,19 @@
             this.attemptList.append(node('summary','Model attempts'),this.attemptBody);
             this.events=node('details',undefined,'activity-events');this.eventPre=node('pre');this.events.append(node('summary','Diagnostic events'),this.eventPre);
             this.verify=node('p','','activity-verification');this.note=node('p','','activity-secondary');
-            this.body.append(this.meta,this.answer,this.reasonLabel,this.reason,this.timeline,this.transitions,this.checkpoint,this.attemptList,this.events,this.verify,this.note);
+            this.body.append(this.meta,this.answer,this.reasonLabel,this.reason,this.toolFilterBar,this.timeline,this.transitions,this.checkpoint,this.attemptList,this.events,this.verify,this.note);
             this.final=node('pre','','activity-final');this.final.setAttribute('aria-label','Final response');
+            this.evidence = node('details', undefined, 'activity-evidence');
+            this.evidenceSummary = node('summary', 'Workspace evidence');
+            this.evidenceBody = node('div');
+            this.evidence.append(this.evidenceSummary, this.evidenceBody);
+            this.evidence.addEventListener('toggle', () => this.loadWorkspaceEvidence());
+            const results = node('div', undefined, 'activity-results');
+            const resultsGrid = node('div', undefined, 'activity-results-grid');
+            resultsGrid.append(this.final, this.evidence);
+            results.append(resultsGrid);
             this.artifactLinks=node('div');this.artifactLinks.className='activity-artifact-links';
-            this.root.append(this.header,this.error,this.approval,this.body,this.final,this.artifactLinks);host.replaceChildren(this.root);
+            this.root.append(this.header,this.error,this.unresolved,this.approval,this.body,results,this.artifactLinks);host.replaceChildren(this.root);
             if(host.closest('#chatActivityHost')) enableChatLayout();
             this.listen=()=>{if(!this.raf)this.raf=requestAnimationFrame(()=>{this.raf=null;if(!this.disposed)this.render();});};
             this.preferenceListener=event=>{this.mode=A.displayMode(event.detail);this.select.value=this.mode;this.render();};
@@ -167,6 +206,56 @@
             if(this.busy)return;this.busy=true;this.localError='';this.render();
             try{await this.feed.control(operation,body);}catch(error){this.localError=A.safeText(error.message);}
             finally{this.busy=false;if(!this.disposed)this.render();}
+        }
+        async loadWorkspaceEvidence() {
+            this.evidenceRequest?.abort();
+            this.evidenceBody.replaceChildren();
+            if (!this.evidence.open || this.disposed) return;
+            const request = new AbortController();
+            this.evidenceRequest = request;
+            const status = node('p', 'Loading saved excerpts…', 'activity-secondary');
+            status.setAttribute('role', 'status');
+            this.evidenceBody.append(status);
+            try {
+                const runId = this.feed.id;
+                const sourceReview = window.PrivateAgentSourceReview;
+                const data = await sourceReview.read('/api/runs/' + encodeURIComponent(runId) + '/workspace-evidence', {
+                    limit: 49152, signal: request.signal, unavailable: 'The saved workspace evidence is unavailable.',
+                });
+                if (this.disposed || request.signal.aborted || !this.evidence.open) return;
+                if (data.run_id !== runId) throw new Error('The evidence does not match this task.');
+                this.evidenceBody.replaceChildren(sourceReview.render(data.files, {
+                    limit: 4, fileLabel: 'Workspace evidence file', textLabel: 'Captured workspace text',
+                    metadata: file => (file.truncated
+                        ? `First ${file.next_offset} of ${file.total_characters} characters`
+                        : `${file.total_characters} characters`) + '\nSHA-256 ' + file.sha256,
+                }));
+            } catch (error) {
+                if (!this.disposed && !request.signal.aborted) status.textContent = A.safeText(error.message);
+            }
+        }
+        async loadApprovalDetails(action, preview, status, retry) {
+            retry.hidden = true;
+            status.textContent = 'Loading action details…';
+            const current = () => !this.disposed && this.feed.state.run.state === 'WAITING_FOR_APPROVAL'
+                && this.feed.state.run.pending_action?.id === action.id;
+            try {
+                const path = '/' + encodeURIComponent(this.feed.id) + '/pending-action/' + encodeURIComponent(action.id);
+                const details = await api(path);
+                if (!current()) return;
+                if (details.id !== action.id || details.tool !== action.tool || !details.arguments) {
+                    throw new Error('The action details do not match this request.');
+                }
+                approvalArguments(preview, details.arguments);
+                preview.hidden = false;
+                status.textContent = '';
+                this.reviewedAction = action.id;
+            } catch (error) {
+                if (!current()) return;
+                status.textContent = A.safeText(error.message);
+                retry.hidden = false;
+            }
+            this.render();
         }
         toolRow(t) {
             let row=this.toolNodes.get(t.id);
@@ -188,7 +277,8 @@
             this.root.dataset.state=run.state||'';
             this.toggle.setAttribute('aria-expanded',String(this.expanded));
             this.toggle.setAttribute('aria-label',this.expanded?'Collapse activity':'Expand activity');
-            setText(this.status,run.state==='COMPLETED' && run.completion_basis==='response_only'
+            setText(this.status,run.state==='COMPLETED' && run.mode==='plan' ? 'Plan ready'
+                : run.state==='COMPLETED' && run.completion_basis==='response_only'
                 ? 'Completed · response only; goal not independently verified'
                 : run.state==='COMPLETED' && run.completion_basis==='verified_outputs' ? 'Completed · output checks passed' : s.phase);
             this.body.hidden=!this.expanded||this.mode==='off';
@@ -203,27 +293,62 @@
             this.copy.disabled=this.busy;
             this.error.hidden=!(this.localError||this.feed.error||run.blocker);
             setText(this.error,this.localError||this.feed.error||run.blocker||'');
+            const unresolved = run.state === 'BLOCKED' ? run.in_flight : null;
+            this.unresolved.hidden = !unresolved;
+            setText(this.unresolvedPreview, unresolved ? JSON.stringify({
+                tool: unresolved.tool, action_id: unresolved.id, arguments: unresolved.arguments,
+            }, null, 2) : '');
             const action=run.state==='WAITING_FOR_APPROVAL'?run.pending_action:null;
             if(action && this.approval.dataset.action!==action.id) {
                 this.approval.dataset.action=action.id;
-                const heading=node('strong','Approval requested');const preview=node('pre',JSON.stringify(A.safeObject(action),null,2));
+                const artifact = ['artifact_create','artifact_update'].includes(action.tool);
+                this.reviewedAction = artifact ? action.id : null;
+                const header = node('div', undefined, 'activity-approval-heading');
+                header.append(node('strong','Approval requested'), node('code',action.tool));
+                const preview = node(artifact ? 'pre' : 'dl',
+                    artifact ? JSON.stringify(A.safeObject(action.arguments),null,2) : '',
+                    'activity-approval-preview');
+                preview.tabIndex = 0;
+                preview.setAttribute('aria-label', 'Action arguments');
+                preview.hidden = !artifact;
+                const status = node('p', '', 'activity-approval-status');
+                status.setAttribute('role', 'status');
                 const buttons=node('div',undefined,'activity-approval-actions');
-                for(const [label,allowed] of [['Approve action',true],['Reject',false]]) {
-                    const b=node('button',label,'activity-button activity-command');b.type='button';
-                    b.addEventListener('click',()=>this.command('approval',{approved:allowed,action_id:action.id}));buttons.append(b);
-                }
-                this.approval.replaceChildren(heading,preview,buttons);
-                if(['artifact_create','artifact_update'].includes(action.tool)&&window.PrivateAgentArtifacts){
+                const approve = node('button','Approve action','activity-button activity-command');
+                approve.type='button';
+                approve.dataset.approve='';
+                approve.addEventListener('click',()=>{
+                    if (this.reviewedAction === action.id) this.command('approval',{approved:true,action_id:action.id});
+                });
+                const reject = node('button','Reject','activity-button activity-command');
+                reject.type='button';
+                reject.addEventListener('click',()=>this.command('approval',{approved:false,action_id:action.id}));
+                buttons.append(reject,approve);
+                this.approval.replaceChildren(header,preview,status,buttons);
+                if(artifact&&window.PrivateAgentArtifacts){
                     const review=node('button','Review source','activity-button activity-command');review.type='button';
                     review.addEventListener('click',()=>window.PrivateAgentArtifacts.review(this.feed.id,action.id).catch(error=>{this.localError=error.message;this.render();}));
                     buttons.prepend(review);
                 }
+                if (!artifact) {
+                    const retry = node('button', 'Reload details', 'activity-button activity-command');
+                    retry.type='button';
+                    retry.addEventListener('click',()=>this.loadApprovalDetails(action,preview,status,retry));
+                    buttons.prepend(retry);
+                    this.loadApprovalDetails(action,preview,status,retry);
+                }
             }
+            if (!action) this.approval.dataset.action = '';
             this.approval.hidden=!action;
-            for(const b of this.approval.querySelectorAll('button'))b.disabled=this.busy;
+            for(const b of this.approval.querySelectorAll('button')) {
+                b.disabled = this.busy || (b.hasAttribute('data-approve') && this.reviewedAction !== action?.id);
+            }
             const text=A.answerText(s);
             setText(this.answer,run.final_response?'':text);this.answer.hidden=!text||Boolean(run.final_response);
             setText(this.final,run.final_response||'');this.final.hidden=!run.final_response;
+            const evidenceCount = run.workspace_files?.length || 0;
+            this.evidence.hidden = evidenceCount === 0;
+            setText(this.evidenceSummary, `Workspace evidence · ${evidenceCount}`);
             const refs=run.interactive_artifacts||[];const artifactSignature=JSON.stringify(refs);
             if(artifactSignature!==this.artifactSignature){this.artifactSignature=artifactSignature;this.artifactLinks.replaceChildren();
                 for(const ref of refs.slice(-100)){const button=node('button','Open artifact · v'+ref.version,'activity-button');button.type='button';
@@ -236,8 +361,17 @@
             this.reason.hidden=!reasoning;setText(this.reasonPre,reasoning);
             const tools=[...s.tools.values()].slice(this.mode==='compact'?-1:-100);const ids=new Set(tools.map(t=>t.id));
             for(const [id,row] of this.toolNodes)if(!ids.has(id)){row.li.remove();this.toolNodes.delete(id);}
-            for(const t of tools){const li=this.toolRow(t);if(!li.parentNode)this.timeline.append(li);}
-            this.timeline.hidden=!tools.length;
+            const query=this.mode==='compact'?'':this.toolFilter.value.trim().toLowerCase();
+            let shown=0;
+            for(const tool of tools){
+                const row=this.toolRow(tool);
+                row.hidden=Boolean(query)&&!`${tool.name} ${tool.status}`.toLowerCase().includes(query);
+                if(!row.hidden)shown+=1;
+                if(!row.parentNode)this.timeline.append(row);
+            }
+            this.toolFilterBar.hidden=!tools.length||this.mode==='compact';
+            this.timeline.hidden=shown===0;
+            setText(this.toolFilterCount,shown===0?'No matching tools':`${shown} of ${tools.length} shown`);
             const labels={planning_started:'Planning started',model_started:'Calling model',model_completed:'Response received',
                 model_failed:'Model request failed',model_interrupted:'Model request interrupted',model_retry:'Retrying request',
                 approval_required:'Approval requested',run_interrupted:'Interrupted run recovered',run_paused:'Run paused',
@@ -268,6 +402,7 @@
         }
         dispose() {
             this.disposed=true;if(this.raf)cancelAnimationFrame(this.raf);this.feed.listeners.delete(this.listen);
+            this.evidenceRequest?.abort();
             window.removeEventListener('private-agent-activity-preference',this.preferenceListener);
             if(!this.feed.listeners.size){this.feed.close();hubs.delete(this.feed.id);}
         }

@@ -1,11 +1,11 @@
 /* Shared Obsidian Atelier design vocabulary for the browser workspace. */
 :root {
-    --atelier-app:#101216;
-    --atelier-sidebar:#15181D;
-    --atelier-elevated:#1D2027;
-    --atelier-border:#34373D;
-    --atelier-text:#F2EFE8;
-    --atelier-secondary:#9A9CA3;
+    --atelier-app:#121619;
+    --atelier-sidebar:#181E21;
+    --atelier-elevated:#232B2E;
+    --atelier-border:#384347;
+    --atelier-text:#F2EEE6;
+    --atelier-secondary:#AAB4B3;
     --atelier-accent:#BBA780;
     --atelier-accent-hover:#D4BE93;
     --atelier-technical:#818B9C;
@@ -13,7 +13,7 @@
     --atelier-warning:#D7B477;
     --atelier-error:#E69191;
     --atelier-info:#A1B0C5;
-    --atelier-on-accent:#101216;
+    --atelier-on-accent:#121619;
     --atelier-overlay:rgb(0 0 0 / 55%);
     --atelier-font:var(--font-sans,system-ui,sans-serif);
     --atelier-mono:var(--font-mono,Consolas,monospace);
@@ -28,12 +28,12 @@
     --atelier-focus:2px solid var(--atelier-accent);
 }
 :root[data-theme="light"] {
-    --atelier-app:#F8F5EF;
-    --atelier-sidebar:#EFECE5;
-    --atelier-elevated:#FFFCF6;
-    --atelier-border:#D7D2C8;
-    --atelier-text:#28292D;
-    --atelier-secondary:#62636B;
+    --atelier-app:#F7F5F0;
+    --atelier-sidebar:#EFEEE7;
+    --atelier-elevated:#FFFDFA;
+    --atelier-border:#D6D6CB;
+    --atelier-text:#25302F;
+    --atelier-secondary:#52605E;
     --atelier-accent:#806638;
     --atelier-accent-hover:#695228;
     --atelier-technical:#596579;
@@ -41,6 +41,6 @@
     --atelier-warning:#805719;
     --atelier-error:#9C3535;
     --atelier-info:#435D7B;
-    --atelier-on-accent:#FFFCF6;
+    --atelier-on-accent:#FFFDFA;
     --atelier-overlay:rgb(40 41 45 / 25%);
 }

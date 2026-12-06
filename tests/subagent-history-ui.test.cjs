@@ -173,6 +173,7 @@ test('only paused root runs with budget and time left are eligible parents', asy
     Object.assign({}, parent, { id: 'running', state: 'RUNNING' }),
     Object.assign({}, parent, { id: 'child', parent_id: 'parent-1' }),
     Object.assign({}, parent, { id: 'worker', worker: { role: 'x' } }),
+    Object.assign({}, parent, { id: 'plan', mode: 'plan' }),
     Object.assign({}, parent, { id: 'broke', max_model_calls: 1 }),
     Object.assign({}, parent, { id: 'spent', max_seconds: 10, elapsed_seconds: 10 })
   ] } } });
@@ -189,7 +190,7 @@ test('no eligible parent explains the prerequisite and disables delegation', asy
   h.state.fetchImpl = routes({ 'GET /api/runs': { status: 200, body: { runs: [] } } });
   h.make('subagentParentSelect'); h.make('subagentParentInfo'); h.make('subagentDelegateBtn');
   await h.scope.window.loadSubagentParents();
-  assert.match(h.els.subagentParentInfo.innerText, /Pause a root run from the Runs panel first/);
+  assert.match(h.els.subagentParentInfo.innerText, /Pause an execution task in Agent Workspace/);
   assert.match(h.els.subagentParentSelect.innerHTML, /No eligible paused parent run/);
   assert.equal(h.els.subagentParentSelect.disabled, true);
   assert.equal(h.els.subagentDelegateBtn.disabled, true);

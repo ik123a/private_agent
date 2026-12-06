@@ -80,6 +80,23 @@ class ToolReceiptTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['state'],'BLOCKED');self.assertEqual(receipt['outcome'],'UNCERTAIN')
         self.assertEqual(receipt['failure']['category'],'interrupted')
 
+    async def test_restart_allows_explicit_resume_after_interrupted_workspace_read(self):
+        run = self.store.create('Inspect README', 'ollama/fixture', mode='plan')
+        action = {'id': str(uuid.uuid4()), 'tool': 'read_file', 'arguments': {'path': 'README.md'},
+                  'tool_call_id': 'read-before-restart'}
+        self.store.update(run['id'], state='RUNNING', in_flight=action, tool_calls=1, event='tool_started')
+        restored = RunStore(self.root/'runs.db')
+        restored.recover_interrupted()
+        result = restored.get(run['id'])
+        self.assertEqual(result['state'], 'PAUSED')
+        self.assertIsNone(result['in_flight'])
+        self.assertEqual(result['tool_receipts'][action['id']]['outcome'], 'FAILED_NO_EFFECT')
+        self.assertEqual(result['provider_messages'][-1]['tool_call_id'], action['tool_call_id'])
+        self.assertEqual(json.loads(result['provider_messages'][-1]['content'])['error'],
+                         'inspection_interrupted')
+        self.responses = ['{"final":"Inspect README again before changing it."}']
+        self.assertEqual((await self.run_to_stop(result))['state'], 'COMPLETED')
+
     async def test_completed_action_identity_cannot_be_claimed_again(self):
         self.responses=['{"tool":"write_file","arguments":{"path":"result.txt","content":"fixture"}}']
         run=await self.run_to_stop(self.store.create('fixture','ollama/fixture',max_model_calls=1))

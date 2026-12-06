@@ -27,7 +27,6 @@
     route('Command Center','fa-compass',()=>window.PrivateAgentHermes?.openCommandCenter('sessions'),'shellCommandCenterButton');
     route('Kanban & Cron','fa-table-columns',()=>window.PrivateAgentHermes?.openKanbanOverlay('kanban'),'shellKanbanButton');
     route('Skills & Soul','fa-masks-theater',()=>window.PrivateAgentHermes?.openSkillsOverlay('skills'),'shellSkillsHubButton');
-    route('Triggers & Teams','fa-bolt',()=>window.PrivateAgentMaus?.openOverlay('triggers'),'shellMausTriggersButton');
     const attach=iconButton('fa-paperclip','Attach files',e=>window.triggerFileAttachment(e));
     $('.toolbar-left')?.prepend(attach);
     const inspectorToggle=iconButton('fa-sidebar','Toggle context panel',()=>window.toggleDetailsPanel());
@@ -74,34 +73,117 @@
     document.addEventListener('DOMContentLoaded',()=>{if(localStorage.getItem('detailsPanelCollapsed')===null)inspector.classList.add('collapsed');fit();});
     const dialog=make('dialog','shell-dialog');dialog.id='shellCommandDialog';dialog.setAttribute('aria-label','Search workspace');
     const header=make('div','shell-command-header');header.append(make('i','fa-solid fa-magnifying-glass'));
-    const search=make('input');search.id='shellCommandSearch';search.placeholder='Search workspace';search.setAttribute('aria-label','Search workspace commands');
+    const search=make('input');search.id='shellCommandSearch';search.type='search';
+    search.placeholder='Find a command or recent task';
+    search.setAttribute('aria-label','Search commands and recent tasks');
     header.append(search,iconButton('fa-xmark','Close search',()=>dialog.close()));
-    const results=make('div','shell-command-list');dialog.append(header,results);document.body.append(dialog);
-    const commands=[...nav.querySelectorAll('.nav-item')].filter(n=>n!==commandButton).map(n=>({label:n.textContent.trim(),run:()=>n.click()}));
+    const results=make('div','shell-command-list');results.id='shellCommandResults';
+    const commandRows=make('section','shell-command-group');
+    const taskRows=make('section','shell-command-group');
+    const empty=make('p','shell-command-status','No matching commands or recent tasks.');
+    empty.setAttribute('role','status');
+    search.setAttribute('aria-controls',results.id);
+    results.append(commandRows,taskRows,empty);
+    dialog.append(header,results);document.body.append(dialog);
+    const aliases={
+        shellCommandCenterButton:'search sessions history transcripts',
+        shellKanbanButton:'kanban board schedule cron automation',
+        shellSkillsHubButton:'skills hub memory soul.md',
+    };
+    const commands=[...nav.querySelectorAll('.nav-item')].filter(n=>n!==commandButton).map(n=>({
+        label:n.textContent.trim(), keywords:aliases[n.id], icon:n.querySelector('i')?.className,
+        run:()=>n.click(),
+    }));
     commands.push(
         {label:'New chat',run:()=>{window.switchTab('chat');window.newChat();}},
+        {label:'Draft a plan',keywords:'plan current prompt read only',icon:'fa-solid fa-list-check',run:()=>window.openRunFromChat('plan')},
         {label:'Settings',run:()=>window.toggleSettings()},
         {label:'Toggle theme',run:()=>window.toggleTheme()},
         {label:'Compress context (/compress)',run:()=>window.PrivateAgentHermes?.handleSlashCommand('/compress')},
         {label:'Usage & Insights (/insights)',run:()=>window.PrivateAgentHermes?.openCommandCenter('insights')},
-        {label:'Search sessions (FTS5)',run:()=>window.PrivateAgentHermes?.openCommandCenter('sessions')},
-        {label:'Kanban board',run:()=>window.PrivateAgentHermes?.openKanbanOverlay('kanban')},
         {label:'Cron schedules',run:()=>window.PrivateAgentHermes?.openKanbanOverlay('cron')},
-        {label:'Skills Hub & SOUL.md',run:()=>window.PrivateAgentHermes?.openSkillsOverlay('skills')},
-        {label:'MausBot Triggers & Webhooks',run:()=>window.PrivateAgentMaus?.openOverlay('triggers')},
+        {label:'Triggers & Teams',keywords:'mausbot webhooks',icon:'fa-solid fa-bolt',run:()=>$('#mausTriggersOpenBtn').click()},
         {label:'Import Bot / Team Playbook (.md)',run:()=>window.PrivateAgentMaus?.openOverlay('playbooks')},
         {label:'Create New Bot or Channel',run:()=>window.PrivateAgentMaus?.openOverlay('create')}
     );
-    function renderCommands(){
-        results.replaceChildren();
-        commands.filter(c=>c.label.toLowerCase().includes(search.value.toLowerCase())).forEach(c=>{
-            const b=make('button','',c.label);b.type='button';b.addEventListener('click',()=>{dialog.close();c.run();});results.append(b);
-        });
-        if(!results.childElementCount)results.append(make('p','','No matching commands.'));
+    let recentTasks=[], taskSearch=null, taskStatus='';
+    const query=()=>search.value.trim().toLowerCase();
+    const matches=(text,queryText)=>queryText.split(/\s+/).every(term=>text.toLowerCase().includes(term));
+    function renderGroup(group,label,items){
+        group.hidden=items.length===0;
+        group.replaceChildren(make('h2','shell-command-group-title',label));
+        for(const item of items){
+            const button=make('button');button.type='button';
+            const icon=make('i',item.icon||'fa-solid fa-arrow-turn-down');
+            icon.setAttribute('aria-hidden','true');
+            button.append(icon,make('span','shell-command-label',item.label));
+            if(item.status)button.append(make('small','shell-command-state',item.status));
+            button.addEventListener('click',()=>{
+                dialog.close();
+                Promise.resolve().then(item.run).catch(error=>window.showToast(error.message));
+            });
+            group.append(button);
+        }
     }
-    function openCommand(){search.value='';renderCommands();if(!dialog.open)dialog.showModal();search.focus();}
-    search.addEventListener('input',renderCommands);
-    search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('button')?.focus();}});
+    function matchingTasks(text){
+        return recentTasks.filter(run=>matches(run.goal+' '+run.id+' '+run.state.replaceAll('_',' ')+' '+run.mode,text))
+            .slice(0,6).map(run=>({
+                label:run.goal,
+                icon:run.mode==='plan'?'fa-solid fa-list-check':'fa-solid fa-clock',
+                status:run.state.toLowerCase().replaceAll('_',' '),
+                run:()=>window.openWorkspaceTask(run.id),
+            }));
+    }
+    function renderTasks(){
+        renderGroup(taskRows,'Recent tasks',matchingTasks(query()));
+        empty.hidden=!taskStatus&&(!commandRows.hidden||!taskRows.hidden);
+        empty.textContent=taskStatus||'No matching commands or recent tasks.';
+    }
+    function renderSearch(){
+        const text=query();
+        const items=commands.filter(c=>matches(c.label+' '+(c.keywords||''),text));
+        const exact=items.findIndex(item=>item.label.toLowerCase()===text);
+        if(exact>0)items.unshift(...items.splice(exact,1));
+        renderGroup(commandRows,'Commands',text?items:items.slice(0,8));
+        renderTasks();
+    }
+    function openCommand(){
+        if(dialog.open){search.focus();return;}
+        search.value='';recentTasks=[];taskStatus='Loading recent tasks…';
+        renderSearch();dialog.showModal();search.focus();
+        const request=new AbortController();taskSearch=request;
+        fetch('/api/runs?summary=true',{signal:request.signal}).then(async response=>{
+            if(!response.ok)throw new Error('Recent tasks unavailable.');
+            const data=await response.json();
+            if(taskSearch!==request)return;
+            recentTasks=data.runs||[];taskStatus='';renderTasks();
+        }).catch(()=>{
+            if(taskSearch===request){taskStatus='Recent tasks unavailable.';renderTasks();}
+        });
+    }
+    dialog.addEventListener('close',()=>{
+        if(dialog.open)return;
+        taskSearch?.abort();taskSearch=null;
+    });
+    search.addEventListener('input',renderSearch);
+    dialog.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){
+            e.preventDefault();e.stopPropagation();dialog.close();return;
+        }
+        const buttons=[...results.querySelectorAll('section:not([hidden]) button')];
+        if(!buttons.length)return;
+        if(e.target===search && e.key==='Enter' && !e.isComposing){
+            e.preventDefault();buttons[0].click();return;
+        }
+        if(!['ArrowDown','ArrowUp'].includes(e.key)||!(e.target===search||buttons.includes(e.target)))return;
+        e.preventDefault();
+        const index=buttons.indexOf(e.target);
+        if(e.key==='ArrowUp'&&index<=0){
+            (index<0?buttons.at(-1):search).focus();
+        }else{
+            buttons[(index+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();
+        }
+    });
     let activeModal=null,returnFocus=null;
     const enhanced=new WeakSet();
     function enhance(){
@@ -137,7 +219,16 @@
         }
     }
     let scheduled=false;
-    const observer=new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;enhance();});}});
+    const enhancedState='.modal-overlay,.nav-item,.tab,.brain-tab,.details-tab-btn,.settings-menu-item';
+    const observer=new MutationObserver(records=>{
+        if(scheduled||!records.some(record=>{
+            if(record.target.closest?.('.activity-panel,#agentWorkspace,#shellCommandDialog'))return false;
+            if(record.type==='attributes')return record.target.matches(enhancedState);
+            return [...record.addedNodes].some(node=>node.nodeType===Node.ELEMENT_NODE);
+        }))return;
+        scheduled=true;
+        requestAnimationFrame(()=>{scheduled=false;enhance();});
+    });
     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});enhance();
     // Delegation keeps copied/restored conversation HTML controls functional.
     document.addEventListener('click',async e=>{
@@ -160,7 +251,7 @@
             const index=items.indexOf(document.activeElement);items[(index+(e.shiftKey?-1:1)+items.length)%items.length].focus();
         }
         if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-            const parent=document.activeElement?.closest('.shell-command-list,.model-dropdown-popup,.creative-dropdown-menu');
+            const parent=document.activeElement?.closest('.model-dropdown-popup,.creative-dropdown-menu');
             if(parent){const items=focusable(parent);const i=items.indexOf(document.activeElement);e.preventDefault();items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}
         }
     });

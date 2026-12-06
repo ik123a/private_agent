@@ -117,3 +117,13 @@ def test_run_preflight_allows_launch_when_only_ollama_unreachable(tmp_path):
     assert code == 0
     assert len(failures) == 1
     assert "Ollama" in failures[0]
+
+
+def test_nvidia_only_preflight_skips_ollama(tmp_path, monkeypatch):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "settings.json").write_text('{"settingRoutingPolicy":"nvidia_only"}')
+    monkeypatch.setattr(preflight, "check_venv_present", lambda root: (True, ""))
+    monkeypatch.setattr(preflight, "check_port_free", lambda host, port: (True, ""))
+    with mock.patch.object(preflight, "check_ollama_reachable") as ollama:
+        assert preflight.run_preflight(root=tmp_path) == (0, [])
+        ollama.assert_not_called()

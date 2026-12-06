@@ -3,6 +3,11 @@ import math
 from typing import List, Optional
 
 from backend.core.router import router, RateLimitError
+try:
+    from backend.core.router import NvidiaAuthorizationError
+except ImportError:
+    class NvidiaAuthorizationError(ValueError):
+        pass
 from backend.core.provider_policy import check_provider_chain
 
 
@@ -45,6 +50,10 @@ class HealingModule:
                     raise
                 except PermissionError:
                     raise PermissionError("Routing policy denied provider request") from None
+                except NvidiaAuthorizationError:
+                    if current_model == models[-1]:
+                        raise
+                    break
                 except ValueError:
                     break
                 except Exception as error:

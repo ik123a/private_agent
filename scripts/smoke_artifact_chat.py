@@ -55,6 +55,8 @@ class ArtifactChatProvider(Provider):
 
 
 def main():
+    screenshots = Path(os.getenv('PRIVATE_AGENT_TEST_SCREENSHOTS', ROOT / 'docs/screenshots'))
+    screenshots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='private-agent-f5-',ignore_cleanup_errors=True) as tmp:
         state=Path(tmp);data=state/'data';data.mkdir();workspace=state/'workspace';workspace.mkdir()
         provider=ThreadingHTTPServer(('127.0.0.1',0),ArtifactChatProvider);threading.Thread(target=provider.serve_forever,daemon=True).start()
@@ -128,7 +130,7 @@ def main():
                             page.get_by_role('tab',name='Artifact',exact=True).click()
                         else:assert page.locator('.main-content').bounding_box()['width']>=359
                         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-                        page.screenshot(path=str(ROOT/f'docs/screenshots/f5-workspace-{theme}-{width}.png'),full_page=True)
+                        page.screenshot(path=str(screenshots/f'f5-workspace-{theme}-{width}.png'),full_page=True)
                 page.set_viewport_size({'width':1440,'height':1000})
                 handle=page.get_by_role('separator',name='Resize artifact workspace',exact=True);handle.focus();handle.press('ArrowLeft');assert page.locator('.main-content').bounding_box()['width']>=359
                 page.evaluate('PrivateAgentArtifactChat.refresh()')

@@ -9,7 +9,7 @@ from backend.agents.base import MemoryAgent, CodingAgent
 from backend.agents.github_agent import GitHubAgent
 from backend.core.command_manager import CommandManager
 from backend.core.tools import skill_manager
-from backend.core.router import router
+from backend.core.router import router, NvidiaAuthorizationError
 from backend.core.media import MediaEngine
 from backend.core.subagents import SubagentManager
 from backend.core.paths import DATA_DIR, PLUGINS_DIR, workspace_root
@@ -135,6 +135,8 @@ class AgentOrchestrator:
                     model_id=model_id,
                     images=images
                 )
+            except NvidiaAuthorizationError:
+                raise
             except Exception as e:
                 raw_response = f"Failed to execute model: {e}"
                 draft_logs.append(raw_response)
@@ -164,7 +166,7 @@ class AgentOrchestrator:
                 p_match = re.search(r'prompt=["\'](.*?)["\']', attrs_str, re.DOTALL)
                 ar_match = re.search(r'aspect_ratio=["\'](.*?)["\']', attrs_str)
                 m_match = re.search(r'model=["\'](.*?)["\']', attrs_str)
-                
+
                 img_prompt = p_match.group(1) if p_match else user_message
                 aspect_ratio = ar_match.group(1) if ar_match else "16:9"
                 img_model = m_match.group(1) if m_match else "flux.1-dev"
@@ -185,7 +187,7 @@ class AgentOrchestrator:
                 attrs_str = vid_match.group(1) or vid_match.group(2) or ""
                 p_match = re.search(r'prompt=["\'](.*?)["\']', attrs_str, re.DOTALL)
                 m_match = re.search(r'model=["\'](.*?)["\']', attrs_str)
-                
+
                 vid_prompt = p_match.group(1) if p_match else user_message
                 vid_model = m_match.group(1) if m_match else "cosmos-1.0-diffusion-7b"
 
@@ -205,7 +207,7 @@ class AgentOrchestrator:
                 attrs_str = sub_match.group(1) or sub_match.group(2) or ""
                 r_match = re.search(r'role=["\'](.*?)["\']', attrs_str)
                 p_match = re.search(r'prompt=["\'](.*?)["\']', attrs_str, re.DOTALL)
-                
+
                 role = r_match.group(1) if r_match else "Specialized Agent"
                 prompt = p_match.group(1) if p_match else (sub_match.group(3) if len(sub_match.groups()) > 2 and sub_match.group(3) else user_message)
 
@@ -247,7 +249,7 @@ class AgentOrchestrator:
                 draft_logs.append(msg)
                 if on_draft:
                     await on_draft(msg)
-                
+
                 skill_instructions = self._load_skill_instructions(skill_name)
                 conversation_context += (
                     f"\n\n[Agent Response]:\n{raw_response}\n\n"
@@ -351,7 +353,7 @@ class AgentOrchestrator:
             )
         except Exception:
             pass
-        
+
         return {"draft": draft, "final_response": final_ui_response}
 
     def _handle_file_action(self, action: str, path: str, content: str) -> str:
@@ -385,7 +387,7 @@ class AgentOrchestrator:
                     config = json.load(f)
             except Exception as e:
                 pass
-                
+
         from backend.core import persona
         from backend.core.hermes_runtime import active_personality_prompt, load_soul_md
 
@@ -494,7 +496,7 @@ class AgentOrchestrator:
         summary_text = "\n".join(f"- {s}" for s in sources_content) if sources_content else "General domain knowledge."
         report_prompt = f"Write a comprehensive markdown research report on: '{query}' using:\n{summary_text}"
         final_report = await router.call_model(report_prompt, model_id=model_id)
-        
+
         draft = "\n".join(draft_logs)
         return {"draft": draft, "final_response": f"<think>\n{draft}\n</think>\n\n{final_report}"}
 

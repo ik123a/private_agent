@@ -61,7 +61,8 @@ class LifecycleTests(unittest.TestCase):
     def test_approval_pause_resume_and_verification_paths_remain_supported(self):
         identifier = self.run_in('RUNNING')
         self.store.update(identifier, state='WAITING_FOR_APPROVAL',
-                          pending_action={'id': 'fixture-action', 'approved': False})
+                          pending_action={'id': 'fixture-action', 'tool': 'write_file', 'approved': False,
+                                          'arguments': {'path': 'answer.txt', 'content': 'fixture'}})
         self.store.decide_approval(identifier, 'fixture-action', True)
         for state in ['PLANNING', 'RUNNING', 'VERIFYING', 'RUNNING', 'COMPLETED']:
             self.store.update(identifier, state=state)
@@ -74,4 +75,13 @@ class LifecycleTests(unittest.TestCase):
                 self.store.recover_interrupted()
                 self.assertEqual(self.store.get(identifier)['state'], 'PAUSED')
                 self.store.update(identifier, state='CANCELLED')
+
+    def test_incomplete_pending_action_can_be_rejected(self):
+        identifier = self.run_in('RUNNING')
+        self.store.update(identifier, state='WAITING_FOR_APPROVAL', pending_action={'id': 'incomplete'})
+        with self.assertRaisesRegex(ValueError, 'action is incomplete'):
+            self.store.decide_approval(identifier, 'incomplete', True)
+        self.assertEqual(self.store.get(identifier)['state'], 'WAITING_FOR_APPROVAL')
+        self.store.decide_approval(identifier, 'incomplete', False)
+        self.assertEqual(self.store.get(identifier)['state'], 'CANCELLED')
 

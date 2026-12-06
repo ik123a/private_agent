@@ -31,6 +31,31 @@ A local-first AI agent workspace built with FastAPI, SQLite, and an Obsidian Ate
    ```
    Then open `http://127.0.0.1:8002/`.
 
+### Windows desktop assistant
+
+Start with `.\Start_Agent.bat --desktop` to add a notification-area icon and the
+**Ctrl+Alt+Space** shortcut. Open **Agent Workspace**, choose your model, and
+try a goal such as `Open Calculator`. The runner asks before launching
+Calculator, Notepad, or File Explorer. Choose **Exit Private Agent** from the
+icon menu to stop the local server.
+
+### Terminal assistant
+
+With the local server running, open another terminal and run:
+
+```powershell
+.\Start_Agent.bat --terminal
+```
+
+The terminal defaults to NVIDIA Nemotron with NVIDIA-only routing. In the web
+app, go to **Settings → Credentials & Keys → NVIDIA API Key**, enter your key,
+and select **Save NVIDIA key**. The app refreshes the NVIDIA model picker after
+saving. You can also set `NVIDIA_API_KEY` in the project's ignored `.env` and
+restart the server. An environment key takes precedence over the saved key.
+Type a task and review approvals in the terminal. Use `/follow ID` to reconnect
+to a saved run or `/quit` to exit.
+Start the server in desktop mode to use the Windows app tools from the terminal.
+
 ## Verification
 
 - Startup preflight:

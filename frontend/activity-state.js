@@ -69,7 +69,7 @@
         const fields=['id','goal','state','model','active_model','routing_policy','fallback_models','allow_provider_reasoning',
             'model_calls','max_model_calls','tool_calls','max_tool_calls','max_seconds','elapsed_seconds',
             'retry_not_before','pending_action','in_flight','blocker','final_response','last_usage','verification_results','updated_at','active_attempt',
-            'completion_verified','completion_basis','acceptance_results'];
+            'completion_verified','completion_basis','acceptance_results','mode','workspace_files'];
         const staleLive=(run.updated_at??0)<s.liveAt;
         const liveFields=new Set(['state','active_model','active_attempt','pending_action','in_flight','blocker','final_response']);
         for(const key of fields) if(key in run && !(staleLive&&liveFields.has(key)))

@@ -5,7 +5,7 @@ def check_shell(page, screenshots):
     before=screenshots/'step-e-before.png'
     if not before.exists():
         page.screenshot(path=str(before),full_page=True)
-    assert page.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor')=='rgb(16, 18, 22)'
+    assert page.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor')=='rgb(18, 22, 25)'
     assert page.locator('#shellCommandButton').is_visible()
     automatic=[]
     page.on('request',lambda request:automatic.append(request.url) if request.url.endswith('/api/chat') else None)

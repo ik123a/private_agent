@@ -1,5 +1,6 @@
 """Deterministic task-scoped provider selection, independent of model family."""
 CLOUD_PROVIDERS = {'nvidia', 'openai', 'anthropic', 'custom'}
+DEFAULT_NVIDIA_CHAT_MODEL = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b'
 
 
 def provider_identity(model):

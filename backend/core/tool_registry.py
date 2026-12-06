@@ -11,10 +11,14 @@ import stat
 import sys
 import tempfile
 import threading
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from backend.core.artifact_models import ArtifactCreateInput,ArtifactReadInput,ArtifactUpdateInput,ArtifactContext
+from backend.core.windows_apps import WindowsApp, open_windows_app
+
+MAX_CONTEXT_FILES = 4
+CONTEXT_FILE_CHARACTERS = 1000
 
 
 class StrictInput(BaseModel):
@@ -40,6 +44,10 @@ class WriteInput(PathInput):
 
 class EmptyInput(StrictInput):
     pass
+
+
+class WindowsAppInput(StrictInput):
+    app: WindowsApp
 
 
 class MCPListInput(StrictInput):
@@ -181,6 +189,7 @@ class ToolRegistry:
         'list_files': (ListInput, 'read', 'List one workspace directory.'),
         'write_file': (WriteInput, 'write', 'Create a new file; never overwrite.'),
         'git_status': (EmptyInput, 'read', 'Read workspace Git status.'),
+        'open_windows_app': (WindowsAppInput, 'write', 'Request that Windows open Notepad, Calculator, or File Explorer. Requires approval. The receipt confirms Windows accepted the process launch, not window visibility.'),
         'search_files': (SearchFilesInput, 'read', 'Search text across workspace files (bounded, ignores protected dirs).'),
         'patch_file': (PatchFileInput, 'write', 'Patch an existing UTF-8 workspace file by replacing a unique old_text span.'),
         'todo_list': (TodoListInput, 'read', 'Read or update the active session task checklist.'),
@@ -216,6 +225,7 @@ class ToolRegistry:
         self.artifact_executor=None
         self.mcp=None
         self.hermes_tools_enabled = hermes_tools_enabled
+        self.windows_desktop_enabled = False
 
     def path(self, value):
         supplied = Path(value)
@@ -239,9 +249,69 @@ class ToolRegistry:
                 raise PermissionError('Linked paths require separate authorization.')
         return resolved
 
+    def relative_workspace_path(self, value):
+        if Path(value).anchor or PureWindowsPath(value).anchor or (os.name == 'nt' and ':' in value):
+            raise ValueError('Use a path relative to the workspace.')
+        return self.path(value)
+
+    @staticmethod
+    def _read_text_range(path, offset, limit, *, policy=None):
+        if not path.is_file():
+            raise ValueError('Choose a workspace file.')
+        if path.stat().st_size > 5_000_000:
+            raise ValueError('File exceeds the read limit.')
+        content = path.read_text(encoding='utf-8')
+        if policy is not None and policy.contains_secret(content):
+            raise PermissionError('A selected workspace file contains protected information.')
+        if offset > len(content):
+            raise ValueError('Read offset exceeds file length.')
+        end = min(len(content), offset + limit)
+        fragment = content[offset:end]
+        return {'content': fragment, 'sha256': hashlib.sha256(fragment.encode()).hexdigest(),
+                'offset':offset, 'offset_unit':'characters', 'total_characters':len(content),
+                'truncated':end < len(content), 'next_offset':end if end < len(content) else None,
+                'verified': True}
+
+    def workspace_file_snapshot(self, paths, *, policy=None):
+        if len(paths) > MAX_CONTEXT_FILES:
+            raise ValueError(f'Choose at most {MAX_CONTEXT_FILES} workspace files.')
+        snapshots = []
+        # Case-insensitive Windows paths and relative aliases identify the same file.
+        resolved_paths = set()
+        for item in paths:
+            path = self.relative_workspace_path(PathInput(path=item).path)
+            if path in resolved_paths:
+                continue
+            resolved_paths.add(path)
+            excerpt = self._read_text_range(path, 0, CONTEXT_FILE_CHARACTERS, policy=policy)
+            snapshots.append({'path': path.relative_to(self.root).as_posix(), **excerpt})
+        return snapshots
+
+    def _directory_entries(self, path):
+        entries = []
+        for child in sorted(path.iterdir()):
+            try:
+                self.path(str(child))
+            except PermissionError:
+                continue
+            entries.append({'name': child.name, 'directory': child.is_dir()})
+            if len(entries) >= 200:
+                break
+        return entries
+
+    def workspace_directory(self, value):
+        path = self.relative_workspace_path(PathInput(path=value).path)
+        directory = path.relative_to(self.root)
+        return {
+            'path': directory.as_posix(), 'parent': directory.parent.as_posix() if path != self.root else None,
+            'entries': self._directory_entries(path),
+        }
+
     def validate(self, name, arguments,context=None):
         if name not in self.definitions:
             raise ValueError('Unknown or unavailable tool.')
+        if name == 'open_windows_app' and not self.windows_desktop_enabled:
+            raise PermissionError('Start Private Agent in Windows desktop mode to launch apps.')
         if name.startswith('artifact_'):
             if not isinstance(context,ArtifactContext) or not self.artifact_service:
                 raise PermissionError('Artifact context required.')
@@ -261,6 +331,7 @@ class ToolRegistry:
                  'input_schema': model.model_json_schema(), 'timeout_seconds': 15}
                 for name, (model, permission, desc) in self.definitions.items()
                 if name not in _HERMES_TOOL_NAMES or self.hermes_tools_enabled
+                if name != 'open_windows_app' or self.windows_desktop_enabled
                 if not name.startswith('artifact_') or (isinstance(context,ArtifactContext) and context.allow_artifacts
                     and self.artifact_service and self.artifact_service.enabled)
                 if not name.startswith('mcp_') or (self.mcp and any(s['status']=='connected' for s in self.mcp.list_servers()))]
@@ -276,6 +347,8 @@ class ToolRegistry:
         args = self.validate(name, arguments)
         if self.definitions[name][1] != 'read' and not approved:
             raise PermissionError('Explicit action approval is required.')
+        if name == 'open_windows_app':
+            return open_windows_app(args['app'])
         if name == 'mcp_list_servers':
             return {'servers': [s for s in self.mcp.list_servers() if s['status']=='connected'], 'verified': True}
         if name == 'mcp_list_tools':
@@ -284,29 +357,9 @@ class ToolRegistry:
             return await self.mcp.call(**args)
         if name == 'read_file':
             path = self.path(args['path'])
-            if path.stat().st_size > 5_000_000:
-                raise ValueError('File exceeds the read limit.')
-            content = path.read_text(encoding='utf-8')
-            if args['offset'] > len(content):
-                raise ValueError('Read offset exceeds file length.')
-            end = min(len(content), args['offset'] + args['limit'])
-            fragment = content[args['offset']:end]
-            return {'content': fragment, 'sha256': hashlib.sha256(fragment.encode()).hexdigest(),
-                    'offset':args['offset'], 'offset_unit':'characters', 'total_characters':len(content),
-                    'truncated':end < len(content), 'next_offset':end if end < len(content) else None,
-                    'verified': True}
+            return self._read_text_range(path, args['offset'], args['limit'])
         if name == 'list_files':
-            path = self.path(args['path'])
-            entries = []
-            for child in sorted(path.iterdir()):
-                try:
-                    self.path(str(child))
-                except PermissionError:
-                    continue
-                entries.append({'name': child.name, 'directory': child.is_dir()})
-                if len(entries) >= 200:
-                    break
-            return {'entries': entries, 'verified': True}
+            return {'entries': self._directory_entries(self.path(args['path'])), 'verified': True}
         if name == 'write_file':
             path = self.path(args['path'])
             # Exclusive create prevents overwrite/replay even across crashes.

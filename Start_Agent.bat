@@ -43,6 +43,13 @@ if /I "%~1"=="--cli" (
     exit /b %CLI_EXIT%
 )
 
+if /I "%~1"=="--terminal" (
+    call %AGENT_PYTHON% "%~dp0scripts\cli.py" terminal %2 %3 %4 %5 %6 %7 %8 %9
+    set "TERMINAL_EXIT=%ERRORLEVEL%"
+    popd
+    exit /b %TERMINAL_EXIT%
+)
+
 call %AGENT_PYTHON% "%~dp0scripts\preflight.py"
 set "PREFLIGHT_EXIT=%ERRORLEVEL%"
 if not "%PREFLIGHT_EXIT%"=="0" (

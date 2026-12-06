@@ -1,5 +1,8 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from uuid import uuid4
 from fastapi.testclient import TestClient
 from backend.api.main import app
 
@@ -28,6 +31,22 @@ class ApiTests(unittest.TestCase):
         response = self.client.post('/api/runs', json={'goal':'test', 'model':'nvidia/cloud'})
         self.assertEqual(response.status_code, 400)
 
+    def test_run_history_summary_excludes_detailed_execution_data(self):
+        with patch('backend.api.run_routes.engine.start'):
+            response = self.client.post('/api/runs', json={
+                'goal': 'Inspect synthetic input', 'model': 'ollama/test', 'mode': 'plan',
+            })
+        self.assertEqual(response.status_code, 200)
+        run_id = response.json()['id']
+        summary = self.client.get('/api/runs?summary=true').json()['runs']
+        row = next(item for item in summary if item['id'] == run_id)
+        self.assertEqual(row, {
+            'id': run_id, 'goal': 'Inspect synthetic input', 'state': 'QUEUED',
+            'mode': 'plan', 'has_plan': False,
+        })
+        runs = self.client.get('/api/runs').json()['runs']
+        self.assertIn('observations', next(item for item in runs if item['id'] == run_id))
+
     def test_nvidia_only_is_explicit_and_cross_provider_chain_is_denied(self):
         from unittest.mock import AsyncMock
         with patch('backend.api.run_routes.engine.start', AsyncMock()) as start:
@@ -47,11 +66,101 @@ class ApiTests(unittest.TestCase):
         record['verification_status'] = 'probed'
         self.assertEqual(self.client.put('/api/runs/capabilities', json=record).status_code, 400)
 
+    def test_branch_records_source_and_starts_only_new_run(self):
+        with patch('backend.api.run_routes.engine.start') as start:
+            source = self.client.post('/api/runs', json={'goal': 'Source task'}).json()
+            branch = self.client.post('/api/runs', json={
+                'goal': 'A different approach', 'source_run_id': source['id'],
+            }).json()
+            missing = self.client.post('/api/runs', json={
+                'goal': 'Missing source', 'source_run_id': '00000000-0000-0000-0000-000000000000',
+            })
+        self.assertEqual(missing.status_code, 404)
+        self.assertNotEqual(branch['id'], source['id'])
+        self.assertEqual(branch['source_run_id'], source['id'])
+        self.assertIsNone(branch['parent_id'])
+        start.assert_awaited_with(branch['id'])
+        self.assertEqual(start.await_count, 2)
+        self.assertEqual(self.client.get('/api/runs/' + source['id']).json(), source)
+        summaries = self.client.get('/api/runs?summary=true').json()['runs']
+        self.assertEqual(next(row for row in summaries if row['id'] == branch['id'])['source_run_id'],
+                         source['id'])
+
     def test_tools_contract_and_unavailable_gateways(self):
         response = self.client.get('/api/runs/tools')
         self.assertEqual(response.status_code, 200)
         self.assertIn('write_file', [tool['name'] for tool in response.json()['tools']])
         self.assertEqual(self.client.post('/webhook/discord', json={}).status_code, 501)
+
+    def test_pending_action_review_returns_exact_arguments_and_refuses_stale_ids(self):
+        from backend.core.runs import RunStore
+        from backend.core.stream_redaction import RedactionPolicy
+
+        with TemporaryDirectory() as state:
+            rules = RedactionPolicy()
+            store = RunStore(Path(state) / 'runs.db', policy_loader=lambda: rules)
+            run_id = store.create('Draft a synthetic report', 'ollama/test')['id']
+            content = 'exact line\n' * 500 + 'TAIL'
+            action_id = str(uuid4())
+            store.update(run_id, state='RUNNING')
+            store.update(run_id, state='WAITING_FOR_APPROVAL',
+                         pending_action={'id': action_id, 'tool': 'write_file',
+                                         'arguments': {'path': 'draft.txt', 'content': content}})
+            base = f'/api/runs/{run_id}/pending-action/'
+            with patch('backend.api.run_routes.store', store):
+                response = self.client.get(base + action_id)
+                self.assertEqual(response.json()['arguments']['content'], content)
+                self.assertIn('no-store', response.headers['cache-control'])
+                self.assertEqual(self.client.get(base + str(uuid4())).status_code, 409)
+                rules = RedactionPolicy(('TAIL',))
+                self.assertEqual(self.client.get(base + action_id).status_code, 403)
+                with self.assertRaisesRegex(PermissionError, 'protected information'):
+                    store.decide_approval(run_id, action_id, True)
+                store.decide_approval(run_id, action_id, False)
+                self.assertEqual(self.client.get(base + action_id).status_code, 409)
+
+    def test_workspace_file_picker_and_cloud_consent_share_task_scope(self):
+        from backend.core.runs import RunStore
+        from backend.core.tool_registry import ToolRegistry
+        from backend.api.run_routes import engine
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace = root / 'workspace'
+            workspace.mkdir()
+            (workspace / 'brief.md').write_text('Unpublished synthetic brief', encoding='utf-8')
+            (workspace / '.env').write_text('TEST_ONLY=ignored', encoding='utf-8')
+            (workspace / 'protected.txt').write_text('x' * 997 + 'synthetic-protected-value', encoding='utf-8')
+            from backend.core.stream_redaction import RedactionPolicy
+            store = RunStore(root / 'runs.db', policy_loader=lambda: RedactionPolicy(('synthetic-protected-value',)))
+            with patch('backend.api.run_routes.store', store), patch.object(engine, 'registry', ToolRegistry(workspace)), patch.object(engine, 'start') as start:
+                listing = self.client.get('/api/runs/workspace-files').json()
+                self.assertEqual([item['name'] for item in listing['entries']], ['brief.md', 'protected.txt'])
+                self.assertEqual(self.client.get('/api/runs/workspace-files', params={'path': '..'}).status_code, 403)
+                body = {'goal': 'Review a brief', 'mode': 'plan', 'workspace_files': ['brief.md']}
+                denied = self.client.post('/api/runs', json={**body, 'model': 'nvidia/example', 'routing_policy': 'nvidia_only'})
+                self.assertEqual(denied.status_code, 403)
+                self.assertEqual(self.client.post('/api/runs', json={**body, 'workspace_files': ['protected.txt']}).status_code, 403)
+                self.assertEqual(self.client.post('/api/runs', json={**body, 'workspace_files': [str(workspace/'brief.md')]}).status_code, 400)
+                accepted = self.client.post('/api/runs', json=body)
+                self.assertEqual(accepted.status_code, 200)
+                self.assertEqual(accepted.json()['workspace_files'][0]['path'], 'brief.md')
+                self.assertNotIn('Unpublished synthetic brief', accepted.text)
+                start.assert_awaited_once()
+                run_id = accepted.json()['id']
+                evidence_url = f'/api/runs/{run_id}/workspace-evidence'
+                (workspace / 'brief.md').write_text('Updated after capture', encoding='utf-8')
+                evidence = self.client.get(evidence_url)
+                self.assertIn('no-store', evidence.headers['cache-control'])
+                self.assertEqual(evidence.json()['run_id'], run_id)
+                self.assertEqual(evidence.json()['files'][0]['content'], 'Unpublished synthetic brief')
+                self.assertNotIn('Unpublished synthetic brief', self.client.get(f'/api/runs/{run_id}').text)
+                with patch.object(store, 'policy_loader', lambda: RedactionPolicy(('Unpublished synthetic brief',))):
+                    self.assertEqual(self.client.get(evidence_url).status_code, 403)
+                corrupted = store.get(run_id)['workspace_file_snapshot']
+                corrupted[0]['content'] = 'Changed in database'
+                store.update(run_id, workspace_file_snapshot=corrupted)
+                self.assertEqual(self.client.get(evidence_url).status_code, 409)
 
     def test_portable_static_resources(self):
         for path in ['/', '/workspace.js', '/security.js', '/vendor/marked.umd.js', '/vendor/purify.min.js']:

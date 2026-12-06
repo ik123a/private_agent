@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f0f14">
+    <meta name="theme-color" content="#121619">
     <meta name="description" content="A private, self-hosted AI workspace with agent capabilities">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="artifact.css">
     <link rel="stylesheet" href="hermes.css">
     <link rel="stylesheet" href="maus.css">
+    <link rel="stylesheet" href="rea.css">
     <script src="vendor/marked.umd.js"></script>
     <script src="vendor/purify.min.js"></script>
     <script src="security.js"></script>
@@ -43,6 +44,7 @@
                 </button>
             </div>
             
+            <div class="sidebar-content">
             <nav class="nav-menu">
                 <button type="button" class="nav-item" onclick="openAgentWorkspace()"><i class="fa-solid fa-list-check"></i><span>Agent Workspace</span></button>
                 <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
@@ -92,6 +94,7 @@
                 </div>
             </div>
 
+            </div>
             <div class="sidebar-footers">
                 <div class="sidebar-footer" onclick="toggleTheme()">
                     <i class="fa-solid fa-moon"></i> <span>Toggle Theme</span>
@@ -239,6 +242,7 @@
                     <div class="hermes-top-cluster">
                         <span class="active-model-indicator" onclick="toggleModelDropdown(event)">
                             <span class="indicator-dot"></span> 
+                            <span id="headerModelLogo" aria-hidden="true"></span>
                             <span id="headerModelName">nemotron-3.5-lightning-30b-a3b</span> 
                             <span class="hermes-ctx-badge is-1m" id="hermesCtxBadge">1M CTX</span>
                             <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i>
@@ -271,9 +275,11 @@
                     <!-- Custom Model Selection Dropdown Popup -->
                     <div id="modelDropdown" class="model-dropdown-popup" style="display: none;" onclick="event.stopPropagation()">
                         <div class="dropdown-search-row">
-                            <input type="text" id="modelSearchInput" placeholder="Search models..." oninput="filterModels()">
+                            <input type="search" id="modelSearchInput" placeholder="Search models…" oninput="filterModels()">
+                            <button type="button" class="add-model-btn" id="modelRefresh" onclick="loadModels()" title="Refresh models" aria-label="Refresh models"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
                             <button class="add-model-btn" title="Add model"><i class="fa-solid fa-plus"></i></button>
                         </div>
+                        <p class="model-catalog-status" id="modelCatalogStatus" role="status"></p>
                         <div class="dropdown-list-container">
                             <div class="dropdown-section">
                                 <div class="section-title">Recent</div>
@@ -294,7 +300,7 @@
                         <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
                         <div class="message-content">
                             <div class="message-wrapper">
-                                Hello! I am your private, self-healing agent. How can I help you today?
+                                <div class="workspace-welcome"><h1>What are we working on?</h1><p>Start with a question or switch to Agent to run a task.</p></div>
                             </div>
                         </div>
                     </div>
@@ -1279,6 +1285,9 @@
                 <button class="details-tab-btn" onclick="switchDetailsTab('mausbot', event)" id="detailsTabBtn-mausbot">
                     <i class="fa-solid fa-desktop"></i> Bot
                 </button>
+                <button class="details-tab-btn" onclick="switchDetailsTab('rea', event)" id="detailsTabBtn-rea">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i> REA
+                </button>
             </div>
 
             <div class="details-tabs-content">
@@ -1407,6 +1416,13 @@
                 <div class="details-tab-content" id="detailsTabContent-mausbot" style="display: none; flex-direction: column;">
                     <div class="details-section" style="padding: 16px 20px;" id="detailsMausBotBox">
                         <div style="font-size:12px;color:var(--pa-text-secondary);">Select a bot to inspect its model, computer environment, and memory.</div>
+                    </div>
+                </div>
+
+                <!-- REA Reverse-Engineering Tab Content -->
+                <div class="details-tab-content" id="detailsTabContent-rea" style="display: none; flex-direction: column;">
+                    <div class="rea-pane" id="detailsReaBox">
+                        <div style="font-size:12px;color:var(--pa-text-secondary);">Loading REA Inspector...</div>
                     </div>
                 </div>
             </div>
@@ -1575,10 +1591,11 @@
                             <p class="modal-desc" style="margin-bottom: 16px;">Set provider API keys to grant Private Agent access to external models.</p>
                             <div class="settings-item-row" style="margin-bottom: 12px;">
                                 <div class="settings-item-info">
-                                    <div class="settings-item-title">NVIDIA API Key</div>
-                                    <div class="settings-item-desc">Required for NVIDIA Nim hosted model routes.</div>
+                                    <label for="settingKeyNvidia" class="settings-item-title">NVIDIA API Key</label>
+                                    <div class="settings-item-desc" id="nvidiaKeyStatus" role="status">Saved on this computer. Saving refreshes the NVIDIA model list.</div>
                                 </div>
-                                <input type="password" id="settingKeyNvidia" class="styled-input" style="width: 250px;" placeholder="nvapi-..." onchange="saveCredentials()">
+                                <input type="password" id="settingKeyNvidia" class="styled-input" style="width: 250px;" placeholder="nvapi-..." autocomplete="new-password" aria-describedby="nvidiaKeyStatus">
+                                <button type="button" id="saveNvidiaKeyButton" class="select-btn-action" onclick="saveNvidiaKey()">Save NVIDIA key</button>
                             </div>
                             <div class="settings-item-row" style="margin-bottom: 12px;">
                                 <div class="settings-item-info">
@@ -1924,25 +1941,79 @@
     </div>
 
     <section id="agentWorkspace" class="agent-workspace" hidden aria-label="Agent Workspace">
-        <header class="run-heading"><h1>Agent Workspace</h1><button type="button" onclick="closeAgentWorkspace()">Close workspace</button></header>
+        <header class="run-heading">
+            <h1>Agent Workspace</h1>
+            <button type="button" onclick="closeAgentWorkspace()">Close workspace</button>
+        </header>
         <div class="run-layout"><aside class="run-sidebar">
             <form id="runForm">
-                <label>Goal<textarea id="runGoal" required></textarea></label>
+                <div id="runBranchDraft" class="run-branch-draft" hidden>
+                    <span id="runBranchSource"></span>
+                    <button type="button" id="clearRunBranch">Unlink source</button>
+                </div>
+                <fieldset class="run-mode" aria-describedby="runModeHint">
+                    <legend>Task mode</legend>
+                    <div class="run-mode-options">
+                        <label><input type="radio" name="runMode" value="execute" checked><span>Run</span></label>
+                        <label><input type="radio" name="runMode" value="plan"><span>Plan</span></label>
+                    </div>
+                    <p id="runModeHint">Runs the task and asks before making changes.</p>
+                </fieldset>
+                <label>Goal<textarea id="runGoal" maxlength="20000" rows="4" required></textarea></label>
                 <label>Model<input id="runModel" value="ollama/llama3.2" required></label>
-                <label>Routing policy<select id="runPolicy"><option value="local_only">Local only</option><option value="balanced">Balanced</option><option value="nvidia_only">NVIDIA only</option></select></label>
-                <p id="runCloudIndicator" class="run-warning">Cloud inference disabled</p>
-                <label>Fallback models<input id="runFallbacks" placeholder="Comma-separated model IDs"></label>
-                <label>Model call budget<input id="runBudget" type="number" min="1" max="50" value="12" required></label>
-                <label><input id="runWorkspaceConsent" type="checkbox"> Allow workspace content to selected providers</label>
-                <label><input id="runReasoningConsent" type="checkbox" disabled> Show available provider reasoning</label>
-                <button type="submit">Start run</button>
+                <details class="run-options" id="runFilePicker">
+                    <summary>Workspace files <span id="runFileCount"></span></summary>
+                    <div>
+                        <p class="run-file-hint">Up to four text files, the first 1,000 characters each.</p>
+                        <ul id="runSelectedFiles" aria-label="Selected workspace files" hidden></ul>
+                        <div class="run-file-folder">
+                            <button type="button" id="runFileParent" aria-label="Open parent workspace folder" hidden>Up</button>
+                            <span id="runFileFolder">Workspace</span>
+                        </div>
+                        <div id="runFileEntries" aria-label="Browse workspace files"></div>
+                        <div class="run-file-path">
+                            <label>Workspace-relative path<input id="runFilePath" maxlength="1024" placeholder="docs/notes.md" autocomplete="off"></label>
+                            <button type="button" id="addRunFile">Add path</button>
+                        </div>
+                        <p id="runFileStatus" role="status"></p>
+                    </div>
+                </details>
+                <details class="run-options">
+                    <summary>Run settings</summary>
+                    <div>
+                        <label>Routing for this task<select id="runPolicy"><option value="local_only">Local only</option><option value="balanced">Balanced</option><option value="nvidia_only">NVIDIA only</option><option value="selected_model">Selected model</option><option value="custom_chain">Custom fallback chain</option></select></label>
+                        <div class="run-routing-default">
+                            <button type="button" id="saveRunRoutingDefault" disabled>Save as default</button>
+                            <span id="runRoutingFeedback" role="status"></span>
+                        </div>
+                        <label>Fallback models<input id="runFallbacks" placeholder="Comma-separated model IDs"></label>
+                        <label>Model call budget<input id="runBudget" type="number" min="1" max="50" value="12" required></label>
+                        <label><input id="runWorkspaceConsent" type="checkbox"> Allow workspace content to selected providers</label>
+                        <label><input id="runReasoningConsent" type="checkbox" disabled> Show available provider reasoning</label>
+                    </div>
+                </details>
+                <p id="runCloudIndicator" class="run-warning" hidden>Task content will be sent to the selected provider.</p>
+                <button type="submit" class="run-submit">Start run</button>
+                <p id="runError" role="alert"></p>
             </form>
-            <p id="runError" role="alert"></p><div id="runList"></div>
+            <section class="run-history" aria-labelledby="runHistoryTitle">
+                <div class="run-history-heading">
+                    <h2 id="runHistoryTitle">Task history</h2>
+                    <select id="runHistoryFilter" aria-label="Filter task history">
+                        <option value="all">All tasks</option>
+                        <option value="approval">Needs approval</option>
+                        <option value="active">In progress</option>
+                        <option value="blocked">Blocked</option>
+                    </select>
+                </div>
+                <div id="runList"></div>
+            </section>
         </aside><main id="runDetail"></main></div>
     </section>
     <script src="app.js"></script>
     <script src="artifact-state.js"></script>
     <script src="activity-state.js"></script>
+    <script src="source-review.js"></script>
     <script src="artifact-approval.js"></script>
     <script src="artifact-editor.js"></script>
     <script src="artifact-panel.js"></script>
@@ -1968,6 +2039,7 @@
     <script src="shell.js"></script>
     <script src="hermes.js"></script>
     <script src="maus.js"></script>
+    <script src="rea.js"></script>
     <!-- Service Worker Registration for PWA -->
     <script>
     // Prevent browser PWA install prompt
@@ -1976,6 +2048,7 @@
     });
 
     if ('serviceWorker' in navigator) {
+        let hadController = Boolean(navigator.serviceWorker.controller);
         window.addEventListener('load', async () => {
             try {
                 const reg = await navigator.serviceWorker.register('/sw.js');
@@ -1984,8 +2057,8 @@
                 // Check for updates
                 reg.addEventListener('updatefound', () => {
                     const worker = reg.installing;
-                    worker.addEventListener('statechange', () => {
-                        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                    worker?.addEventListener('statechange', () => {
+                        if (worker.state === 'installed' && hadController) {
                             // New content available, prompt user to refresh
                             showUpdateToast();
                         }
@@ -1998,22 +2071,24 @@
         
         // Handle messages from service worker
         navigator.serviceWorker.addEventListener('message', (event) => {
-            if (event.data === 'skipWaiting') {
+            if (event.data === 'skipWaiting' && hadController) {
                 showUpdateToast();
             }
         });
 
         // Refresh is an explicit user action; activation must not abort active tasks.
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            showUpdateToast();
+            if (hadController) showUpdateToast();
+            hadController = true;
         });
     }
     
     function showUpdateToast() {
+        if (document.querySelector('.update-toast')) return;
         const toast = document.createElement('div');
         toast.className = 'update-toast';
-        toast.innerHTML = '<i class="fa-solid fa-sync"></i> New version available! <button onclick="window.location.reload()">Refresh</button>';
-        toast.onclick = () => window.location.reload();
+        toast.innerHTML = '<span>Update available</span> <button type="button" onclick="window.location.reload()">Refresh</button>';
+        toast.setAttribute('role', 'status');
         document.body.appendChild(toast);
         setTimeout(() => toast.classList.add('show'), 100);
     }

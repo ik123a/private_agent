@@ -11,7 +11,7 @@ from backend.api.artifact_routes import bounded_json,failure
 from backend.core.paths import DATA_DIR, workspace_root
 from backend.core.healing import HealingModule
 from backend.core.runs import RunStore, RunEngine, TERMINAL
-from backend.core.tool_registry import ToolRegistry
+from backend.core.tool_registry import MAX_CONTEXT_FILES, ToolRegistry
 from backend.core.execution_model import ExecutionModel
 from backend.core.capabilities import ModelCapabilities
 from backend.core.provider_policy import check_provider_chain
@@ -48,6 +48,9 @@ class RunRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     goal: str = Field(min_length=1, max_length=20000)
     model: str = Field(default='ollama/llama3.2', max_length=200)
+    mode: Literal['execute', 'plan'] = 'execute'
+    source_run_id: str | None = Field(default=None, min_length=36, max_length=36)
+    workspace_files: list[str] = Field(default_factory=list, max_length=MAX_CONTEXT_FILES)
     max_model_calls: int = Field(default=12, ge=1, le=100)
     max_tool_calls: int = Field(default=10, ge=1, le=100)
     max_seconds: int = Field(default=300, ge=1, le=3600)
@@ -73,8 +76,8 @@ def get_run(run_id):
 
 
 @run_router.get('')
-def list_runs():
-    return {'runs': [store.public_snapshot(run['id']) for run in store.list()]}
+def list_runs(summary: bool = False):
+    return {'runs': store.public_runs(summary=summary)}
 
 
 @run_router.post('')
@@ -90,8 +93,27 @@ async def create_run(request: Request):
         raise HTTPException(400, str(exc)) from None
     if req.routing_policy == 'local_only' and any(not m.startswith('ollama/') for m in [req.model] + req.fallback_models):
         raise HTTPException(400, 'Local-only runs require Ollama models.')
-    try:run = store.create(**req.model_dump())
-    except ArtifactError as error:return failure(error)
+    if req.workspace_files and not req.allow_workspace_content and any(
+        not candidate.startswith('ollama/') for candidate in [req.model, *req.fallback_models]
+    ):
+        raise HTTPException(403, 'Allow workspace content for this task before using selected files with a cloud model.')
+    try:
+        snapshot = None
+        if req.workspace_files:
+            snapshot = await asyncio.to_thread(
+                engine.registry.workspace_file_snapshot, req.workspace_files, policy=store.policy_loader()
+            )
+        run = store.create(**req.model_dump(exclude={'workspace_files'}), _workspace_file_snapshot=snapshot)
+    except ArtifactError as error:
+        return failure(error)
+    except KeyError:
+        raise HTTPException(404, 'Source task not found.') from None
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from None
+    except (OSError, UnicodeError):
+        raise HTTPException(400, 'A selected workspace file could not be read as UTF-8 text.') from None
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
     await engine.start(run['id'])
     return store.public_snapshot(run['id'])
 
@@ -183,6 +205,18 @@ def tools():
     return {'tools': engine.registry.schemas(), 'workspace': str(engine.registry.root)}
 
 
+@run_router.get('/workspace-files')
+async def workspace_files(path: str = '.'):
+    try:
+        return await asyncio.to_thread(engine.registry.workspace_directory, path)
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from None
+    except OSError:
+        raise HTTPException(400, 'Could not open this workspace folder.') from None
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from None
+
+
 @run_router.get('/capabilities')
 def capabilities():
     return {'models':execution_model.capabilities.list()}
@@ -241,6 +275,35 @@ class RunRpcRequest(BaseModel):
     rpc_token: str = Field(default='', max_length=256)
 
 
+@run_router.get('/{run_id}/pending-action/{action_id}')
+def pending_action_review(run_id: str, action_id: str):
+    try:
+        action = store.pending_action_review(run_id, action_id)
+    except KeyError:
+        raise HTTPException(404, 'Run not found.') from None
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    return JSONResponse(action, headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+
+@run_router.get('/{run_id}/workspace-evidence')
+def workspace_evidence(run_id: str):
+    try:
+        files = store.workspace_evidence(run_id)
+    except KeyError:
+        raise HTTPException(404, 'Run not found.') from None
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    if not files:
+        raise HTTPException(404, 'This task has no saved workspace excerpts.')
+    return JSONResponse({'run_id': run_id, 'files': files},
+                        headers={'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})
+
+
 @run_router.post('/{run_id}/rpc')
 async def run_rpc(run_id: str, req: RunRpcRequest, request: Request):
     get_run(run_id)
@@ -256,6 +319,8 @@ async def approval(run_id: str, req: ApprovalRequest):
     get_run(run_id)
     try:
         await engine.approve(run_id, req.approved, req.action_id)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from None
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from None
     return store.public_snapshot(run_id)

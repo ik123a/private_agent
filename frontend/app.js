@@ -345,20 +345,46 @@ function hideToolsDropdown() {
     if (toolsDropdown) toolsDropdown.style.display = 'none';
 }
 
-const metaLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M6.897 4h-.024l-.031 2.615h.022c1.715 0 3.046 1.357 5.94 6.246l.175.297.012.02 1.62-2.438-.012-.019a48.763 48.763 0 00-1.098-1.716 28.01 28.01 0 00-1.175-1.629C10.413 4.932 8.812 4 6.896 4z" fill="url(#meta_gradient-a)" /> <path d="M6.873 4C4.95 4.01 3.247 5.258 2.02 7.17a4.352 4.352 0 00-.01.017l2.254 1.231.011-.017c.718-1.083 1.61-1.774 2.568-1.785h.021L6.896 4h-.023z" fill="url(#meta_gradient-b)" /> <path d="M2.019 7.17l-.011.017C1.2 8.447.598 9.995.274 11.664l-.005.022 2.534.6.004-.022c.27-1.467.786-2.828 1.456-3.845l.011-.017L2.02 7.17z" fill="url(#meta_gradient-c)" /> <path d="M2.807 12.264l-2.533-.6-.005.022c-.177.918-.267 1.851-.269 2.786v.023l2.598.233v-.023a12.591 12.591 0 01.21-2.44z" fill="url(#meta_gradient-d)" /> <path d="M2.677 15.537a5.462 5.462 0 01-.079-.813v-.022L0 14.468v.024a8.89 8.89 0 00.146 1.652l2.535-.585a4.106 4.106 0 01-.004-.022z" fill="url(#meta_gradient-e)" /> <path d="M3.27 16.89c-.284-.31-.484-.756-.589-1.328l-.004-.021-2.535.585.004.021c.192 1.01.568 1.85 1.106 2.487l.014.017 2.018-1.745a2.106 2.106 0 01-.015-.016z" fill="url(#meta_gradient-f)" /> <path d="M10.78 9.654c-1.528 2.35-2.454 3.825-2.454 3.825-2.035 3.2-2.739 3.917-3.871 3.917a1.545 1.545 0 01-1.186-.508l-2.017 1.744.014.017C2.01 19.518 3.058 20 4.356 20c1.963 0 3.374-.928 5.884-5.33l1.766-3.13a41.283 41.283 0 00-1.227-1.886z" fill="#0082FB" /> <path d="M13.502 5.946l-.016.016c-.4.43-.786.908-1.16 1.416.378.483.768 1.024 1.175 1.63.48-.743.928-1.345 1.367-1.807l.016-.016-1.382-1.24z" fill="url(#meta_gradient-g)" /> <path d="M20.918 5.713C19.853 4.633 18.583 4 17.225 4c-1.432 0-2.637.787-3.723 1.944l-.016.016 1.382 1.24.016-.017c.715-.747 1.408-1.12 2.176-1.12.826 0 1.6.39 2.27 1.075l.015.016 1.589-1.425-.016-.016z" fill="#0082FB" /> <path d="M23.998 14.125c-.06-3.467-1.27-6.566-3.064-8.396l-.016-.016-1.588 1.424.015.016c1.35 1.392 2.277 3.98 2.361 6.971v.023h2.292v-.022z" fill="url(#meta_gradient-h)" /> <path d="M23.998 14.15v-.023h-2.292v.022c.004.14.006.282.006.424 0 .815-.121 1.474-.368 1.95l-.011.022 1.708 1.782.013-.02c.62-.96.946-2.293.946-3.91 0-.083 0-.165-.002-.247z" fill="url(#meta_gradient-i)" /> <path d="M21.344 16.52l-.011.02c-.214.402-.519.67-.917.787l.778 2.462a3.493 3.493 0 00.438-.182 3.558 3.558 0 001.366-1.218l.044-.065.012-.02-1.71-1.784z" fill="url(#meta_gradient-j)" /> <path d="M19.92 17.393c-.262 0-.492-.039-.718-.14l-.798 2.522c.449.153.927.222 1.46.222.492 0 .943-.073 1.352-.215l-.78-2.462c-.167.05-.341.075-.517.073z" fill="url(#meta_gradient-k)" /> <path d="M18.323 16.534l-.014-.017-1.836 1.914.016.017c.637.682 1.246 1.105 1.937 1.337l.797-2.52c-.291-.125-.573-.353-.9-.731z" fill="url(#meta_gradient-l)" /> <path d="M18.309 16.515c-.55-.642-1.232-1.712-2.303-3.44l-1.396-2.336-.011-.02-1.62 2.438.012.02.989 1.668c.959 1.61 1.74 2.774 2.493 3.585l.016.016 1.834-1.914a2.353 2.353 0 01-.014-.017z" fill="url(#meta_gradient-m)" /> <defs> <linearGradient id="meta_gradient-a" x1="75.897%" x2="26.312%" y1="89.199%" y2="12.194%"> <stop offset=".06%" stopColor="#0867DF" /> <stop offset="45.39%" stopColor="#0668E1" /> <stop offset="85.91%" stopColor="#0064E0" /> </linearGradient> <linearGradient id="meta_gradient-b" x1="21.67%" x2="97.068%" y1="75.874%" y2="23.985%"> <stop offset="13.23%" stopColor="#0064DF" /> <stop offset="99.88%" stopColor="#0064E0" /> </linearGradient> <linearGradient id="meta_gradient-c" x1="38.263%" x2="60.895%" y1="89.127%" y2="16.131%"> <stop offset="1.47%" stopColor="#0072EC" /> <stop offset="68.81%" stopColor="#0064DF" /> </linearGradient> <linearGradient id="meta_gradient-d" x1="47.032%" x2="52.15%" y1="90.19%" y2="15.745%"> <stop offset="7.31%" stopColor="#007CF6" /> <stop offset="99.43%" stopColor="#0072EC" /> </linearGradient> <linearGradient id="meta_gradient-e" x1="52.155%" x2="47.591%" y1="58.301%" y2="37.004%"> <stop offset="7.31%" stopColor="#007FF9" /> <stop offset="100%" stopColor="#007CF6" /> </linearGradient> <linearGradient id="meta_gradient-f" x1="37.689%" x2="61.961%" y1="12.502%" y2="63.624%"> <stop offset="7.31%" stopColor="#007FF9" /> <stop offset="100%" stopColor="#0082FB" /> </linearGradient> <linearGradient id="meta_gradient-g" x1="34.808%" x2="62.313%" y1="68.859%" y2="23.174%"> <stop offset="27.99%" stopColor="#007FF8" /> <stop offset="91.41%" stopColor="#0082FB" /> </linearGradient> <linearGradient id="meta_gradient-h" x1="43.762%" x2="57.602%" y1="6.235%" y2="98.514%"> <stop offset="0%" stopColor="#0082FB" /> <stop offset="99.95%" stopColor="#0081FA" /> </linearGradient> <linearGradient id="meta_gradient-i" x1="60.055%" x2="39.88%" y1="4.661%" y2="69.077%"> <stop offset="6.19%" stopColor="#0081FA" /> <stop offset="100%" stopColor="#0080F9" /> </linearGradient> <linearGradient id="meta_gradient-j" x1="30.282%" x2="61.081%" y1="59.32%" y2="33.244%"> <stop offset="0%" stopColor="#027AF3" /> <stop offset="100%" stopColor="#0080F9" /> </linearGradient> <linearGradient id="meta_gradient-k" x1="20.433%" x2="82.112%" y1="50.001%" y2="50.001%"> <stop offset="0%" stopColor="#0377EF" /> <stop offset="99.94%" stopColor="#0279F1" /> </linearGradient> <linearGradient id="meta_gradient-l" x1="40.303%" x2="72.394%" y1="35.298%" y2="57.811%"> <stop offset=".19%" stopColor="#0471E9" /> <stop offset="100%" stopColor="#0377EF" /> </linearGradient> <linearGradient id="meta_gradient-m" x1="32.254%" x2="68.003%" y1="19.719%" y2="84.908%"> <stop offset="27.65%" stopColor="#0867DF" /> <stop offset="100%" stopColor="#0471E9" /> </linearGradient> </defs> </svg>`;
-const googleLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="#3186FF" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-a)" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-b)" /> <path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z" fill="url(#gemini-c)" /> <defs> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-a" x1="7" x2="11" y1="15.5" y2="12"> <stop stopColor="#08B962" /> <stop offset="1" stopColor="#08B962" stopOpacity="0" /> </linearGradient> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-b" x1="8" x2="11.5" y1="5.5" y2="11"> <stop stopColor="#F94543" /> <stop offset="1" stopColor="#F94543" stopOpacity="0" /> </linearGradient> <linearGradient gradientUnits="userSpaceOnUse" id="gemini-c" x1="3.5" x2="17.5" y1="13.5" y2="12" > <stop stopColor="#FABC12" /> <stop offset=".46" stopColor="#FABC12" stopOpacity="0" /> </linearGradient> </defs> </svg>`;
-const nvidiaLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z" fill="#74B71B" fill-rule="nonzero" /> </svg>`;
-const openaiLogo = `<?xml version="1.0" encoding="UTF-8"?><svg id="logosandtypes_com" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs><style>.cls-1{fill:none;}</style></defs><g id="Layer_3"><path id="Layer_3-2" class="cls-1" d="M0,0H150V150H0V0Z"/></g><path d="M132.17,62.55c3.02-9.09,1.97-19.04-2.87-27.3-7.28-12.67-21.91-19.19-36.19-16.12-12.45-13.85-33.77-14.98-47.62-2.53-4.4,3.95-7.67,8.99-9.51,14.61-9.38,1.92-17.48,7.8-22.23,16.12-7.36,12.65-5.69,28.61,4.13,39.46-3.03,9.09-1.99,19.04,2.84,27.3,7.29,12.67,21.93,19.19,36.22,16.12,6.36,7.16,15.49,11.23,25.07,11.18,14.64,.01,27.62-9.44,32.09-23.38,9.38-1.93,17.48-7.8,22.23-16.12,7.27-12.63,5.59-28.5-4.16-39.33Zm-50.16,70.1c-5.85,0-11.51-2.04-15.99-5.79l.79-.45,26.57-15.34c1.35-.79,2.17-2.23,2.18-3.79v-37.46l11.23,6.5c.11,.06,.19,.16,.21,.29v31.04c-.03,13.79-11.2,24.96-24.99,24.99Zm-53.71-22.94c-2.93-5.06-3.98-10.99-2.97-16.76l.79,.47,26.59,15.34c1.34,.79,3,.79,4.34,0l32.49-18.73v12.97c0,.14-.07,.26-.18,.34l-26.91,15.52c-11.96,6.89-27.24,2.79-34.14-9.15Zm-7-57.87c2.95-5.09,7.61-8.98,13.15-10.97v31.57c-.02,1.55,.81,2.99,2.16,3.76l32.33,18.65-11.23,6.5c-.12,.07-.27,.07-.39,0l-26.86-15.49c-11.93-6.92-16.03-22.18-9.15-34.14v.13Zm92.28,21.44l-32.43-18.83,11.21-6.47c.12-.07,.27-.07,.39,0l26.86,15.52c11.95,6.9,16.05,22.18,9.15,34.13-2.9,5.03-7.47,8.9-12.92,10.93v-31.57c-.05-1.55-.91-2.96-2.26-3.71Zm11.18-16.81l-.79-.47-26.54-15.47c-1.35-.79-3.02-.79-4.37,0l-32.46,18.73v-12.97c-.01-.13,.05-.27,.16-.34l26.86-15.49c11.97-6.9,27.27-2.78,34.16,9.19,2.91,5.06,3.97,10.97,2.98,16.72v.11Zm-70.29,22.99l-11.23-6.47c-.11-.07-.19-.18-.21-.32v-30.96c.02-13.82,11.23-25,25.05-24.98,5.83,0,11.48,2.05,15.96,5.78l-.79,.45-26.57,15.34c-1.35,.79-2.17,2.23-2.18,3.79l-.03,37.38Zm6.1-13.15l14.47-8.34,14.49,8.34v16.68l-14.44,8.34-14.49-8.34-.03-16.68Z"/></svg>`;
-const deepseekLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z" fill="#4D6BFE" /> </svg>`;
-const mistralLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M3.428 3.4h3.429v3.428H3.428V3.4zm13.714 0h3.43v3.428h-3.43V3.4z" fill="gold" /> <path d="M3.428 6.828h6.857v3.429H3.429V6.828zm10.286 0h6.857v3.429h-6.857V6.828z" fill="#FFAF00" /> <path d="M3.428 10.258h17.144v3.428H3.428v-3.428z" fill="#FF8205" /> <path d="M3.428 13.686h3.429v3.428H3.428v-3.428zm6.858 0h3.429v3.428h-3.429v-3.428zm6.856 0h3.43v3.428h-3.43v-3.428z" fill="#FA500F" /> <path d="M0 17.114h10.286v3.429H0v-3.429zm13.714 0H24v3.429H13.714v-3.429z" fill="#E10500" /> </svg>`;
-const microsoftLogo = `<svg viewBox="0 0 23 23" width="16" height="16"><rect x="0" y="0" width="11" height="11" fill="#F25022"/><rect x="12" y="0" width="11" height="11" fill="#7FBA00"/><rect x="0" y="12" width="11" height="11" fill="#00A4EF"/><rect x="12" y="12" width="11" height="11" fill="#FFB900"/></svg>`;
-const anthropicLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero" /> </svg>`;
-const bytedanceLogo = `<svg viewBox="0 0 24 24" width="16" height="16"><g fill-rule="evenodd"><rect x="3" y="6" width="3.2" height="12" rx="1.6" fill="#3D5AFE" /><rect x="13.4" y="6" width="3.2" height="12" rx="1.6" fill="#3D5AFE" /><rect x="8.2" y="3" width="3.2" height="18" rx="1.6" fill="#00E676" /><rect x="18.6" y="9" width="3.2" height="9" rx="1.6" fill="#00E676" /></g></svg>`;
-const databricksLogo = `<svg viewBox="0 0 24 24" width="16" height="16" fill="#FF3621"><path d="M12 3L2 19h5l5-9 5 9h5L12 3zm0 5.5l2.5 4.5h-5l2.5-4.5z"/></svg>`;
-const ollamaLogo = `<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M7.905 1.09c.216.085.411.225.588.41.295.306.544.744.734 1.263.191.522.315 1.1.362 1.68a5.054 5.054 0 012.049-.636l.051-.004c.87-.07 1.73.087 2.48.474.101.053.2.11.297.17.05-.569.172-1.134.36-1.644.19-.52.439-.957.733-1.264a1.67 1.67 0 01.589-.41c.257-.1.53-.118.796-.042.401.114.745.368 1.016.737.248.337.434.769.561 1.287.23.934.27 2.163.115 3.645l.053.04.026.019c.757.576 1.284 1.397 1.563 2.35.435 1.487.216 3.155-.534 4.088l-.018.021.002.003c.417.762.67 1.567.724 2.4l.002.03c.064 1.065-.2 2.137-.814 3.19l-.007.01.01.024c.472 1.157.62 2.322.438 3.486l-.006.039a.651.651 0 01-.747.536.648.648 0 01-.54-.742c.167-1.033.01-2.069-.48-3.123a.643.643 0 01.04-.617l.004-.006c.604-.924.854-1.83.8-2.72-.046-.779-.325-1.544-.8-2.273a.644.644 0 01.18-.886l.009-.006c.243-.159.467-.565.58-1.12a4.229 4.229 0 00-.095-1.974c-.205-.7-.58-1.284-1.105-1.683-.595-.454-1.383-.673-2.38-.61a.653.653 0 01-.632-.371c-.314-.665-.772-1.141-1.343-1.436a3.288 3.288 0 00-1.772-.332c-1.245.099-2.343.801-2.67 1.686a.652.652 0 01-.61.425c-1.067.002-1.893.252-2.497.703-.522.39-.878.935-1.066 1.588a4.07 4.07 0 00-.068 1.886c.112.558.331 1.02.582 1.269l.008.007c.212.207.257.53.109.785-.36.622-.629 1.549-.673 2.44-.05 1.018.186 1.902.719 2.536l.016.019a.643.643 0 01.095.69c-.576 1.236-.753 2.252-.562 3.052a.652.652 0 01-1.269.298c-.243-1.018-.078-2.184.473-3.498l.014-.035-.008-.012a4.339 4.339 0 01-.598-1.309l-.005-.019a5.764 5.764 0 01-.177-1.785c.044-.91.278-1.842.622-2.59l.012-.026-.002-.002c-.293-.418-.51-.953-.63-1.545l-.005-.024a5.352 5.352 0 01.093-2.49c.262-.915.777-1.701 1.536-2.269.06-.045.123-.09.186-.132-.159-1.493-.119-2.73.112-3.67.127-.518.314-.95.562-1.287.27-.368.614-.622 1.015-.737.266-.076.54-.059.797.042zm4.116 9.09c.936 0 1.8.313 2.446.855.63.527 1.005 1.235 1.005 1.94 0 .888-.406 1.58-1.133 2.022-.62.375-1.451.557-2.403.557-1.009 0-1.871-.259-2.493-.734-.617-.47-.963-1.13-.963-1.845 0-.707.398-1.417 1.056-1.946.668-.537 1.55-.849 2.485-.849zm0 .896a3.07 3.07 0 00-1.916.65c-.461.37-.722.835-.722 1.25 0 .428.21.829.61 1.134.455.347 1.124.548 1.943.548.799 0 1.473-.147 1.932-.426.463-.28.7-.686.7-1.257 0-.423-.246-.89-.683-1.256-.484-.405-1.14-.643-1.864-.643zm.662 1.21l.004.004c.12.151.095.37-.056.49l-.292.23v.446a.375.375 0 01-.376.373.375.375 0 01-.376-.373v-.46l-.271-.218a.347.347 0 01-.052-.49.353.353 0 01.494-.051l.215.172.22-.174a.353.353 0 01.49.051zm-5.04-1.919c.478 0 .867.39.867.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zm8.706 0c.48 0 .868.39.868.871a.87.87 0 01-.868.871.87.87 0 01-.867-.87.87.87 0 01.867-.872zM7.44 2.3l-.003.002a.659.659 0 00-.285.238l-.005.006c-.138.189-.258.467-.348.832-.17.692-.216 1.631-.124 2.782.43-.128.899-.208 1.404-.237l.01-.001.019-.034c.046-.082.095-.161.148-.239.123-.771.022-1.692-.253-2.444-.134-.364-.297-.65-.453-.813a.628.628 0 00-.107-.09L7.44 2.3zm9.174.04l-.002.001a.628.628 0 00-.107.09c-.156.163-.32.45-.453.814-.29.794-.387 1.776-.23 2.572l.058.097.008.014h.03a5.184 5.184 0 011.466.212c.086-1.124.038-2.043-.128-2.722-.09-.365-.21-.643-.349-.832l-.004-.006a.659.659 0 00-.285-.239h-.004z" /> </svg>`;
-const groqLogo = `<svg xmlns="http://www.w3.org/2000/svg" aria-label="groq logo" role="img" width="24" height="24" fill="none" class="fill-foreground"><path fill="#F55036" d="M24 12c0 6.627-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0s12 5.373 12 12Z"></path><path fill="#fff" d="M12.002 6a4.118 4.118 0 0 0-4.118 4.108 4.118 4.118 0 0 0 4.118 4.109h1.354v-1.541h-1.354a2.574 2.574 0 0 1-2.574-2.568 2.574 2.574 0 0 1 2.574-2.568c1.42 0 2.58 1.152 2.58 2.568v3.784a2.58 2.58 0 0 1-2.555 2.567 2.558 2.558 0 0 1-1.791-.752l-1.092 1.09a4.095 4.095 0 0 0 2.855 1.202l.028.001h.029a4.118 4.118 0 0 0 4.061-4.09l.002-3.903A4.119 4.119 0 0 0 12.002 6Z"></path></svg>`;
-const grokLogo = `<svg fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815" /> </svg>`;
-const cohereLogo = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="16" height="16"> <path clip-rule="evenodd" d="M8.128 14.099c.592 0 1.77-.033 3.398-.703 1.897-.781 5.672-2.2 8.395-3.656 1.905-1.018 2.74-2.366 2.74-4.18A4.56 4.56 0 0018.1 1H7.549A6.55 6.55 0 001 7.55c0 3.617 2.745 6.549 7.128 6.549z" fill="#39594D" fill-rule="evenodd" /> <path clip-rule="evenodd" d="M9.912 18.61a4.387 4.387 0 012.705-4.052l3.323-1.38c3.361-1.394 7.06 1.076 7.06 4.715a5.104 5.104 0 01-5.105 5.104l-3.597-.001a4.386 4.386 0 01-4.386-4.387z" fill="#D18EE2" fill-rule="evenodd" /> <path d="M4.776 14.962A3.775 3.775 0 001 18.738v.489a3.776 3.776 0 007.551 0v-.49a3.775 3.775 0 00-3.775-3.775z" fill="#FF7759" /> </svg>`;
+// Brand identity is shared across the catalogue, message headers and context panel.
+const modelBrands = new Map([
+    ['nvidia', ['NVIDIA', 'nvidia.svg']],
+    ['meta', ['Meta', 'meta_gradient.svg']],
+    ['google', ['Google', 'google.svg']],
+    ['openai', ['OpenAI', 'openai.svg']],
+    ['deepseek', ['DeepSeek', 'deepseek.svg']],
+    ['mistral', ['Mistral AI', 'mistral.svg']],
+    ['microsoft', ['Microsoft', 'microsoft.svg']],
+    ['anthropic', ['Anthropic', 'anthropic.svg']],
+    ['bytedance', ['ByteDance', 'bytedance.svg']],
+    ['ollama', ['Ollama', 'ollama.svg']],
+    ['groq', ['Groq', 'groq.svg']],
+    ['grok', ['xAI', 'grok.svg']],
+    ['cohere', ['Cohere', 'cohere.svg']],
+    ['moonshotai', ['Moonshot AI', 'kimi.svg']],
+    ['minimaxai', ['MiniMax', 'minimax.svg']],
+    ['z-ai', ['Z.ai', 'zai.png']],
+    ['poolside', ['Poolside', 'poolside.svg']],
+    ['snowflake', ['Snowflake', 'snowflake.svg']],
+    ['stepfun-ai', ['StepFun', 'stepfun.svg']],
+    ['bigcode', ['BigCode', 'bigcode.png']],
+    ['fastino', ['Fastino', 'fastino.png']],
+    ['thinkingmachines', ['Thinking Machines Lab', 'thinkingmachines.png']],
+    ['openrouter', ['OpenRouter', 'openrouterai.png']],
+    ['perplexity', ['Perplexity', 'perplexityai.png']],
+    ['qwen', ['Qwen', 'qwen2.png']],
+]);
+const modelBrandAliases = new Map([
+    ['deepseek-ai', 'deepseek'], ['mistralai', 'mistral'], ['mistral-ai', 'mistral'],
+    ['gemma', 'google'], ['gemini', 'google'], ['claude', 'anthropic'],
+    ['x-ai', 'grok'], ['xai', 'grok'], ['kimi', 'moonshotai'],
+    ['minimax', 'minimaxai'], ['zai', 'z-ai'], ['stepfun', 'stepfun-ai'],
+]);
+
+function modelBrand(provider) {
+    const key = String(provider || 'unknown').trim().toLowerCase();
+    return modelBrands.get(modelBrandAliases.get(key) || key) ||
+        [key.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()), null];
+}
 
 function getProviderFromModel(modelId) {
     const m = (modelId || '').toLowerCase();
@@ -421,25 +447,12 @@ function getProviderColor(provider) {
 }
 
 function getHeaderLogo(provider) {
-    const p = (provider || 'unknown').toLowerCase().trim();
-    if (p.includes('meta')) return metaLogo;
-    if (p.includes('google') || p.includes('gemma')) return googleLogo;
-    if (p.includes('nvidia') || p.includes('nv-')) return nvidiaLogo;
-    if (p.includes('openai') || p.includes('gpt')) return openaiLogo;
-    if (p.includes('deepseek')) return deepseekLogo;
-    if (p.includes('mistral')) return mistralLogo;
-    if (p.includes('microsoft')) return microsoftLogo;
-    if (p.includes('anthropic') || p.includes('claude')) return anthropicLogo;
-    if (p.includes('bytedance')) return bytedanceLogo;
-    if (p.includes('databricks')) return databricksLogo;
-    if (p.includes('ollama')) return ollamaLogo;
-    if (p.includes('groq')) return groqLogo;
-    if (p.includes('grok') || p.includes('xai')) return grokLogo;
-    if (p.includes('cohere')) return cohereLogo;
-    
-    // Default bullet dot
-    const color = getProviderColor(p);
-    return `<span style="color: ${color}; font-size: 0.85rem; margin-right: 4px;">●</span>`;
+    const [label, asset] = modelBrand(provider);
+    if (asset) {
+        return `<img class="model-brand-logo" src="/icons/${asset}" width="20" height="20" alt="" decoding="async">`;
+    }
+    const initials = label.match(/[a-z0-9]/gi)?.slice(0, 2).join('').toUpperCase() || '?';
+    return `<span class="model-fallback-logo" aria-hidden="true">${escapeHtml(initials)}</span>`;
 }
 
 function appendMessage(text, type, isHTML = false, modelId = null, engineeredPrompt = null) {
@@ -583,7 +596,7 @@ function getChatHistory() {
             if (finalResp) {
                 text = finalResp.innerText;
             }
-            if (text.includes("Hello! I am your private, self-healing agent")) return;
+            if (wrapper.querySelector(".workspace-welcome") || text.includes("Hello! I am your private, self-healing agent")) return;
             history.push({ role: role, content: text.trim() });
         }
     });
@@ -1166,7 +1179,7 @@ function extractMessages(htmlStr) {
             }
         }
         
-        if (contentText.includes("Hello! I am your private, self-healing agent")) return;
+        if (el.querySelector(".workspace-welcome") || contentText.includes("Hello! I am your private, self-healing agent")) return;
         
         msgs.push({ role, content: contentText, draftText });
     });
@@ -1193,7 +1206,7 @@ window.newChat = function() {
                 <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
                 <div class="message-content">
                     <div class="message-wrapper">
-                        Hello! I am your private, self-healing agent. How can I help you today?
+                        <div class="workspace-welcome"><h1>What are we working on?</h1><p>Start with a question or switch to Agent to run a task.</p></div>
                     </div>
                 </div>
             </div>
@@ -1354,7 +1367,7 @@ window.deleteConversation = function(id) {
                         <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
                         <div class="message-content">
                             <div class="message-wrapper">
-                                Hello! I am your private, self-healing agent. How can I help you today?
+                                <div class="workspace-welcome"><h1>What are we working on?</h1><p>Start with a question or switch to Agent to run a task.</p></div>
                             </div>
                         </div>
                     </div>
@@ -1636,17 +1649,29 @@ window.clearSessionSearch = function() {
 };
 
 window.availableModels = [];
+let modelCatalog = [];
+let modelCatalogLoading = false;
+let modelCatalogFailed = false;
+let nvidiaCatalogStatus;
+let modelRefreshQueued = false;
 window.selectedModelId = localStorage.getItem('selectedModelId') || "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b";
 
-async function loadModels() {
-    const listContainer = document.querySelector('.dropdown-list-container');
-    if (listContainer && window.availableModels.length === 0) {
-        listContainer.innerHTML = '<div style="padding: 16px; text-align: center; color: #8b949e;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading models...</div>';
+async function loadModels(refreshAfterCurrent = false) {
+    if (modelCatalogLoading) {
+        modelRefreshQueued ||= refreshAfterCurrent;
+        return;
     }
+    modelCatalogLoading = true;
+    modelCatalogFailed = false;
+    const refresh = document.getElementById('modelRefresh');
+    if (refresh) refresh.disabled = true;
+    renderCustomModelDropdown();
     try {
         const data = await apiFetch('/api/models');
-        window.availableModels = data.models || [];
-        
+        modelCatalog = Array.isArray(data.models) ? data.models : [];
+        nvidiaCatalogStatus = data.nvidia_catalog_status;
+        window.availableModels = modelCatalog.filter(model => model.chat_selectable !== false);
+
         const compSelectA = document.getElementById('compareModelA');
         const compSelectB = document.getElementById('compareModelB');
         
@@ -1678,12 +1703,16 @@ async function loadModels() {
         // Sync active model indicator header
         syncModelHeaderIndicator();
         
-        // Render custom dropdown popup
+    } catch (error) {
+        modelCatalogFailed = true;
+        console.error('Could not load models', error);
+    } finally {
+        modelCatalogLoading = false;
+        if (refresh) refresh.disabled = false;
         renderCustomModelDropdown();
-    } catch (e) {
-        console.error("Could not load models", e);
-        if (listContainer && window.availableModels.length === 0) {
-            listContainer.innerHTML = '<div style="padding: 16px; text-align: center; color: #f85149;"><i class="fa-solid fa-circle-exclamation"></i> Failed to load models. <button class="secondary-btn" style="padding: 2px 8px; font-size: 0.75rem; margin-top: 4px;" onclick="loadModels()">Retry</button></div>';
+        if (modelRefreshQueued) {
+            modelRefreshQueued = false;
+            await loadModels();
         }
     }
 }
@@ -1697,6 +1726,8 @@ function syncModelHeaderIndicator() {
         // Color code the indicator dot based on the active provider
         const indicatorDot = document.querySelector('.active-model-indicator .indicator-dot');
         const provider = getProviderFromModel(window.selectedModelId);
+        const headerLogo = document.getElementById('headerModelLogo');
+        if (headerLogo) headerLogo.innerHTML = getHeaderLogo(provider);
         if (indicatorDot) {
             indicatorDot.style.backgroundColor = getProviderColor(provider);
         }
@@ -1717,127 +1748,81 @@ function syncModelHeaderIndicator() {
 
 
 
-function getCompanyLogo(provider) {
-    const p = (provider || 'unknown').toLowerCase().trim();
-    if (p.includes('meta')) return metaLogo;
-    if (p.includes('google') || p.includes('gemma')) return googleLogo;
-    if (p.includes('nvidia') || p.includes('nv-')) return nvidiaLogo;
-    if (p.includes('openai') || p.includes('gpt')) return openaiLogo;
-    if (p.includes('deepseek')) return deepseekLogo;
-    if (p.includes('mistral')) return mistralLogo;
-    if (p.includes('microsoft')) return microsoftLogo;
-    if (p.includes('anthropic') || p.includes('claude')) return anthropicLogo;
-    if (p.includes('bytedance')) return bytedanceLogo;
-    if (p.includes('databricks')) return databricksLogo;
-    if (p.includes('ollama')) return ollamaLogo;
-    if (p.includes('groq')) return groqLogo;
-    if (p.includes('grok') || p.includes('xai')) return grokLogo;
-    if (p.includes('cohere')) return cohereLogo;
-    
-    // Fallback: Deterministic colored badge with initials
-    const firstLetter = p.charAt(0).toUpperCase() || '?';
-    let hash = 0;
-    for (let i = 0; i < p.length; i++) {
-        hash = p.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const h = Math.abs(hash) % 360;
-    const bg = `hsl(${h}, 65%, 45%)`;
-    
-    return `<div class="model-fallback-logo" style="background-color: ${bg};">${firstLetter}</div>`;
-}
-
 window.renderCustomModelDropdown = function() {
-    const filterText = (document.getElementById('modelSearchInput')?.value || '').toLowerCase();
-    const listContainer = document.querySelector('.dropdown-list-container');
-    if (!listContainer) return;
-    
-    listContainer.innerHTML = '';
-    
-    // Group models by provider/company
-    const groups = {};
-    window.availableModels.forEach(model => {
+    const query = document.getElementById('modelSearchInput')?.value.trim().toLowerCase() || '';
+    const status = document.getElementById('modelCatalogStatus');
+    const list = document.querySelector('.dropdown-list-container');
+    if (!list) return;
+
+    const groups = new Map();
+    for (const model of modelCatalog) {
         const id = model.id || model;
-        const providerRaw = model.provider || (id.includes('/') ? id.split('/')[0] : 'unknown');
-        
-        let provider = providerRaw.trim();
-        if (provider.toLowerCase() === 'meta') provider = 'Meta';
-        else if (provider.toLowerCase() === 'google') provider = 'Google';
-        else if (provider.toLowerCase() === 'deepseek-ai' || provider.toLowerCase() === 'deepseek') provider = 'DeepSeek';
-        else if (provider.toLowerCase() === 'mistralai' || provider.toLowerCase() === 'mistral') provider = 'Mistral';
-        else if (provider.toLowerCase() === 'openai') provider = 'OpenAI';
-        else if (provider.toLowerCase() === 'nvidia') provider = 'Nvidia';
-        else if (provider.toLowerCase() === 'microsoft') provider = 'Microsoft';
-        else if (provider.toLowerCase() === 'bytedance') provider = 'ByteDance';
-        else if (provider.toLowerCase() === 'databricks') provider = 'Databricks';
-        else if (provider.toLowerCase() === 'ollama') provider = 'Ollama';
-        else if (provider.toLowerCase() === 'groq') provider = 'Groq';
-        else if (provider.toLowerCase() === 'grok' || provider.toLowerCase() === 'xai') provider = 'Grok';
-        else if (provider.toLowerCase() === 'cohere') provider = 'Cohere';
-        else {
-            provider = provider.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        }
-        
-        const shortName = id.split('/').pop() || id;
-        
-        if (filterText && !id.toLowerCase().includes(filterText) && !provider.toLowerCase().includes(filterText)) {
-            return;
-        }
-        
-        if (!groups[provider]) {
-            groups[provider] = [];
-        }
-        groups[provider].push({
-            id: id,
-            shortName: shortName,
-            modelObj: model
-        });
-    });
-    
-    const sortedProviders = Object.keys(groups).sort();
-    
-    if (sortedProviders.length === 0) {
-        listContainer.innerHTML = '<div style="padding: 16px; text-align: center; color: #8b949e;">No models found.</div>';
+        const provider = model.provider || getProviderFromModel(id);
+        const [label] = modelBrand(provider);
+        const name = id.split('/').pop() || id;
+        const searchable = [id, label, model.name, model.specialty, model.context].join(' ').toLowerCase();
+        if (query && !query.split(/\s+/).every(term => searchable.includes(term))) continue;
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push({ id, name, provider, model });
+    }
+
+    const liveCount = modelCatalog.filter(model => model.discovery === 'live').length;
+    const fallback = modelCatalog.some(model => model.discovery === 'fallback');
+    const catalogMessages = {
+        missing_key: 'Add your NVIDIA API key in Settings to refresh the live catalog.',
+        denied: 'NVIDIA refused catalog access. Check your API key in Settings.',
+        untrusted_endpoint: 'The configured NVIDIA endpoint is not authorized.',
+        unavailable: 'Could not reach the NVIDIA catalog. Try again.',
+    };
+    if (status) {
+        status.textContent = modelCatalogLoading ? 'Refreshing models…'
+            : modelCatalogFailed ? 'Could not refresh. Try again.'
+            : nvidiaCatalogStatus === 'live' || liveCount ? `${liveCount} models from NVIDIA NIM`
+            : catalogMessages[nvidiaCatalogStatus] ? `${catalogMessages[nvidiaCatalogStatus]}${fallback ? ' Showing the built-in list.' : ''}`
+            : fallback ? 'Showing the built-in NVIDIA list. Check your connection or NVIDIA key.'
+            : '';
+    }
+    list.replaceChildren();
+    if (!groups.size) {
+        const empty = document.createElement('p');
+        empty.className = 'model-catalog-status';
+        empty.textContent = modelCatalogLoading ? 'Loading models…'
+            : query ? 'No matching models.' : 'No models available.';
+        list.append(empty);
         return;
     }
-    
-    sortedProviders.forEach(provider => {
-        const modelsInGroup = groups[provider];
-        const folderId = `folder_${provider.replace(/[^a-zA-Z0-9]/g, '')}`;
-        
-        const isExpanded = true;
-        
-        const folderHtml = `
+
+    const fragment = document.createDocumentFragment();
+    for (const [label, models] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+        const folder = `model-folder-${fragment.childElementCount}`;
+        fragment.append(createElementFromHtml(`
             <div class="model-folder-wrapper">
-                <div class="model-folder-row ${isExpanded ? 'expanded' : ''}" onclick="toggleFolder('${folderId}', event)">
-                    <div class="folder-left">
-                        <i class="fa-solid ${isExpanded ? 'fa-caret-down' : 'fa-caret-right'} folder-chevron" id="${folderId}_chevron"></i>
-                        <span class="folder-name">${escapeHtml(provider)}</span>
-                    </div>
-                    <span class="folder-count">${modelsInGroup.length}</span>
-                </div>
-                <div class="folder-contents" id="${folderId}_contents" style="display: ${isExpanded ? 'block' : 'none'};">
-                    ${modelsInGroup.map(m => {
-                        const isSelected = m.id === window.selectedModelId;
-                        const logoHtml = getCompanyLogo(provider);
-                        return `
-                            <div class="model-item-row ${isSelected ? 'selected' : ''}" onclick="selectModel(${escapeHtml(jsString(m.id))}, event)">
-                                <div class="model-item-left">
-                                    <div class="model-logo-wrapper">${logoHtml}</div>
-                                    <span class="model-name" title="${escapeHtml(m.shortName)}">${escapeHtml(m.shortName)}</span>
-                                    <span class="model-provider" title="Configured provider">${escapeHtml(provider)}</span>
-                                </div>
-                                <div class="model-item-right">
-                                    <span class="selection-dot ${isSelected ? 'active' : ''}"></span>
-                                </div>
-                            </div>
-                        `;
+                <button type="button" class="model-folder-row expanded" aria-expanded="true" aria-controls="${folder}_contents" onclick="toggleFolder('${folder}', event)">
+                    <span class="folder-left">
+                        <i class="fa-solid fa-caret-down folder-chevron" aria-hidden="true" id="${folder}_chevron"></i>
+                        ${getHeaderLogo(models[0].provider)}
+                        <span class="folder-name">${escapeHtml(label)}</span>
+                    </span>
+                    <span class="folder-count">${models.length}</span>
+                </button>
+                <div class="folder-contents" id="${folder}_contents" style="display:block">
+                    ${models.map(({id, name, provider, model}) => {
+                        const selected = id === window.selectedModelId;
+                        const selectable = model.chat_selectable !== false;
+                        const detail = selectable ? model.context : `${model.specialty || 'Specialized'} · No chat`;
+                        const action = selectable ? `onclick="selectModel(${escapeHtml(jsString(id))}, event)"` : 'disabled';
+                        return `<button type="button" class="model-item-row${selected ? ' selected' : ''}" aria-pressed="${selected}" ${action}>
+                            <span class="model-item-left">
+                                <span class="model-logo-wrapper">${getHeaderLogo(provider)}</span>
+                                <span class="model-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+                            </span>
+                            ${detail ? `<span class="model-catalog-detail">${escapeHtml(detail)}</span>` : ''}
+                        </button>`;
                     }).join('')}
                 </div>
-            </div>
-        `;
-        
-        listContainer.appendChild(createElementFromHtml(folderHtml));
-    });
+            </div>`));
+    }
+    list.append(fragment);
 };
 
 function createElementFromHtml(htmlString) {
@@ -1855,6 +1840,7 @@ window.toggleFolder = function(folderId, event) {
     if (contents) {
         const isHidden = contents.style.display === 'none';
         contents.style.display = isHidden ? 'block' : 'none';
+        header?.setAttribute('aria-expanded', String(isHidden));
         
         if (chevron) {
             if (isHidden) {
@@ -1877,6 +1863,7 @@ window.selectModel = function(modelId, event) {
         event.stopPropagation();
         event.preventDefault();
     }
+    if (modelCatalog.some(model => model.id === modelId && model.chat_selectable === false)) return;
     window.selectedModelId = modelId;
     localStorage.setItem('selectedModelId', modelId);
     syncModelHeaderIndicator();
@@ -3258,22 +3245,22 @@ function showToast(message) {
 const PRESET_THEMES = {
     dark: {
         name: 'Dark',
-        bg: '#101216',
-        panel: '#15181D',
-        text: '#F2EFE8',
+        bg: '#121619',
+        panel: '#181E21',
+        text: '#F2EEE6',
         accent: '#BBA780',
-        border: '#34373D',
+        border: '#384347',
         success: '#82BC9B',
         warning: '#D7B477',
         error: '#E69191'
     },
     light: {
         name: 'Light',
-        bg: '#F8F5EF',
-        panel: '#EFECE5',
-        text: '#28292D',
+        bg: '#F7F5F0',
+        panel: '#EFEEE7',
+        text: '#25302F',
         accent: '#806638',
-        border: '#D7D2C8',
+        border: '#D6D6CB',
         success: '#266143',
         warning: '#805719',
         error: '#9C3535'
@@ -3802,7 +3789,7 @@ async function syncSettingsToBackend() {
     const keys = [
         'settingBackendMode', 'settingBackendUrl', 'settingBackendToken',
         'settingNetworkProxy', 'settingAutoUpdate',
-        'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
+        'settingKeyOpenai', 'settingKeyAnthropic',
         'settingDefaultProvider', 'settingContextWindow',
         'settingAuxVision', 'settingAuxWeb', 'settingAuxSummarize', 'settingAuxSession',
         'toolSet_web', 'toolSet_browser', 'toolSet_shell', 'toolSet_code',
@@ -3887,8 +3874,7 @@ async function loadAllSettings(syncFromBackend = false) {
     if (autoUpdateChk) autoUpdateChk.checked = localStorage.getItem('settingAutoUpdate') === 'true';
 
     // Credentials
-    const keyNvidia = document.getElementById('settingKeyNvidia');
-    if (keyNvidia) keyNvidia.value = localStorage.getItem('settingKeyNvidia') || '';
+    localStorage.removeItem('settingKeyNvidia');
     
     const keyOpenai = document.getElementById('settingKeyOpenai');
     if (keyOpenai) keyOpenai.value = localStorage.getItem('settingKeyOpenai') || '';
@@ -3998,8 +3984,36 @@ window.saveGeneralSettings = function() {
     syncSettingsToBackend();
 };
 
+window.saveNvidiaKey = async function() {
+    const field = document.getElementById('settingKeyNvidia');
+    const button = document.getElementById('saveNvidiaKeyButton');
+    const status = document.getElementById('nvidiaKeyStatus');
+    const key = field.value.trim();
+    if (!key) {
+        status.textContent = 'Enter your NVIDIA API key.';
+        field.focus();
+        return;
+    }
+    button.disabled = true;
+    field.disabled = true;
+    try {
+        await apiFetch('/api/settings', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({settingKeyNvidia: key}),
+        });
+        field.value = '';
+        status.textContent = 'NVIDIA key saved. Check the model picker for catalog status.';
+        await loadModels(true);
+    } catch {
+        status.textContent = 'Could not save the NVIDIA key. Try again.';
+    } finally {
+        button.disabled = false;
+        field.disabled = false;
+    }
+};
+
 window.saveCredentials = function() {
-    localStorage.setItem('settingKeyNvidia', document.getElementById('settingKeyNvidia')?.value || '');
     localStorage.setItem('settingKeyOpenai', document.getElementById('settingKeyOpenai')?.value || '');
     localStorage.setItem('settingKeyAnthropic', document.getElementById('settingKeyAnthropic')?.value || '');
     
@@ -4826,7 +4840,7 @@ window.subagentIsTerminal = function(state) {
 window.subagentParentEligible = function(run, pendingParentId) {
     if (!run || typeof run !== 'object') return false;
     if (String(run.state || '').toUpperCase() !== 'PAUSED') return false;
-    if (run.parent_id || run.worker) return false;
+    if (run.parent_id || run.worker || run.mode === 'plan') return false;
     // Reject parents with an uncertain in-flight action (cannot safely delegate).
     if (run.in_flight && typeof run.in_flight === 'object') return false;
     const unused = (Number(run.max_seconds) || 0) - (Number(run.elapsed_seconds) || 0);
@@ -4876,7 +4890,7 @@ window.loadSubagentParents = async function() {
         select.innerHTML = '<option value="">No eligible paused parent run</option>';
         select.disabled = true;
         select.value = '';
-        if (info) info.innerText = 'Pause a root run from the Runs panel first. A paused run becomes the parent and children inherit its model, routing and remaining budget; nothing is started automatically.';
+        if (info) info.innerText = 'Pause an execution task in Agent Workspace. Delegated tasks inherit its model, routing, and remaining budget.';
         if (button) button.disabled = true;
         return;
     }

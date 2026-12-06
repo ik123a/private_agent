@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 import sys
 import urllib.error
@@ -38,21 +39,23 @@ def check_port_free(host: str = "127.0.0.1", port: int = 8002) -> tuple[bool, st
     return True, ""
 
 
-def _ollama_url(root: Path = ROOT) -> str:
-    settings_path = Path(root) / "data" / "settings.json"
-    if settings_path.is_file():
-        try:
-            data = json.loads(settings_path.read_text(encoding="utf-8"))
-            base = str(data.get("settingBaseOllama") or "").strip()
-            if base:
-                return base.rstrip("/") + "/api/tags"
-        except (OSError, ValueError):
-            pass
-    return "http://127.0.0.1:11434/api/tags"
+def _settings(root: Path) -> dict:
+    directory = os.getenv("PRIVATE_AGENT_DATA_DIR") if root == ROOT else None
+    settings_path = (Path(directory) if directory else root / "data") / "settings.json"
+    try:
+        data = json.loads(settings_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _ollama_url(settings: dict) -> str:
+    base = str(settings.get("settingBaseOllama") or "http://127.0.0.1:11434").strip()
+    return (base or "http://127.0.0.1:11434").rstrip("/") + "/api/tags"
 
 
 def check_ollama_reachable(url: str | None = None, timeout: float = 2.0) -> tuple[bool, str]:
-    target = url or _ollama_url()
+    target = url or _ollama_url(_settings(ROOT))
     try:
         with urllib.request.urlopen(target, timeout=timeout) as resp:
             if resp.status == 200:
@@ -81,9 +84,11 @@ def run_preflight(root: Path = ROOT, port: int = 8002, ollama_url: str | None = 
         failures.append(msg_port)
         fatal = True
 
-    ok_ollama, msg_ollama = check_ollama_reachable(ollama_url)
-    if not ok_ollama:
-        failures.append(msg_ollama)
+    settings = _settings(Path(root))
+    if settings.get("settingRoutingPolicy") != "nvidia_only":
+        ok_ollama, msg_ollama = check_ollama_reachable(ollama_url or _ollama_url(settings))
+        if not ok_ollama:
+            failures.append(msg_ollama)
 
     return (1 if fatal else 0), failures
 

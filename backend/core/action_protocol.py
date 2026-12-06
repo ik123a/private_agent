@@ -4,6 +4,13 @@ import xml.etree.ElementTree as ET
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+PLAN_INSTRUCTION = (
+    'Work as a read-only planner. If the goal asks to inspect a file and its contents '
+    'are missing from the observations and selected workspace excerpts, your next response must request a workspace '
+    'inspection tool. Finish once the requested evidence is available. Use it to propose '
+    'steps, assumptions, and verification checks. Do not perform the proposed work.'
+)
+
 
 class Action(BaseModel):
     model_config = ConfigDict(extra='forbid')

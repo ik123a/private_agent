@@ -2,9 +2,10 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync('frontend/app.js','utf8'),html=fs.readFileSync('frontend/index.html','utf8');
 test('service worker activation never reloads an active workspace automatically',()=>{
   const fragment=html.match(/^        navigator\.serviceWorker\.addEventListener\('controllerchange',[\s\S]*?^        \}\);/m);
-  assert.ok(fragment);let callback,reloads=0;
-  vm.runInNewContext(fragment[0],{navigator:{serviceWorker:{addEventListener:(name,fn)=>callback=fn}},window:{location:{reload:()=>reloads++}},showUpdateToast(){},refreshing:false});
-  callback();assert.equal(reloads,0);
+  assert.ok(fragment);let callback,reloads=0,notices=0;
+  vm.runInNewContext(fragment[0],{navigator:{serviceWorker:{addEventListener:(name,fn)=>callback=fn}},window:{location:{reload:()=>reloads++}},showUpdateToast(){notices++;},hadController:false,refreshing:false});
+  callback();assert.equal(notices,0);
+  callback();assert.equal(notices,1);assert.equal(reloads,0);
 });
 test('entry document retains local security and durable workspace/artifact integration',()=>{
   for(const asset of ['security.js','workspace.js','activity-state.js','activity.js','shell.js','artifact-chat.js','artifact-panel.js','vendor/purify.min.js','vendor/marked.umd.js','atelier.css','workspace.css','artifact.css'])assert.ok(html.includes('"'+asset+'"'),asset+' missing');

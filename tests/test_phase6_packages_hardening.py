@@ -66,11 +66,13 @@ class Phase6PackagesAndHardeningTests(unittest.TestCase):
         ws.mkdir()
         (ws / "sample.txt").write_text("line1\n", encoding="utf-8")
         reg = ToolRegistry(ws, hermes_tools_enabled=True)
+        reg.windows_desktop_enabled = True
 
         rea_store = ReaStore(self.root / "rea.sqlite3")
         case = rea_store.create_case(title="Invariant", target_path="sample.txt")
 
         sample_args = {
+            "open_windows_app": {"app": "notepad"},
             "write_file": {"path": "new.txt", "content": "ok"},
             "patch_file": {"path": "sample.txt", "old_text": "line1", "new_text": "line2"},
             "memory_manage": {"action": "add", "target": "memory", "content": "Remember fact"},

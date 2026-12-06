@@ -16,3 +16,15 @@ Private Agent incorporates architectural concepts, protocol patterns, and UX des
 - **Source**: https://github.com/morluto/rea (`https://rea.tools`)
 - **License**: MIT License
 - **Attribution**: Guides Private Agent's evidence-first reverse-engineering MCP toolset architecture and safety boundaries.
+
+## Provider logos
+
+The model picker uses locally bundled logos. Lobe Icons assets are pinned to
+commit `4ebfe28613454d2b6e71f7d40c44286d6624a155` and are distributed with
+[the MIT notice](frontend/icons/LOBE-ICONS-LICENSE.txt). Source
+[repository](https://github.com/lobehub/lobe-icons/tree/4ebfe28613454d2b6e71f7d40c44286d6624a155/packages/static-svg/icons).
+
+The Fastino, Thinking Machines Lab, and BigCode marks identify their respective
+providers and come from their [official site](https://fastino.ai),
+[official site](https://thinkingmachines.ai), and
+[organization profile](https://github.com/bigcode-project), respectively.

@@ -53,6 +53,8 @@ def main():
                 if process.poll() is not None:raise RuntimeError('Temporary F1 app startup failed')
                 time.sleep(.2)
             else:raise RuntimeError('Temporary F1 startup timeout')
+            screenshots = Path(os.getenv('PRIVATE_AGENT_TEST_SCREENSHOTS', ROOT / 'docs/screenshots'))
+            screenshots.mkdir(parents=True, exist_ok=True)
             with sync_playwright() as p:
                 browser=p.chromium.launch(channel='msedge',headless=True)
                 context=browser.new_context(viewport={'width':1440,'height':1000},service_workers='block',accept_downloads=True)
@@ -88,7 +90,7 @@ def main():
                         assert dialog.locator('script,iframe,object').count()==0
                         assert not page.evaluate('Boolean(window.__artifactExecuted)')
                         box=dialog.bounding_box();assert box['x']>=0 and box['x']+box['width']<=width+.5,box
-                        page.screenshot(path=str(ROOT/f'docs/screenshots/f1-source-{theme}-{width}.png'),full_page=True)
+                        page.screenshot(path=str(screenshots/f'f1-source-{theme}-{width}.png'),full_page=True)
                         page.keyboard.press('Escape');page.locator('#artifactSourceReview').wait_for(state='detached')
                 page.set_viewport_size({'width':1440,'height':1000})
                 page.locator('#chatActivityHost').get_by_role('button',name='Approve action',exact=True).click()

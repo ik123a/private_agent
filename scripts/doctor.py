@@ -137,7 +137,7 @@ def check_sqlite_schemas(data_dir: Path) -> CheckResult:
         if not db_file.is_file():
             continue
         try:
-            conn = sqlite3.connect(f"file:{db_file}?mode=ro", uri=True, timeout=3)
+            conn = sqlite3.connect(db_file.resolve().as_uri() + '?mode=ro', uri=True, timeout=3)
             try:
                 integrity = conn.execute("PRAGMA quick_check").fetchone()
                 if not integrity or integrity[0] != "ok":

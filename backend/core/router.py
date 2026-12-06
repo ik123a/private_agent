@@ -5,7 +5,8 @@ import ipaddress
 from urllib.parse import urlsplit
 from typing import List, Dict, Any, Optional
 from dotenv import load_dotenv
-from backend.core.credentials import load_settings
+from backend.core.credentials import load_settings, nvidia_base_url
+from backend.core.provider_policy import DEFAULT_NVIDIA_CHAT_MODEL
 
 load_dotenv()
 
@@ -17,6 +18,10 @@ class RateLimitError(Exception):
         super().__init__(self.message)
 
 
+class NvidiaAuthorizationError(ValueError):
+    """NVIDIA refused credentials or access to this model."""
+
+
 def _check_provider_response(response, provider):
     """Keep provider response bodies out of exceptions and recovery logs."""
     if response.status_code == 429:
@@ -26,22 +31,21 @@ def _check_provider_response(response, provider):
         except (TypeError, ValueError, OverflowError):
             delay = None
         raise RateLimitError(f"{provider} rate limit exceeded (429)", delay)
+    if provider == "NVIDIA" and response.status_code in (401, 403):
+        raise NvidiaAuthorizationError(
+            f"NVIDIA denied this model request (HTTP {response.status_code}). "
+            "Check the NVIDIA API key and model access in Settings."
+        )
     if response.status_code != 200:
         raise ValueError(f"{provider} request failed (HTTP {response.status_code})")
 
-# Standard catalog of live 2026 NVIDIA NIMs models (1M-context frontier & fast chat lineup)
-DEFAULT_NVIDIA_CHAT_MODEL = "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
-
-_NON_CHAT_NVIDIA_MARKERS = (
-    "embed",
-    "nvclip",
-    "gliner2-pii",
-    "content-safety",
-    "nemoguard",
-    "safety-guard",
-    "synthetic-video-detector",
-    "ising-calibration",
-)
+_NVIDIA_SPECIALIZED_MODELS = {
+    "Embedding": ("embed", "nvclip"),
+    "Safety": ("content-safety", "nemoguard", "safety-guard", "synthetic-video-detector", "gliner2-pii"),
+    "Reranking": ("rerank",),
+    "Translation": ("riva-translate",),
+    "Calibration": ("ising-calibration",),
+}
 
 NVIDIA_NIMS_DEFAULT_CATALOG = [
     # 1M Context Window Models (1,048,576 tokens)
@@ -86,13 +90,73 @@ def get_model_context_window(model_id: str) -> int:
         return 32768
     return 131072
 
+def _nvidia_catalog_rows(rows):
+    # Keep every advertised model, including entries the chat cannot run.
+    presets = {model["id"]: model for model in NVIDIA_NIMS_DEFAULT_CATALOG}
+    discovered = {}
+    for row in rows:
+        native_id = row.get("id") if isinstance(row, dict) else None
+        if not isinstance(native_id, str) or not native_id.strip():
+            continue
+        model_id = f"nvidia/{native_id}"
+        if model_id in discovered:
+            continue
+        preset = presets.get(model_id, {})
+        owner, separator, short_name = native_id.partition("/")
+        model_type = str(row.get("model_type") or "").lower()
+        search = f"{native_id.lower()} {model_type}"
+        specialty = next(
+            (label for label, markers in _NVIDIA_SPECIALIZED_MODELS.items()
+             if any(marker in search for marker in markers)),
+            None,
+        )
+        tokens = row.get("context_window")
+        if type(tokens) is not int or tokens <= 0:
+            tokens = preset.get("context_window")
+        context = "1M" if tokens and tokens >= 1_000_000 else f"{max(1, tokens // 1024)}k" if tokens else None
+        discovered[model_id] = {
+            **preset,
+            "id": model_id,
+            "name": preset.get("name") or (short_name if separator else owner),
+            "provider": owner if separator else row.get("owned_by") or "nvidia",
+            "context": context,
+            "context_window": tokens,
+            "specialty": specialty,
+            "chat_selectable": specialty is None,
+            "discovery": "live",
+        }
+    return sorted(discovered.values(), key=lambda model: (model["id"] not in presets, model["id"]))
+
+
+async def _discover_nvidia_models(config):
+    key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia')
+    if not key:
+        return None, 'missing_key'
+    try:
+        url = f'{nvidia_base_url(config)}/models'
+    except (PermissionError, ValueError):
+        return None, 'untrusted_endpoint'
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(url, headers={'Authorization': f'Bearer {key}'}, timeout=8.0)
+        if response.status_code in (401, 403):
+            return None, 'denied'
+        if response.status_code == 200:
+            payload = response.json()
+            rows = payload.get('data') if isinstance(payload, dict) else None
+            if isinstance(rows, list):
+                return _nvidia_catalog_rows(rows), 'live'
+    except (httpx.HTTPError, ValueError):
+        pass
+    return None, 'unavailable'
+
+
 class ModelRouter:
     """
     Advanced Model Router supporting NVIDIA NIMs, OpenAI, Anthropic, Ollama, and Custom endpoints.
     Handles multimodal vision inputs, NeMo Retriever embeddings/reranking, and automated fallback.
     """
     def __init__(self):
-        self.nvidia_key = os.getenv("NVIDIA_API_KEY")
         self.openai_key = os.getenv("OPENAI_API_KEY")
         self.anthropic_key = os.getenv("ANTHROPIC_API_KEY")
 
@@ -100,58 +164,29 @@ class ModelRouter:
         return load_settings()
 
     async def get_available_models(self) -> List[Dict[str, Any]]:
+        return (await self.get_model_catalog())['models']
+
+    async def get_model_catalog(self) -> Dict[str, Any]:
         config = self._get_config()
         external_allowed = config.get('settingRoutingPolicy', 'local_only') in {'balanced','nvidia_only','selected_model','custom_chain'}
-        nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia') or self.nvidia_key
         openai_key = config.get("settingKeyOpenai") or self.openai_key or os.getenv("OPENAI_API_KEY")
         anthropic_key = config.get("settingKeyAnthropic") or self.anthropic_key or os.getenv("ANTHROPIC_API_KEY")
         custom_key = config.get("settingKeyCustom")
 
         models = []
+        nvidia_status = 'disabled'
 
-        # 1. Fetch Dynamic NVIDIA Models from /models endpoint or use default catalog
-        if nvidia_key and external_allowed:
-            dynamic_fetched = []
-            try:
-                nvidia_base = config.get("settingBaseNvidia") or "https://integrate.api.nvidia.com/v1"
-                url = f"{nvidia_base.rstrip('/')}/models"
-                headers = {"Authorization": f"Bearer {nvidia_key}"}
-                async with httpx.AsyncClient() as client:
-                    response = await client.get(url, headers=headers, timeout=5.0)
-                    if response.status_code == 200:
-                        data = response.json()
-                        for m in data.get("data", []):
-                            model_id = m.get("id")
-                            if not model_id or any(marker in model_id.lower() for marker in _NON_CHAT_NVIDIA_MARKERS):
-                                continue
-                            owned_by = m.get("owned_by") or (model_id.split("/")[0] if "/" in model_id else "nvidia")
-                            ctx_tokens = m.get("context_window") or get_model_context_window(f"nvidia/{model_id}")
-                            ctx_label = "1M" if ctx_tokens >= 1_000_000 else f"{max(1, ctx_tokens // 1024)}k"
-                            dynamic_fetched.append({
-                                "id": f"nvidia/{model_id}",
-                                "name": model_id.split("/")[-1].replace("-", " ").title() + (" (1M)" if ctx_tokens >= 1_000_000 else ""),
-                                "provider": owned_by,
-                                "cost": "medium",
-                                "context": ctx_label,
-                                "context_window": ctx_tokens,
-                            })
-            except Exception as e:
-                print(f"Notice: Dynamic NVIDIA model query failed, using built-in catalog ({e})")
-
-            # Merge dynamic and catalog (prioritizing catalog metadata)
-            seen_ids = set()
-            for cat_model in NVIDIA_NIMS_DEFAULT_CATALOG:
-                models.append(cat_model)
-                seen_ids.add(cat_model["id"])
-            for dyn_model in dynamic_fetched:
-                if dyn_model["id"] not in seen_ids:
-                    models.append(dyn_model)
-                    seen_ids.add(dyn_model["id"])
-        else:
-            models.extend(NVIDIA_NIMS_DEFAULT_CATALOG)
+        if external_allowed:
+            nvidia_models, nvidia_status = await _discover_nvidia_models(config)
+            if nvidia_models is None:
+                nvidia_models = [
+                    {**model, "discovery": "fallback"}
+                    for model in NVIDIA_NIMS_DEFAULT_CATALOG
+                ]
+            models.extend(nvidia_models)
 
         if config.get('settingRoutingPolicy') == 'nvidia_only':
-            return models
+            return {'models': models, 'nvidia_catalog_status': nvidia_status}
 
         # 2. OpenAI Models
         if openai_key or config.get("settingBaseOpenai"):
@@ -174,7 +209,7 @@ class ModelRouter:
         ollama_base = config.get("settingBaseOllama") or "http://localhost:11434"
         parsed_local = urlsplit(ollama_base)
         if not external_allowed and parsed_local.hostname not in ('localhost', '127.0.0.1', '::1'):
-            return []
+            return {'models': [], 'nvidia_catalog_status': nvidia_status}
         try:
             async with httpx.AsyncClient() as client:
                 resp = await client.get(f"{ollama_base.rstrip('/')}/api/tags", timeout=3.0)
@@ -196,7 +231,8 @@ class ModelRouter:
         if custom_key or config.get("settingBaseCustom"):
             models.append({"id": "custom/default-custom-model", "name": "Custom OpenAI-Compatible", "provider": "custom", "type": "custom", "cost": "unknown", "context": "128k"})
 
-        return models if external_allowed else [model for model in models if model['id'].startswith('ollama/')]
+        return {'models': models if external_allowed else [model for model in models if model['id'].startswith('ollama/')],
+                'nvidia_catalog_status': nvidia_status}
 
     async def call_model(
         self,
@@ -206,7 +242,8 @@ class ModelRouter:
         system_instruction: Optional[str] = None,
         max_tokens: int = 4096,
         temperature: float = 0.2,
-        routing_policy: Optional[str] = None
+        routing_policy: Optional[str] = None,
+        response_schema: Optional[dict] = None,
     ) -> str:
         """
         Unified model dispatcher with multimodal support and provider parsing.
@@ -273,7 +310,8 @@ class ModelRouter:
                 images=images,
                 system_instruction=system_instruction,
                 max_tokens=max_tokens,
-                temperature=temperature
+                temperature=temperature,
+                **({'response_schema': response_schema} if response_schema is not None else {})
             )
         elif model_id.startswith("custom/"):
             api_model_name = model_id[7:]
@@ -297,12 +335,11 @@ class ModelRouter:
         temperature: float = 0.2
     ) -> str:
         config = self._get_config()
-        nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia') or self.nvidia_key
+        nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia')
         if not nvidia_key:
             raise ValueError("NVIDIA_API_KEY not configured. Please add your key in Settings or .env file.")
 
-        nvidia_base = config.get("settingBaseNvidia") or "https://integrate.api.nvidia.com/v1"
-        url = f"{nvidia_base.rstrip('/')}/chat/completions"
+        url = f"{nvidia_base_url(config)}/chat/completions"
         headers = {
             "Authorization": f"Bearer {nvidia_key}",
             "Content-Type": "application/json"
@@ -310,11 +347,11 @@ class ModelRouter:
 
         # Normalize legacy/shorthand model identifiers to active 1M-context NIM models
         api_model = model_name
-        if model_name in ["nemotron-lightning", "nemotron-3.5-lightning", "llama-3.1-8b", "meta/llama-3.1-8b", "meta/llama-3.1-8b-instruct"]:
+        if model_name in ["nemotron-lightning", "nemotron-3.5-lightning", "llama-3.1-8b"]:
             api_model = "nvidia/nemotron-3.5-lightning-30b-a3b"
-        elif model_name in ["nemotron-ultra", "nemotron-3-ultra", "llama-3.3-70b", "meta/llama-3.3-70b", "meta/llama-3.3-70b-instruct"]:
+        elif model_name in ["nemotron-ultra", "nemotron-3-ultra", "llama-3.3-70b"]:
             api_model = "nvidia/nemotron-3-ultra-550b-a55b"
-        elif model_name in ["deepseek-r1", "deepseek-ai/deepseek-r1"]:
+        elif model_name == "deepseek-r1":
             api_model = "nvidia/nemotron-3-ultra-550b-a55b"
         elif model_name in ["kimi-k3.1-pro", "kimi"]:
             api_model = "moonshotai/kimi-k3.1-pro"
@@ -441,7 +478,8 @@ class ModelRouter:
         images: Optional[List[str]] = None,
         system_instruction: Optional[str] = None,
         max_tokens: int = 4096,
-        temperature: float = 0.2
+        temperature: float = 0.2,
+        response_schema: Optional[dict] = None,
     ) -> str:
         config = self._get_config()
         ollama_base = config.get("settingBaseOllama") or "http://localhost:11434"
@@ -458,6 +496,10 @@ class ModelRouter:
             "temperature": temperature,
             "max_tokens": max_tokens
         }
+        if response_schema is not None:
+            payload["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "workspace_plan_action", "schema": response_schema,
+            }}
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=90.0)

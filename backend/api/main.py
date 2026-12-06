@@ -1,6 +1,7 @@
 import datetime
 import os
 import re
+import sys
 import uuid
 from typing import List, Optional, Literal
 
@@ -169,8 +170,7 @@ async def health_check():
 @app.get("/api/models")
 async def get_models():
     """Returns available models from the Model Router."""
-    models = await router.get_available_models()
-    return {"models": models}
+    return await router.get_model_catalog()
 
 SETTINGS_PATH = str(DATA_DIR / 'settings.json')
 
@@ -967,4 +967,10 @@ if os.path.exists(frontend_dir):
     app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8002)
+    if sys.argv[1:] == ['--desktop']:
+        from backend.api.windows_desktop import serve_desktop
+
+        serve_desktop(uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8002)),
+                      run_engine.registry)
+    else:
+        uvicorn.run(app, host="127.0.0.1", port=8002)

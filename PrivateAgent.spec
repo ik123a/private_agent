@@ -12,7 +12,7 @@ a = Analysis(
     [str(ROOT / 'backend' / 'api' / 'main.py')],
     pathex=[str(ROOT)],
     binaries=[],
-    datas=resource_files(ROOT),
+    datas=resource_files(ROOT) + [(str(ROOT / 'scripts' / 'windows_tray.ps1'), 'scripts')],
     hiddenimports=['uvicorn', 'uvicorn.logging', 'uvicorn.loops.auto',
                    'uvicorn.protocols.http.auto', 'uvicorn.protocols.websockets.auto',
                    'uvicorn.lifespan.on', 'fastapi', 'chromadb', 'imageio_ffmpeg'],

@@ -7,6 +7,16 @@ from backend.core.router import ModelRouter, RateLimitError
 
 
 class RouterPolicyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_discovered_nvidia_model_id_is_used_without_rewriting(self):
+        router = ModelRouter()
+        model = 'meta/llama-3.1-8b-instruct'
+        client = AsyncMock()
+        client.post.return_value = httpx.Response(200, json={'choices': [{'message': {'content': 'ok'}}]})
+        with patch.object(router, '_get_config', return_value={'settingKeyNvidia': 'test-only-key'}), patch('backend.core.router.httpx.AsyncClient') as factory:
+            factory.return_value.__aenter__.return_value = client
+            self.assertEqual(await router._call_nvidia('test prompt', model), 'ok')
+        self.assertEqual(client.post.await_args.kwargs['json']['model'], model)
+
     async def test_settings_loader_is_shared_with_vault(self):
         with patch('backend.core.router.load_settings', return_value={'settingKeyOpenai': 'vault-key'}) as load:
             self.assertEqual(ModelRouter()._get_config(), {'settingKeyOpenai': 'vault-key'})
@@ -47,6 +57,20 @@ class RouterPolicyTests(unittest.IsolatedAsyncioTestCase):
                 await router.call_model('p', 'ollama/a', routing_policy='local_only')
             with self.assertRaises(ValueError):
                 await router.call_model('p', 'ollama/a', routing_policy='typo')
+
+    async def test_ollama_includes_structured_output_only_when_requested(self):
+        router = ModelRouter()
+        response = httpx.Response(200, json={'choices': [{'message': {'content': '{"final":"A plan"}'}}]})
+        client = AsyncMock()
+        client.post.return_value = response
+        schema = {'type': 'object', 'required': ['final'], 'properties': {'final': {'type': 'string'}}}
+        with patch.object(router, '_get_config', return_value={}), patch('backend.core.router.httpx.AsyncClient') as factory:
+            factory.return_value.__aenter__.return_value = client
+            await router.call_model('Plan using supplied context', 'ollama/test', response_schema=schema)
+            structured = client.post.await_args.kwargs['json']['response_format']
+            self.assertEqual(structured['json_schema']['schema'], schema)
+            await router.call_model('Ordinary chat', 'ollama/test')
+            self.assertNotIn('response_format', client.post.await_args.kwargs['json'])
 
     async def test_provider_http_errors_do_not_expose_body(self):
         router = ModelRouter()

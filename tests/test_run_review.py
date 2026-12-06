@@ -43,6 +43,19 @@ def test_context_retains_goal_and_valid_json_after_large_read():
         assert json.loads(context)['goal'] == run['goal']
 
 
+def test_context_bounds_nested_evidence_and_keeps_small_continuation_fields(tmp_path):
+    store = RunStore(tmp_path / 'runs.sqlite3')
+    run = store.create('Inspect output', 'ollama/test')
+    output = {'data': {'lines': ['雪\\' * 3000] * 40}, 'next_offset': 3000, 'context_truncated': False}
+    run['observations'] = [{'output': output}]
+    engine = RunEngine(store, ToolRegistry(tmp_path), None)
+    projected = json.loads(engine._context(run))['observations'][0]['output']
+    assert len(json.dumps(projected, ensure_ascii=True)) <= 4096
+    assert projected['context_truncated'] is True
+    assert projected['next_offset'] == 3000
+    assert run['observations'][0]['output'] == output
+
+
 def test_delayed_approval_does_not_authorize_next_action():
     async def reproduce():
         with tempfile.TemporaryDirectory() as tmp:

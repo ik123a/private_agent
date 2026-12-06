@@ -206,6 +206,72 @@ python -m venv .venv
 
 `Start_Agent.bat` resolves Python in strict order: `.venv\Scripts\python.exe`, then `py -3.10`, then `python` on `PATH`, auto-creating `data/` before running `scripts/preflight.py` (or `scripts/doctor.py --doctor` when `--doctor` is passed). `.env` is loaded automatically in `backend/core/paths.py` (`override=False`) before any runtime path, token, or feature flag (`PRIVATE_AGENT_DATA_DIR`, `PRIVATE_AGENT_WORKSPACE`, `PRIVATE_AGENT_API_TOKEN`, `PRIVATE_AGENT_ARTIFACTS_ENABLED`, `PRIVATE_AGENT_PREVIEWS_ENABLED`, `PRIVATE_AGENT_ALLOW_HOST_COMMANDS`) is read, without overriding explicit shell variables. No dependency installation occurs automatically during startup or build.
 
+### Desktop mode
+
+Run `.\Start_Agent.bat --desktop` with port 8002 free. The notification-area
+icon opens the browser workspace. Use **Ctrl+Alt+Space** or double-click the
+icon. The icon menu still works if another application owns the shortcut.
+**Exit Private Agent** shuts down the local server. Start desktop mode manually
+when you need it.
+
+Use **Agent Workspace → Start run** or the terminal assistant to ask the
+configured model to open Calculator, Notepad, or File Explorer. Approve the
+specific app in the pending action. The launch receipt records whether Windows
+accepted the process launch. Window visibility depends on the Windows session.
+
+### Terminal mode
+
+With the server running, use `.\Start_Agent.bat --terminal` from a second terminal.
+It defaults to NVIDIA Nemotron and uses the server's `NVIDIA_API_KEY` or saved
+NVIDIA credential. Pass `--model` to select another NVIDIA model. Each entered
+task starts its own durable run. Approval requires typing `yes` for the displayed action.
+`/follow ID`, `/resume ID`, and `/cancel ID` control saved runs. During a run,
+Ctrl+C detaches the terminal from that run. Use `/quit` to close the terminal
+client. The terminal uses the same local session endpoint as the browser.
+
+### Draft a plan
+
+Choose **Plan** in Agent Workspace or type `/plan GOAL` in the terminal. The
+model can inspect permitted workspace files and return proposed steps. Pending
+actions that would make changes are blocked in Plan mode. On a completed plan,
+**Use plan** copies the goal and proposed steps into an editable Run draft.
+**Start run** submits that draft as a separate task with its own approvals.
+For scripts, pass `--mode plan` to `Start_Agent.bat --cli run --goal "…"`.
+
+### Include workspace files
+
+In **Workspace files**, browse the server's workspace or enter a relative path.
+A task captures the first 1,000 characters of up to four UTF-8 files and keeps
+those excerpts when it resumes. Open **Workspace evidence** beside the result
+in Chat or Agent Workspace to inspect the captured text and its SHA-256 digest.
+Select **Allow workspace content to selected providers** before submitting
+files to a cloud model.
+
+In the terminal, use `/file PATH` to add a file to the next task and `/files`
+or `/clear-files` to review or clear the selection. For scripted runs, repeat
+`--workspace-file PATH` for each file. Pass `--allow-workspace-content` with
+the selected cloud model and routing policy when the task needs cloud access.
+Use `/evidence ID` to inspect the contents captured for a saved run.
+
+### Branch a saved task
+
+Choose **Branch task** on a saved task to open a draft with its goal. Edit the
+draft and submit it to start a new run. The new run links to its source and
+starts with fresh approvals and tool state. **Use plan** also records its source.
+In the terminal, use `/branch ID GOAL` or pass `--from-run ID` to the scripted
+run command. **View source task** opens the source from a branch.
+
+After a restart, workspace inspections with a matching interrupted receipt
+can resume explicitly. If a tool's effect is uncertain, open **Inspect
+unresolved tool action** to see the tool and its arguments in the workspace.
+The terminal prints the same information on a blocked task.
+
+### Find a task or command
+
+Press **Ctrl+K** or **Cmd+K** to search commands and the latest 100 tasks by
+goal, run ID, mode, or status. Use the arrow keys to select a result and
+**Enter** to open it. Opening a task shows its saved activity.
+
 To run `doctor.py` directly with JSON output:
 
 ```powershell
@@ -223,11 +289,18 @@ Default model traffic is local-only. Configure Ollama and enter its actual
 installed model identifier (ollama/your-model) in Agent Workspace. The example
 llama3.2 is not downloaded or guaranteed installed by this project.
 
-Selecting Allow selected cloud model in the workspace privacy selector saves
-balanced routing, allowing configured cloud models and explicitly requested
-web/media features. No implicit cloud fallback occurs. API run requests may
-specify fallback_models explicitly; local-only runs accept Ollama IDs only.
+In Agent Workspace, **Routing for this task** controls the current draft.
+Choose **Save as default** to also change the routing default used by Chat and
+new tasks. A new run asks for its own workspace disclosure permission. API run
+requests may specify fallback models explicitly. Local-only runs accept Ollama
+IDs only.
 Provider availability and advertised catalog metadata are not benchmark results.
+
+The browser and terminal load full arguments for the pending action before
+offering approval. Long or multiline input appears in a scrollable preview.
+Artifact requests use **Review source** in the browser.
+Filter **Task history** by **Needs approval**, **In progress**, or **Blocked**
+to find tasks that need attention.
 
 Set PRIVATE_AGENT_WORKSPACE to choose the permitted filesystem root. New-file
 writes require approval and cannot overwrite files. Protected application state,

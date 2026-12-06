@@ -32,6 +32,54 @@ class PrivacyTests(unittest.IsolatedAsyncioTestCase):
                     ['http://localhost:11434/api/tags'],
                 )
 
+    async def test_nvidia_live_catalog_preserves_specialized_models(self):
+        config = {"settingRoutingPolicy": "nvidia_only", "settingKeyNvidia": "test-only-key"}
+        client = AsyncMock()
+        client.get.return_value = httpx.Response(200, json={"data": [
+            {"id": "nvidia/fixture-embed-v1"},
+            {"id": "moonshotai/fixture-chat", "owned_by": "nvidia", "context_window": 1048576},
+            {"id": "moonshotai/fixture-chat"},
+        ]})
+        with patch.object(self.router_module, "load_settings", return_value=config), patch.object(self.router_module.httpx, "AsyncClient") as factory:
+            factory.return_value.__aenter__.return_value = client
+            catalog = await self.router_module.ModelRouter().get_model_catalog()
+        self.assertEqual(catalog['nvidia_catalog_status'], 'live')
+        models = catalog['models']
+        by_id = {model["id"]: model for model in models}
+        self.assertEqual(set(by_id), {"nvidia/nvidia/fixture-embed-v1", "nvidia/moonshotai/fixture-chat"})
+        self.assertFalse(by_id["nvidia/nvidia/fixture-embed-v1"]["chat_selectable"])
+        self.assertEqual(by_id["nvidia/nvidia/fixture-embed-v1"]["specialty"], "Embedding")
+        self.assertEqual(by_id["nvidia/moonshotai/fixture-chat"]["provider"], "moonshotai")
+        self.assertEqual(by_id["nvidia/moonshotai/fixture-chat"]["context"], "1M")
+        self.assertTrue(all(model["discovery"] == "live" for model in models))
+
+    async def test_nvidia_catalog_reports_denial_and_blocks_untrusted_urls(self):
+        config = {'settingRoutingPolicy': 'nvidia_only', 'settingKeyNvidia': 'test-only-key'}
+        client = AsyncMock()
+        client.get.return_value = httpx.Response(403, json={'detail': 'private provider details'})
+        with patch.object(self.router_module, 'load_settings', return_value=config), patch.object(self.router_module.httpx, 'AsyncClient') as factory:
+            factory.return_value.__aenter__.return_value = client
+            router = self.router_module.ModelRouter()
+            catalog = await router.get_model_catalog()
+            self.assertEqual(catalog['nvidia_catalog_status'], 'denied')
+            self.assertTrue(all(model['discovery'] == 'fallback' for model in catalog['models']))
+            config['settingBaseNvidia'] = 'https://untrusted.invalid/v1'
+            catalog = await router.get_model_catalog()
+            self.assertEqual(catalog['nvidia_catalog_status'], 'untrusted_endpoint')
+            with self.assertRaises(PermissionError):
+                await router._call_nvidia('test prompt', 'test/model')
+            client.get.assert_awaited_once()
+            client.post.assert_not_awaited()
+
+    async def test_nvidia_authorization_error_is_actionable_and_sanitized(self):
+        rejection = httpx.Response(403, json={"detail": "private provider details"})
+        with patch.object(self.healing_module.router, "call_model", new_callable=AsyncMock) as call:
+            call.side_effect = lambda **_: self.router_module._check_provider_response(rejection, "NVIDIA")
+            with self.assertRaisesRegex(self.router_module.NvidiaAuthorizationError, "HTTP 403.*Settings") as raised:
+                await self.healing_module.HealingModule.invoke_with_healing("fixture")
+            self.assertNotIn("private provider details", str(raised.exception))
+            self.assertEqual(call.await_count, 1)
+
     async def test_local_catalog_blocks_remote_ollama_without_requests(self):
         config = {
             'settingRoutingPolicy': 'local_only',

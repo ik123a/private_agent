@@ -3,6 +3,7 @@ import ctypes
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 from backend.core.paths import DATA_DIR
 
 SECRET_FIELDS = {'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
@@ -10,6 +11,17 @@ SECRET_FIELDS = {'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
                  'discordBotToken', 'discordWebhook', 'slackSigningSecret',
                  'slackBotToken', 'composioApiKey', 'githubToken',
                  'linearToken', 'elevenlabsApiKey'}
+
+
+def nvidia_base_url(config):
+    base = (config.get('settingBaseNvidia') or 'https://integrate.api.nvidia.com/v1').rstrip('/')
+    parsed = urlsplit(base)
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment:
+        raise PermissionError('NVIDIA endpoint must be an HTTPS base URL without credentials.')
+    trusted = config.get('settingTrustedNvidiaEndpoints', [])
+    if parsed.hostname != 'integrate.api.nvidia.com' and (not isinstance(trusted, list) or base not in trusted):
+        raise PermissionError('Alternate NVIDIA endpoint requires explicit credential-destination authorization.')
+    return base
 
 
 class Blob(ctypes.Structure):

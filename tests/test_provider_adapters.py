@@ -8,11 +8,26 @@ import httpx
 
 from backend.core.providers import AdapterRequest, NvidiaAdapter, ProviderProtocolError
 from backend.core.capabilities import CapabilityRegistry, ModelCapabilities
-from backend.core.execution_model import ExecutionModel
+from backend.core.execution_model import ExecutionModel, recent_history
 from backend.core.runs import RunStore, RunEngine
 from backend.core.tool_registry import ToolRegistry
 from backend.core.healing import HealingModule
 from backend.core.provider_policy import check_provider_chain
+
+
+def test_provider_history_budget_keeps_tool_result_groups_intact():
+    def exchange(call_id, size):
+        call = {'id': call_id, 'type': 'function', 'function': {'name': 'read_file', 'arguments': '{}'}}
+        return [
+            {'role': 'assistant', 'tool_calls': [call]},
+            {'role': 'tool', 'tool_call_id': call_id, 'content': 'evidence' * size},
+        ]
+
+    recent = exchange('recent', 1)
+    large = exchange('large', 9000)
+    assert recent_history(large + recent) == recent
+    assert not recent_history(recent + large)
+    assert not recent_history(recent[1:])
 
 
 def reply(content=None, calls=None, reasoning=None):
