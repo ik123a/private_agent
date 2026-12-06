@@ -3874,8 +3874,6 @@ async function loadAllSettings(syncFromBackend = false) {
     if (autoUpdateChk) autoUpdateChk.checked = localStorage.getItem('settingAutoUpdate') === 'true';
 
     // Credentials
-    localStorage.removeItem('settingKeyNvidia');
-    
     const keyOpenai = document.getElementById('settingKeyOpenai');
     if (keyOpenai) keyOpenai.value = localStorage.getItem('settingKeyOpenai') || '';
     

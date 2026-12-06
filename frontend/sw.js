@@ -1,7 +1,7 @@
 // Private Agent Service Worker
 // PWA offline support, caching, and push notifications
 
-const CACHE_NAME = 'private-agent-workspace-v12';
+const CACHE_NAME = 'private-agent-workspace-v13';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

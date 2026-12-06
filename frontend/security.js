@@ -6,6 +6,8 @@
     const originalSet = Storage.prototype.setItem;
     const transient = new Map();
     const legacy = {};
+    // NVIDIA key replacement is explicit. A stale browser value must never be restored.
+    localStorage.removeItem('settingKeyNvidia');
     secretNames.forEach(key => {
         const value = originalGet.call(localStorage, key);
         if (value) legacy[key] = value;
