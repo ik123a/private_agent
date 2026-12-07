@@ -105,7 +105,7 @@ class PackagingTests(unittest.TestCase):
         for dependency in ("fastapi", "uvicorn", "chromadb", "requests", "pydantic", "httpx",
                            "python-dotenv", "PyYAML", "opencv-python", "numpy", "Pillow",
                            "imageio", "imageio-ffmpeg"):
-            self.assertRegex(requirements, r"(?m)^" + dependency + r">=.+,<.+$")
+            self.assertRegex(requirements, r"(?m)^" + dependency + r"(?:\[[^]]+\])?>=.+,<.+$")
         dev = (ROOT / "requirements-dev.txt").read_text()
         self.assertIn("-r requirements.txt", dev)
         self.assertIn("pytest>=", dev)

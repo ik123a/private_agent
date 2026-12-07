@@ -14,7 +14,7 @@ from backend.core.runs import RunStore, RunEngine, TERMINAL
 from backend.core.tool_registry import MAX_CONTEXT_FILES, ToolRegistry
 from backend.core.execution_model import ExecutionModel
 from backend.core.capabilities import ModelCapabilities
-from backend.core.provider_policy import check_provider_chain
+from backend.core.provider_policy import MAX_COMPLETION_TOKENS, check_provider_chain
 from backend.core.goal_acceptance import AcceptanceCheck
 
 run_router = APIRouter(prefix='/api/runs')
@@ -60,6 +60,8 @@ class RunRequest(BaseModel):
     allow_cross_provider_fallback: bool = False
     streaming: bool = True
     allow_provider_reasoning: bool = False
+    reasoning_effort: str | None = Field(default=None, max_length=8)
+    max_output_tokens: int | None = Field(default=None, strict=True, ge=1, le=MAX_COMPLETION_TOKENS)
     conversation_id:str | None=Field(default=None,max_length=128)
     allow_artifacts:bool=False
     allow_artifact_source_disclosure:bool=False

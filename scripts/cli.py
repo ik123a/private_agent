@@ -21,7 +21,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.core.paths import workspace_root  # noqa: E402
-from backend.core.provider_policy import DEFAULT_NVIDIA_CHAT_MODEL  # noqa: E402
+from backend.core.provider_policy import DEFAULT_NVIDIA_CHAT_MODEL, REASONING_EFFORTS  # noqa: E402
 
 
 def _http_call(method: str, path: str, body: dict[str, Any] | None = None, *,
@@ -227,6 +227,11 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--goal", required=True)
     p_run.add_argument("--model", default=DEFAULT_NVIDIA_CHAT_MODEL)
     p_run.add_argument("--policy")
+    p_run.add_argument("--reasoning-effort", choices=REASONING_EFFORTS,
+                       help="Explicit effort for a selected custom model")
+    p_run.add_argument("--max-output-tokens", type=int,
+                       help="Provider output-token cap for a selected custom model")
+    p_run.add_argument("--no-stream", action="store_true", help="Use a non-streamed provider response")
     p_run.add_argument("--mode", default="execute", choices=["execute", "plan"])
     p_run.add_argument("--from-run", type=UUID, help="Link the new task to a source run ID")
     p_run.add_argument("--workspace-file", action="append", default=[], help="Include a workspace-relative UTF-8 file")
@@ -250,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command in {"run", "terminal"} and args.policy is None:
-        args.policy = "local_only" if args.model.startswith("ollama/") else "nvidia_only"
+        provider = args.model.partition("/")[0]
+        args.policy = {"ollama": "local_only", "nvidia": "nvidia_only"}.get(provider, "selected_model")
 
     if args.command == "terminal":
         if args.direct or args.json:
@@ -302,6 +308,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "run":
         request = {"goal": args.goal, "model": args.model, "routing_policy": args.policy, "mode": args.mode}
+        if args.reasoning_effort is not None:
+            request["reasoning_effort"] = args.reasoning_effort
+        if args.max_output_tokens is not None:
+            request["max_output_tokens"] = args.max_output_tokens
+        if args.no_stream:
+            request["streaming"] = False
         if args.allow_workspace_content:
             request["allow_workspace_content"] = True
         if args.from_run is not None:

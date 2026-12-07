@@ -1,3 +1,4 @@
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,6 +21,11 @@ class ApiTests(unittest.TestCase):
     def test_settings_never_returns_key_and_preserves_it_on_empty_save(self):
         secret = 'test-private-key-for-api'
         response = self.client.post('/api/settings', json={'settingKeyNvidia':secret})
+        if os.name != 'nt':
+            self.assertEqual(response.status_code, 501)
+            self.assertNotIn(secret, response.text)
+            self.assertNotIn(secret, self.client.get('/api/settings').text)
+            return
         self.assertEqual(response.status_code, 200)
         public = self.client.get('/api/settings').json()
         self.assertNotIn(secret, str(public))
@@ -58,6 +64,19 @@ class ApiTests(unittest.TestCase):
         response = self.client.post('/api/runs', json={'goal':'synthetic', 'model':'nvidia/any/model',
             'routing_policy':'nvidia_only', 'fallback_models':['openai/other']})
         self.assertEqual(response.status_code, 400)
+
+    def test_explicit_completion_settings_are_persisted_and_disable_fallback(self):
+        request = {'goal': 'synthetic', 'model': 'custom/test-model', 'routing_policy': 'selected_model',
+                   'reasoning_effort': 'high', 'max_output_tokens': 2048, 'streaming': False}
+        with patch('backend.api.run_routes.engine.start') as start:
+            saved = self.client.post('/api/runs', json=request)
+            self.assertEqual(saved.status_code, 200)
+            self.assertEqual(saved.json()['reasoning_effort'], 'high')
+            self.assertEqual(saved.json()['max_output_tokens'], 2048)
+            self.assertFalse(saved.json()['streaming'])
+            denied = self.client.post('/api/runs', json={**request, 'fallback_models': ['custom/other']})
+            self.assertEqual(denied.status_code, 400)
+            start.assert_awaited_once()
 
     def test_capability_config_is_not_misrepresented_as_probe_evidence(self):
         record = {'provider':'nvidia','model_id':'synthetic/api', 'native_tool_calling':'supported',
