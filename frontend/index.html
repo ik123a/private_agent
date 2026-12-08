@@ -2,15 +2,46 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#121619">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#16130F">
     <meta name="description" content="A private, self-hosted AI workspace with agent capabilities">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Private Agent">
     <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='bg-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%230f172a'/><stop offset='100%25' stop-color='%231e1b4b'/></linearGradient><linearGradient id='shield-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23818cf8'/><stop offset='100%25' stop-color='%23c084fc'/></linearGradient><linearGradient id='accent-grad' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%2338bdf8'/><stop offset='100%25' stop-color='%2306b6d4'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23bg-grad)'/><path d='M16 5.5 C19 6.5 23.5 7.5 26 7.5 C26 15.5 21 21.5 16 26.5 C11 21.5 6 15.5 6 7.5 C8.5 7.5 13 6.5 16 5.5 Z' fill='url(%23shield-grad)'/><path d='M16 7.5 C18.5 8.5 22 9.5 24 9.5 C24 15.5 20 20.5 16 24.5 C12 20.5 8 15.5 8 9.5 C10 9.5 13.5 8.5 16 7.5 Z' fill='%230f172a'/><path d='M16 10.5 L20.5 19.5 H18 L16 15 L14 L19.5 H11.5 Z' fill='url(%23accent-grad)'/><circle cx='16' cy='12.5' r='1.5' fill='%2338bdf8'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='bg-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%2316130F'/><stop offset='100%25' stop-color='%23262019'/></linearGradient><linearGradient id='shield-grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23EED9A4'/><stop offset='100%25' stop-color='%238A6D3B'/></linearGradient><linearGradient id='accent-grad' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23EED9A4'/><stop offset='100%25' stop-color='%23BBA780'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23bg-grad)'/><path d='M16 5.5 C19 6.5 23.5 7.5 26 7.5 C26 15.5 21 21.5 16 26.5 C11 21.5 6 15.5 6 7.5 C8.5 7.5 13 6.5 16 5.5 Z' fill='url(%23shield-grad)'/><path d='M16 7.5 C18.5 8.5 22 9.5 24 9.5 C24 15.5 20 20.5 16 24.5 C12 20.5 8 15.5 8 9.5 C10 9.5 13.5 8.5 16 7.5 Z' fill='%2316130F'/><path d='M16 10.5 L20.5 19.5 H18 L16 15 L14 L19.5 H11.5 Z' fill='url(%23accent-grad)'/><circle cx='16' cy='12.5' r='1.5' fill='%23EED9A4'/></svg>">
     <title>Private Agent Workspace</title>
+    <script>
+    (function() {
+        try {
+            var raw = localStorage.getItem('private-agent-theme');
+            var theme = null;
+            if (raw) {
+                try {
+                    var parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.name === 'string') {
+                        theme = parsed.name.toLowerCase() === 'light' ? 'light' : 'dark';
+                    } else if (parsed && typeof parsed.bg === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.bg)) {
+                        var hex = parsed.bg.slice(1);
+                        var r = parseInt(hex.slice(0, 2), 16);
+                        var g = parseInt(hex.slice(2, 4), 16);
+                        var b = parseInt(hex.slice(4, 6), 16);
+                        theme = ((0.2126 * r + 0.7152 * g + 0.0722 * b) > 128) ? 'light' : 'dark';
+                    }
+                } catch (e) {
+                    theme = raw === 'light' ? 'light' : 'dark';
+                }
+            }
+            if (!theme) {
+                var legacy = localStorage.getItem('theme');
+                theme = legacy === 'light' ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+        } catch (e) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    })();
+    </script>
     <script>
     window.API_BASE = '';
     window.onerror = function(message, source, line) { console.error('Frontend error:', message, source, line); };
@@ -18,62 +49,83 @@
     </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="atelier-tokens.css">
+    <link rel="stylesheet" href="atelier-tokens.css?v=3">
     <link rel="stylesheet" href="workspace.css">
     <link rel="stylesheet" href="activity.css">
-    <link rel="stylesheet" href="atelier.css">
+    <link rel="stylesheet" href="atelier.css?v=38">
     <link rel="stylesheet" href="artifact.css">
     <link rel="stylesheet" href="hermes.css">
     <link rel="stylesheet" href="maus.css">
     <link rel="stylesheet" href="rea.css">
     <script src="vendor/marked.umd.js"></script>
     <script src="vendor/purify.min.js"></script>
-    <script src="security.js"></script>
+    <script src="security.js?v=23"></script>
 </head>
 <body class="dark-theme atelier">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="pa-logo-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#EED9A4"/>
+                <stop offset="0.52" stop-color="#BBA780"/>
+                <stop offset="1" stop-color="#8A6D3B"/>
+            </linearGradient>
+            <symbol id="pa-logo" viewBox="0 0 48 48">
+                <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#pa-logo-grad)"/>
+                <path d="M24 9.5 34.5 13.8V24c0 7-4.8 11.4-10.5 14.2C18.8 35.4 14 31 14 24V13.8Z" fill="#171310" opacity="0.94"/>
+                <path d="M24 23.5 24 16.8M24 23.5 29.9 26.9M24 23.5 18.1 26.9" stroke="#F5E7C6" stroke-width="1.7" stroke-linecap="round"/>
+                <circle cx="24" cy="23.5" r="3.1" fill="#F5E7C6"/>
+                <circle cx="24" cy="16.8" r="1.8" fill="#F5E7C6"/>
+                <circle cx="29.9" cy="26.9" r="1.8" fill="#F5E7C6"/>
+                <circle cx="18.1" cy="26.9" r="1.8" fill="#F5E7C6"/>
+            </symbol>
+            <symbol id="pa-swarm" viewBox="0 0 24 24">
+                <path d="M12 12 12 4.8M12 12 18.6 8.2M12 12 18.6 15.8M12 12 12 19.2M12 12 5.4 15.8M12 12 5.4 8.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+                <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
+                <circle cx="12" cy="4.8" r="1.8" fill="currentColor"/>
+                <circle cx="18.6" cy="8.2" r="1.8" fill="currentColor"/>
+                <circle cx="18.6" cy="15.8" r="1.8" fill="currentColor"/>
+                <circle cx="12" cy="19.2" r="1.8" fill="currentColor"/>
+                <circle cx="5.4" cy="15.8" r="1.8" fill="currentColor"/>
+                <circle cx="5.4" cy="8.2" r="1.8" fill="currentColor"/>
+            </symbol>
+        </defs>
+    </svg>
     <div class="app-container">
         <!-- Sidebar Navigation -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="workspaceSidebar">
             <div class="brand">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <i class="fa-solid fa-shield-halved"></i>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <svg class="brand-logo" aria-hidden="true" focusable="false"><use href="#pa-logo"></use></svg>
                     <span>Private Agent</span>
                 </div>
-                <button id="sidebarCollapseBtn" onclick="toggleSidebar(event)" title="Collapse Sidebar">
+                <button type="button" id="sidebarCollapseBtn" onclick="toggleSidebar(event)" title="Collapse sidebar" aria-controls="workspaceSidebar" aria-expanded="true">
                     <i class="fa-solid fa-angles-left"></i>
                 </button>
             </div>
             
             <div class="sidebar-content">
             <nav class="nav-menu">
-                <button type="button" class="nav-item" onclick="openAgentWorkspace()"><i class="fa-solid fa-list-check"></i><span>Agent Workspace</span></button>
-                <div class="nav-item active" data-tab="chat" onclick="switchTab('chat')">
-                    <i class="fa-solid fa-comments"></i> <span>Chat & Agent</span>
-                </div>
-                <div class="nav-item" data-tab="media-studio" onclick="switchTab('media-studio')">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Media Studio</span>
-                </div>
-                <div class="nav-item" data-tab="compare"  onclick="switchTab('compare')">
-                    <i class="fa-solid fa-code-compare"></i> <span>Model Compare</span>
-                </div>
-                <div class="nav-item" data-tab="orchestrator" onclick="switchTab('orchestrator')">
-                    <i class="fa-solid fa-microchip"></i> <span>Orchestration & Models</span>
-                </div>
-                <div class="nav-item" data-tab="documents" onclick="switchTab('documents')">
-                    <i class="fa-solid fa-file-lines"></i> <span>Documents</span>
-                </div>
-                <div class="nav-item" data-tab="notes-tasks" onclick="switchTab('notes-tasks')">
-                    <i class="fa-solid fa-clipboard-list"></i> <span>Notes & Tasks</span>
-                </div>
-                <div class="nav-item" data-tab="memory-skills" onclick="switchTab('memory-skills')">
-                    <i class="fa-solid fa-brain"></i> <span>Memory & Skills</span>
-                </div>
+                <button type="button" class="new-chat-btn" onclick="switchTab('chat'); newChat()" aria-label="New Chat" title="New Chat"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New chat</span></button>
+                <button type="button" class="nav-item active" data-tab="chat" onclick="switchTab('chat')" aria-label="Chat" title="Chat"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>Chat</span></button>
+                <button type="button" class="nav-item" onclick="openAgentWorkspace()" aria-label="Agent Workspace" title="Agent Workspace"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>Agent Workspace</span></button>
+                <details id="shellMoreNav" class="shell-nav-disclosure">
+                    <summary class="nav-item" aria-label="More" title="More"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>More</span><i class="fa-solid fa-chevron-down shell-nav-chevron" aria-hidden="true"></i></summary>
+                    <div id="shellSecondaryNav" class="shell-secondary-nav">
+                        <button type="button" class="nav-item" data-tab="media-studio" onclick="switchTab('media-studio')" aria-label="Media Studio" title="Media Studio"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Media Studio</span></button>
+                        <button type="button" class="nav-item" data-tab="compare" onclick="switchTab('compare')" aria-label="Model Compare" title="Model Compare"><i class="fa-solid fa-code-compare" aria-hidden="true"></i><span>Model Compare</span></button>
+                        <button type="button" class="nav-item" data-tab="orchestrator" onclick="switchTab('orchestrator')" aria-label="Orchestration &amp; Models" title="Orchestration &amp; Models"><i class="fa-solid fa-microchip" aria-hidden="true"></i><span>Orchestration &amp; Models</span></button>
+                        <button type="button" class="nav-item" data-tab="documents" onclick="switchTab('documents')" aria-label="Documents" title="Documents"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span>Documents</span></button>
+                        <button type="button" class="nav-item" data-tab="notes-tasks" onclick="switchTab('notes-tasks')" aria-label="Notes &amp; Tasks" title="Notes &amp; Tasks"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span>Notes &amp; Tasks</span></button>
+                        <button type="button" class="nav-item" data-tab="memory-skills" onclick="switchTab('memory-skills')" aria-label="Memory &amp; Skills" title="Memory &amp; Skills"><i class="fa-solid fa-brain" aria-hidden="true"></i><span>Memory &amp; Skills</span></button>
+                    </div>
+                </details>
             </nav>
 
             <!-- MausBot Contacts & Department Channels -->
+            <details id="shellTeams" class="shell-nav-disclosure shell-teams">
+                <summary class="nav-item" aria-label="Bots and rooms" title="Bots and rooms"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Bots &amp; rooms</span><i class="fa-solid fa-chevron-down shell-nav-chevron" aria-hidden="true"></i></summary>
             <div class="maus-roster-section" id="mausRosterSection">
                 <div class="maus-roster-header">
-                    <span>Bots &amp; Rooms</span>
                     <div class="maus-roster-actions">
                         <button type="button" class="maus-mini-btn" id="mausNewBotBtn" onclick="window.PrivateAgentMaus?.openOverlay('create')" title="New Bot or Channel"><i class="fa-solid fa-plus"></i></button>
                         <button type="button" class="maus-mini-btn" id="mausTriggersOpenBtn" onclick="window.PrivateAgentMaus?.openOverlay('triggers')" title="Triggers &amp; Webhooks"><i class="fa-solid fa-bolt"></i></button>
@@ -82,13 +134,11 @@
                 </div>
                 <div id="mausRosterList"></div>
             </div>
+            </details>
 
             <!-- Chat History Panel (only visible when in Chat Tab) -->
             <div class="chat-history-container" id="chatHistorySection">
-                <div class="history-header">Conversations</div>
-                <div class="new-chat-btn" onclick="newChat()">
-                    <i class="fa-solid fa-plus"></i> New Chat
-                </div>
+                <div class="history-header"><span>Conversations</span><button type="button" id="clearAllChatsBtn" class="history-clear-btn" title="Delete all conversations and start fresh">Clear all</button></div>
                 <div class="chat-history" id="chatHistoryList">
                     <div class="history-item active">Current Conversation</div>
                 </div>
@@ -96,14 +146,15 @@
 
             </div>
             <div class="sidebar-footers">
-                <div class="sidebar-footer" onclick="toggleTheme()">
-                    <i class="fa-solid fa-moon"></i> <span>Toggle Theme</span>
-                </div>
-                <div class="sidebar-footer" onclick="toggleSettings()">
-                    <i class="fa-solid fa-gear"></i> <span>Settings</span>
-                </div>
+                <button type="button" class="sidebar-footer" id="themeToggleBtn" onclick="toggleTheme()" aria-pressed="false">
+                    <i class="fa-solid fa-moon" aria-hidden="true"></i> <span>Toggle Theme</span>
+                </button>
+                <button type="button" class="sidebar-footer" id="settingsOpenBtn" onclick="toggleSettings()">
+                    <i class="fa-solid fa-gear" aria-hidden="true"></i> <span>Settings</span>
+                </button>
             </div>
         </aside>
+        <button type="button" id="sidebarBackdrop" aria-label="Close sidebar" tabindex="-1" onclick="toggleSidebar()"></button>
 
         <!-- Main Workspace Area -->
         <main class="main-content">
@@ -114,10 +165,10 @@
                 <header class="top-nav">
                     <div style="display:flex; align-items:center; gap:12px;">
                         <span style="font-weight:700; font-size:15px; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">
-                            <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-color, #10b981);"></i>
+                            <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--pa-accent);"></i>
                             NVIDIA Generative Studio
                         </span>
-                        <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:11px; padding:2px 8px; border-radius:12px;">
+                        <span class="badge pa-status-pill" style="background:var(--pa-accent-subtle); color:var(--pa-success); border:1px solid var(--pa-border); font-size:11px; padding:2px 8px; border-radius:12px;">
                             FLUX.1 & Cosmos 1.0
                         </span>
                     </div>
@@ -183,7 +234,7 @@
                                 <div style="font-size:12px; opacity:0.6; margin-top:4px;">Enter a prompt and click Generate to run NVIDIA NIM inference</div>
                             </div>
                             <div id="mediaLoadingIndicator" style="display:none; text-align:center; padding:40px;">
-                                <i class="fa-solid fa-circle-notch fa-spin" style="font-size:40px; color:var(--accent-color, #10b981); margin-bottom:16px;"></i>
+                                <i class="fa-solid fa-circle-notch fa-spin" style="font-size:40px; color:var(--pa-accent); margin-bottom:16px;"></i>
                                 <div style="font-weight:600; font-size:15px;" id="mediaLoadingStatus">Running NVIDIA NIM Inference...</div>
                                 <div style="font-size:12px; opacity:0.6; margin-top:6px;">This takes 5-15s for FLUX.1 images or 30-90s for Cosmos videos</div>
                             </div>
@@ -204,34 +255,38 @@
             <!-- SUBAGENT SWARM MONITOR DRAWER -->
             <div id="subagentDrawer" class="subagent-drawer" style="display:none;">
                 <div class="drawer-header">
-                    <div style="font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px;">
-                        <i class="fa-solid fa-network-wired" style="color:var(--accent-color, #10b981);"></i> Subagent Swarm Manager
+                    <div class="drawer-title">
+                        <span class="drawer-icon" aria-hidden="true"><svg class="drawer-icon-svg" focusable="false"><use href="#pa-swarm"></use></svg></span>
+                        <div class="drawer-title-texts">
+                            <h2 class="drawer-title-text">Subagent Swarm Manager</h2>
+                            <p class="drawer-subtitle">Durable child workers</p>
+                        </div>
                     </div>
-                    <button class="icon-btn" onclick="toggleSubagentDrawer()"><i class="fa-solid fa-xmark"></i></button>
+                    <button class="icon-btn drawer-close" onclick="toggleSubagentDrawer()" aria-label="Close subagent drawer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 </div>
                 <div class="drawer-content">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <span style="font-size:12px; opacity:0.7;">Durable delegation</span>
-                        <button class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="focusDelegationForm()" title="Delegate a report-only child from a paused run"><i class="fa-solid fa-plus"></i> Delegate</button>
+                    <div class="drawer-section-head">
+                        <span>Durable delegation</span>
+                        <button class="btn-primary drawer-delegate-btn" onclick="focusDelegationForm()" title="Delegate a report-only child from a paused run"><i class="fa-solid fa-plus" aria-hidden="true"></i> Delegate</button>
                     </div>
-                    <div id="subagentDelegationPanel" style="margin-bottom:14px;">
-                        <label for="subagentParentSelect" style="font-size:10px; opacity:0.6; display:block; margin-bottom:4px;">Paused parent run</label>
-                        <select id="subagentParentSelect" onchange="subagentParentChanged()" style="width:100%; font-size:11px; padding:5px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;"></select>
-                        <div id="subagentParentInfo" style="font-size:10px; opacity:0.6; margin:6px 0 8px;"></div>
-                        <input id="subagentRoleInput" type="text" maxlength="200" placeholder="Child role (e.g. reporter)" style="width:100%; box-sizing:border-box; font-size:11px; padding:5px; margin-bottom:6px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
-                        <textarea id="subagentGoalInput" rows="2" maxlength="20000" placeholder="Task for this child worker" style="width:100%; box-sizing:border-box; font-size:11px; padding:5px; margin-bottom:6px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;"></textarea>
-                        <div style="display:flex; gap:6px; margin-bottom:8px;">
-                            <label style="font-size:10px; opacity:0.6; flex:1;">Model calls
-                                <input id="subagentCallsInput" type="number" min="1" max="100" value="2" style="width:100%; box-sizing:border-box; font-size:11px; padding:4px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
+                    <div id="subagentDelegationPanel" class="pa-subagent-panel">
+                        <label class="drawer-label" for="subagentParentSelect">Paused parent run</label>
+                        <select id="subagentParentSelect" onchange="subagentParentChanged()"></select>
+                        <div id="subagentParentInfo" class="drawer-hint"></div>
+                        <input id="subagentRoleInput" type="text" maxlength="200" placeholder="Child role (e.g. reporter)">
+                        <textarea id="subagentGoalInput" rows="2" maxlength="20000" placeholder="Task for this child worker"></textarea>
+                        <div class="drawer-field-row">
+                            <label class="drawer-label">Model calls
+                                <input id="subagentCallsInput" type="number" min="1" max="100" value="2">
                             </label>
-                            <label style="font-size:10px; opacity:0.6; flex:1;">Max seconds
-                                <input id="subagentSecondsInput" type="number" min="1" max="3600" value="60" style="width:100%; box-sizing:border-box; font-size:11px; padding:4px; background:rgba(255,255,255,0.04); color:inherit; border:1px solid rgba(255,255,255,0.12); border-radius:6px;">
+                            <label class="drawer-label">Max seconds
+                                <input id="subagentSecondsInput" type="number" min="1" max="3600" value="60">
                             </label>
                         </div>
-                        <button id="subagentDelegateBtn" class="btn-primary" style="font-size:11px; padding:4px 10px;" onclick="submitSubagentChild()">Create child</button>
-                        <div id="subagentDelegateStatus" style="font-size:11px; margin-top:6px; opacity:0.75;"></div>
+                        <button id="subagentDelegateBtn" class="btn-primary" onclick="submitSubagentChild()">Create child</button>
+                        <div id="subagentDelegateStatus" class="drawer-status" role="status" aria-live="polite"></div>
                     </div>
-                    <div style="font-size:12px; opacity:0.7; margin-bottom:8px;">Workers</div>
+                    <div class="drawer-section-title">Workers</div>
                     <div id="subagentsListContainer" class="subagents-list-container"></div>
                 </div>
             </div>
@@ -240,31 +295,35 @@
             <section id="chatView" class="workspace-view active">
                 <header class="top-nav" style="position: relative;">
                     <div class="hermes-top-cluster">
-                        <span class="active-model-indicator" onclick="toggleModelDropdown(event)">
+                        <span class="active-model-indicator" aria-expanded="false" aria-controls="modelDropdown" onclick="toggleModelDropdown(event)">
                             <span class="indicator-dot"></span> 
                             <span id="headerModelLogo" aria-hidden="true"></span>
                             <span id="headerModelName">nemotron-3.5-lightning-30b-a3b</span> 
                             <span class="hermes-ctx-badge is-1m" id="hermesCtxBadge">1M CTX</span>
                             <i class="fa-solid fa-chevron-down" id="modelIndicatorChevron"></i>
                         </span>
-                        <button type="button" class="hermes-pill" id="hermesPersonalityBtn" onclick="window.PrivateAgentHermes?.togglePersonalityMenu(event)" title="Switch Hermes personality">
+                        <button type="button" class="hermes-pill" id="hermesPersonalityBtn" onclick="window.PrivateAgentHermes?.togglePersonalityMenu(event)" aria-label="Switch Hermes personality" title="Switch Hermes personality">
                             <i class="fa-solid fa-masks-theater"></i>
                             <span id="hermesPersonalityLabel">neutral</span>
                         </button>
-                        <button type="button" class="hermes-pill" id="hermesContextMeterBtn" onclick="window.PrivateAgentHermes?.handleSlashCommand('/context')" title="Context usage (/context) — click to inspect">
+                        <button type="button" class="hermes-pill" id="hermesContextMeterBtn" popovertarget="chatContextPanel" aria-label="Inspect chat context" title="Inspect chat context">
                             <i class="fa-solid fa-gauge-high"></i>
                             <span id="hermesContextMeterText">0 / 1M</span>
                         </button>
                     </div>
+                    <section id="chatContextPanel" class="chat-context-panel" popover aria-labelledby="chatContextTitle">
+                        <h2 id="chatContextTitle">Chat context</h2>
+                        <div class="ctx-actions">
+                            <button type="button" class="select-btn-action" id="ctxCopyBtn">Copy context</button>
+                            <button type="button" class="select-btn-action" id="ctxDownloadBtn">Download .md</button>
+                        </div>
+                        <div id="chatContextContent"></div>
+                        <label class="chat-context-consent"><input type="checkbox" id="chatAllowPrivateContext"> Include earlier messages and memory with cloud requests</label>
+                        <button type="button" class="select-btn-action" id="chatCompressButton">Compress conversation</button>
+                    </section>
 
                     <div id="hermesPersonalityMenu" class="hermes-personality-menu" hidden></div>
 
-                    <button type="button" class="hermes-pill" id="hermesCommandCenterBtn" onclick="window.PrivateAgentHermes?.openCommandCenter('sessions')" title="Hermes Command Center (FTS5 Search & Insights)">
-                        <i class="fa-solid fa-compass"></i> <span>Command Center</span>
-                    </button>
-                    <button type="button" class="hermes-pill" id="hermesKanbanBtn" onclick="window.PrivateAgentHermes?.openKanbanOverlay('kanban')" title="Kanban Board & Cron Schedules">
-                        <i class="fa-solid fa-table-columns"></i> <span>Kanban & Cron</span>
-                    </button>
                     <button class="subagent-monitor-btn" onclick="toggleSubagentDrawer(event)" title="Subagent Swarm Monitor" id="subagentDrawerToggle">
                         <i class="fa-solid fa-network-wired"></i> <span>Swarm (<span id="activeSubagentsCount">0</span>)</span>
                     </button>
@@ -273,13 +332,16 @@
                     </button>
 
                     <!-- Custom Model Selection Dropdown Popup -->
-                    <div id="modelDropdown" class="model-dropdown-popup" style="display: none;" onclick="event.stopPropagation()">
+                    <div id="modelDropdown" class="model-dropdown-popup" hidden onclick="event.stopPropagation()">
                         <div class="dropdown-search-row">
                             <input type="search" id="modelSearchInput" placeholder="Search models…" oninput="filterModels()">
                             <button type="button" class="add-model-btn" id="modelRefresh" onclick="loadModels()" title="Refresh models" aria-label="Refresh models"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
-                            <button class="add-model-btn" title="Add model"><i class="fa-solid fa-plus"></i></button>
                         </div>
                         <p class="model-catalog-status" id="modelCatalogStatus" role="status"></p>
+                        <div class="model-catalog-status" id="chatModelSuggestion" hidden>
+                            <span id="chatModelSuggestionText" role="status"></span>
+                            <button type="button" id="chatApplySuggestion" class="select-btn-action">Use this model</button>
+                        </div>
                         <div class="dropdown-list-container">
                             <div class="dropdown-section">
                                 <div class="section-title">Recent</div>
@@ -300,7 +362,7 @@
                         <div class="avatar agent-avatar"><i class="fa-solid fa-robot"></i></div>
                         <div class="message-content">
                             <div class="message-wrapper">
-                                <div class="workspace-welcome"><h1>What are we working on?</h1><p>Start with a question or switch to Agent to run a task.</p></div>
+                                <div class="workspace-welcome"><svg class="welcome-logo" aria-hidden="true" focusable="false"><use href="#pa-logo"></use></svg><h1>What are we working on?</h1><p>Start with a question or switch to Agent to run a task.</p></div>
                             </div>
                         </div>
                     </div>
@@ -323,28 +385,13 @@
                         </div>
                         <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.clearQueue()">Clear queue</button>
                     </div>
-                    <!-- Quick Action Chips -->
-                    <div class="quick-action-chips" id="quickActionChips">
-                        <button class="action-chip" onclick="activateComposerMedia('image')">
-                            <i class="fa-solid fa-wand-magic-sparkles" style="color:#10b981;"></i> Create Image
-                        </button>
-                        <button class="action-chip" onclick="activateComposerMedia('video')">
-                            <i class="fa-solid fa-video" style="color:#06b6d4;"></i> Generate Video
-                        </button>
-                        <button class="action-chip" onclick="toggleDeepResearch()">
-                            <i class="fa-solid fa-atom" style="color:#a855f7;"></i> Deep Research
-                        </button>
-                        <button class="action-chip" onclick="toggleTerminalMode()">
-                            <i class="fa-solid fa-terminal" style="color:#f59e0b;"></i> Terminal
-                        </button>
-                        <button type="button" class="action-chip" onclick="window.PrivateAgentHermes?.handleSlashCommand('/compress')" title="Compact older conversation turns">
-                            <i class="fa-solid fa-compress"></i> Compress
-                        </button>
-                        <button type="button" class="action-chip" onclick="window.PrivateAgentHermes?.openSkillsOverlay('skills')" title="Browse Hermes Skills Hub & SOUL.md">
-                            <i class="fa-solid fa-brain"></i> Skills & Soul
-                        </button>
-                    </div>
 
+                    <div id="composerSuggestion" class="composer-suggestion" hidden>
+                        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span id="composerSuggestionText"></span>
+                        <button type="button" id="composerSuggestionApply" class="select-btn-action">Use this model</button>
+                        <button type="button" id="composerSuggestionDismiss" class="icon-btn" aria-label="Dismiss suggestion"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
                     <div id="chatActivityHost"></div>
                     <section id="conversationArtifacts" class="artifact-tray" hidden>
                         <div class="artifact-tray-header"><strong id="artifactTrayTitle">Conversation artifacts</strong><button id="artifactRefresh" type="button">Refresh</button></div>
@@ -384,67 +431,32 @@
                             <div class="toolbar-left">
                                 <!-- Creative & General Tools Dropdown -->
                                 <div class="tool-dropdown-container" style="position: relative;">
-                                    <button class="tool-btn gemini-creative-btn" id="creativeToolsBtn" onclick="toggleCreativeDropdown(event)" title="AI Creative Tools">
-                                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                    <button type="button" class="tool-btn" id="creativeToolsBtn" onclick="toggleCreativeDropdown(event)" aria-controls="creativeDropdown" aria-expanded="false">
+                                        <i class="fa-solid fa-sliders" aria-hidden="true"></i>
                                         <span>Tools</span>
-                                        <i class="fa-solid fa-chevron-down" style="font-size: 9px; opacity: 0.7; margin-left: 2px;"></i>
+                                        <span id="composerToolCount" hidden></span>
                                     </button>
                                     
-                                    <!-- Gemini Creative Dropdown Menu -->
-                                    <div id="creativeDropdown" class="creative-dropdown-menu" style="display: none;" onclick="event.stopPropagation()">
-                                        <div class="creative-menu-item" onclick="activateComposerMedia('image'); toggleCreativeDropdown();">
-                                            <div class="menu-item-icon image-icon"><i class="fa-solid fa-image"></i></div>
-                                            <div class="menu-item-text">
-                                                <div class="menu-item-title">Create Image</div>
-                                                <div class="menu-item-desc">FLUX.1-dev, SD 3.5 Large, Sana</div>
-                                            </div>
-                                            <span class="menu-item-badge">FLUX.1</span>
-                                        </div>
-                                        <div class="creative-menu-item" onclick="activateComposerMedia('video'); toggleCreativeDropdown();">
-                                            <div class="menu-item-icon video-icon"><i class="fa-solid fa-video"></i></div>
-                                            <div class="menu-item-text">
-                                                <div class="menu-item-title">Generate Video</div>
-                                                <div class="menu-item-desc">NVIDIA Cosmos 1.0 3D World Model</div>
-                                            </div>
-                                            <span class="menu-item-badge video-badge">Cosmos</span>
-                                        </div>
-                                        <div class="creative-menu-divider"></div>
-                                        <div class="creative-menu-item" onclick="triggerFileAttachment(event); toggleCreativeDropdown();">
-                                            <div class="menu-item-icon file-icon"><i class="fa-solid fa-paperclip"></i></div>
-                                            <div class="menu-item-text">
-                                                <div class="menu-item-title">Attach Vision Image / File</div>
-                                                <div class="menu-item-desc">Multimodal analysis with NVLM-D</div>
-                                            </div>
-                                        </div>
-                                        <div class="creative-menu-item" onclick="triggerWorkspaceSelection(event); toggleCreativeDropdown();">
-                                            <div class="menu-item-icon folder-icon"><i class="fa-regular fa-folder"></i></div>
-                                            <div class="menu-item-text">
-                                                <div class="menu-item-title">Select Workspace Directory</div>
-                                                <div class="menu-item-desc">Bind to local project repository</div>
-                                            </div>
-                                        </div>
+                                    <div id="creativeDropdown" class="creative-dropdown-menu" role="group" aria-label="Chat tools" style="display: none;">
+                                        <button type="button" class="creative-menu-item" id="multiModelToggle" aria-pressed="false" onclick="toggleMultiModel()"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Use multiple models</button>
+                                        <button type="button" class="creative-menu-item" id="autoRoutingToggle" aria-pressed="true" onclick="toggleAutoRouting()"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Automatic model fallback</button>
+                                        <button type="button" class="creative-menu-item" id="webSearchToggle" aria-pressed="false" onclick="toggleWebSearch()"><i class="fa-solid fa-globe" aria-hidden="true"></i> Web search</button>
+                                        <button type="button" class="creative-menu-item" id="deepResearchToggle" aria-pressed="false" onclick="toggleDeepResearch()"><i class="fa-solid fa-atom" aria-hidden="true"></i> Deep research</button>
+                                        <button type="button" class="creative-menu-item" id="terminalToggle" aria-pressed="false" onclick="toggleTerminalMode()"><i class="fa-solid fa-terminal" aria-hidden="true"></i> Terminal input</button>
+                                        <button type="button" class="creative-menu-item" id="promptEngineerToggle" aria-pressed="false" onclick="togglePromptEngineer()"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Prompt helper</button>
+                                        <button type="button" class="creative-menu-item" id="autoApproveToggle" aria-pressed="false" onclick="toggleAutoApprove()"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Auto-approve preference</button>
+                                        <div class="creative-menu-divider" aria-hidden="true"></div>
+                                        <button type="button" class="creative-menu-item" onclick="toggleCreativeDropdown(); activateComposerMedia('image')"><i class="fa-solid fa-image" aria-hidden="true"></i> Create image</button>
+                                        <button type="button" class="creative-menu-item" onclick="toggleCreativeDropdown(); activateComposerMedia('video')"><i class="fa-solid fa-video" aria-hidden="true"></i> Generate video</button>
+                                        <button type="button" class="creative-menu-item" onclick="toggleCreativeDropdown(); triggerWorkspaceSelection(event)"><i class="fa-regular fa-folder" aria-hidden="true"></i> Select workspace folder</button>
+                                        <button type="button" class="creative-menu-item" id="promptTemplatesBtn" onclick="toggleCreativeDropdown(); openPromptTemplates(event)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Prompt templates</button>
+                                        <button type="button" class="creative-menu-item" onclick="toggleCreativeDropdown(); window.PrivateAgentHermes?.handleSlashCommand('/compress')"><i class="fa-solid fa-compress" aria-hidden="true"></i> Compact conversation</button>
                                     </div>
                                 </div>
 
                                 <input type="file" id="fileAttachmentPicker" multiple style="display: none;" onchange="handleFileAttachments(event)">
                                 <input type="file" id="workspacePicker" webkitdirectory directory style="display: none;" onchange="handleWorkspaceSelection(event)">
 
-                                <!-- Compact Icon Toggles -->
-                                <button class="tool-btn icon-toggle" id="deepResearchToggle" onclick="toggleDeepResearch()" title="Deep Research Mode">
-                                    <i class="fa-solid fa-atom"></i>
-                                </button>
-                                <button class="tool-btn icon-toggle" id="webSearchToggle" onclick="toggleWebSearch()" title="Live Web Search">
-                                    <i class="fa-solid fa-globe"></i>
-                                </button>
-                                <button class="tool-btn icon-toggle" id="terminalToggle" onclick="toggleTerminalMode()" title="Direct Terminal Execution">
-                                    <i class="fa-solid fa-terminal"></i>
-                                </button>
-                                <button class="tool-btn icon-toggle" id="promptEngineerToggle" onclick="togglePromptEngineer()" title="Prompt Engineer Mode (Master System Prompt)">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                </button>
-                                <button class="tool-btn icon-toggle" id="autoApproveToggle" onclick="toggleAutoApprove()" title="Auto Approve Shell Commands">
-                                    <i class="fa-solid fa-bolt"></i>
-                                </button>
                                 <button type="button" class="tool-btn icon-toggle" id="mausMicBtn" onclick="window.PrivateAgentMaus?.toggleDictation()" title="Voice Dictation (Mic)">
                                     <i class="fa-solid fa-microphone"></i>
                                 </button>
@@ -456,9 +468,9 @@
                             </div>
 
                             <div class="toolbar-right">
-                                <div class="mode-pill-selector">
-                                    <button class="mode-btn active" id="agentModeBtn" onclick="setMode('agent')">Agent</button>
-                                    <button class="mode-btn" id="chatModeBtn" onclick="setMode('chat')">Chat</button>
+                                <div class="mode-pill-selector" role="group" aria-label="Response mode">
+                                    <button type="button" class="mode-btn active" id="agentModeBtn" aria-pressed="true" onclick="setMode('agent')">Agent</button>
+                                    <button type="button" class="mode-btn" id="chatModeBtn" aria-pressed="false" onclick="setMode('chat')">Chat</button>
                                 </div>
                                 <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send message (Enter)">
                                     <i class="fa-solid fa-arrow-up" id="sendIcon"></i>
@@ -578,16 +590,16 @@
                 <header class="top-nav" style="display:flex; justify-content:space-between; align-items:center; padding:12px 24px; border-bottom:1px solid var(--pa-border); background:var(--pa-panel);">
                     <div style="display:flex; align-items:center; gap:14px;">
                         <span style="font-weight:700; font-size:16px; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">
-                            <i class="fa-solid fa-microchip" style="color:var(--pa-accent, #10b981);"></i>
+                            <i class="fa-solid fa-microchip" style="color:var(--pa-accent);"></i>
                             Adaptive Multi-Model Orchestration
                         </span>
-                        <span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600;">
+                        <span class="badge pa-status-pill" style="background:var(--pa-accent-subtle); color:var(--pa-success); border:1px solid var(--pa-border); font-size:11px; padding:3px 10px; border-radius:12px; font-weight:600;">
                             <i class="fa-solid fa-lock"></i> Strict One-Active-Model
                         </span>
                     </div>
                     <div style="display:flex; align-items:center; gap:16px;">
                         <div id="vramTelemetryBadge" style="font-size:12px; font-family:var(--font-mono); background:var(--pa-surface); padding:4px 12px; border-radius:8px; border:1px solid var(--pa-border); display:flex; align-items:center; gap:8px;">
-                            <span id="activeModelStatusDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
+                            <span id="activeModelStatusDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--pa-success);"></span>
                             <span id="activeModelLabel">Model: Ready</span> | <span id="vramMeterLabel">VRAM: 5.4GB Usable</span>
                         </div>
                         <button class="btn btn-secondary" onclick="unloadActiveModelUI()" style="font-size:12px; padding:5px 12px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:6px; cursor:pointer;" title="Safely unload current model from memory">
@@ -620,16 +632,16 @@
                                     Evaluated against host hardware: <strong>Alienware 16 Aurora (RTX 4050 6GB GDDR6, 16GB DDR5 RAM)</strong>
                                 </p>
                             </div>
-                            <button class="btn btn-primary" onclick="refreshModelCatalogUI()" style="padding:6px 14px; background:var(--pa-accent); border:0; color:#fff; border-radius:6px; font-size:12px; cursor:pointer;">
+                            <button class="btn btn-primary" onclick="refreshModelCatalogUI()" style="padding:6px 14px; background:var(--pa-accent); border:0; color:var(--atelier-on-accent); border-radius:6px; font-size:12px; cursor:pointer;">
                                 <i class="fa-solid fa-rotate"></i> Refresh Catalog
                             </button>
                         </div>
 
                         <!-- 4-Model Recommended Lineup Banner -->
-                        <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.25); border-radius:12px; padding:16px;">
+                        <div class="pa-panel-card" style="background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; padding:16px;">
                             <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-                                <i class="fa-solid fa-star" style="color:#10b981;"></i>
-                                <span style="font-weight:700; font-size:14px; color:#10b981;">Recommended Initial Lineup (21.38 GB Disk Footprint)</span>
+                                <i class="fa-solid fa-star" style="color:var(--pa-success);"></i>
+                                <span style="font-weight:700; font-size:14px; color:var(--pa-success);">Recommended Initial Lineup (21.38 GB Disk Footprint)</span>
                             </div>
                             <div id="recommendedLineupGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
                                 <!-- Injected dynamically via app.js -->
@@ -668,7 +680,7 @@
                             <div style="display:flex; gap:12px;">
                                 <input id="orchTaskInput" type="text" placeholder="Enter a task (e.g. 'write a python function to parse json', 'generate story about astronauts', 'fix memory leak in c++')..." 
                                        style="flex:1; padding:10px 14px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:8px; font-size:13px;" />
-                                <button class="btn btn-primary" onclick="testTaskRoutingUI()" style="padding:10px 18px; background:var(--pa-accent); border:0; color:#fff; border-radius:8px; font-weight:600; cursor:pointer;">
+                                <button class="btn btn-primary" onclick="testTaskRoutingUI()" style="padding:10px 18px; background:var(--pa-accent); border:0; color:var(--atelier-on-accent); border-radius:8px; font-weight:600; cursor:pointer;">
                                     <i class="fa-solid fa-compass"></i> Evaluate Route
                                 </button>
                             </div>
@@ -677,7 +689,7 @@
                         <div id="orchRoutingResultCard" style="display:none; background:var(--pa-surface); border:1px solid var(--pa-border-strong); border-radius:12px; padding:20px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
                                 <div style="display:flex; align-items:center; gap:10px;">
-                                    <span id="routeTierBadge" class="badge" style="background:rgba(16,185,129,0.2); color:#10b981; font-weight:700; padding:4px 10px; border-radius:8px;"></span>
+                                    <span id="routeTierBadge" class="badge pa-status-pill" style="background:var(--pa-accent-subtle); color:var(--pa-success); font-weight:700; padding:4px 10px; border-radius:8px;"></span>
                                     <span id="routeRoleTitle" style="font-weight:700; font-size:15px;"></span>
                                 </div>
                                 <span id="routeConfidenceLabel" style="font-family:var(--font-mono); font-size:12px; color:var(--pa-text-secondary);"></span>
@@ -689,7 +701,7 @@
                             <div style="font-size:13px; color:var(--pa-text-secondary); background:var(--pa-panel); padding:10px 14px; border-radius:8px; border:1px solid var(--pa-border); margin-bottom:16px;">
                                 <strong>Rationale:</strong> <span id="routeRationaleText"></span>
                             </div>
-                            <button id="orchExecuteRouteBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:8px 16px; background:var(--pa-accent); border:0; color:#fff; border-radius:6px; font-weight:600; cursor:pointer;">
+                            <button id="orchExecuteRouteBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:8px 16px; background:var(--pa-accent); border:0; color:var(--atelier-on-accent); border-radius:6px; font-weight:600; cursor:pointer;">
                                 <i class="fa-solid fa-play"></i> Execute with Specialist Pipeline
                             </button>
                         </div>
@@ -705,7 +717,7 @@
                             <div style="display:flex; gap:12px;">
                                 <input id="orchPipelineTaskInput" type="text" placeholder="Enter objective (e.g. 'Build a unit-tested JSON serializer in Python')..." 
                                        style="flex:1; padding:10px 14px; background:var(--pa-surface); border:1px solid var(--pa-border); color:var(--pa-text); border-radius:8px; font-size:13px;" />
-                                <button id="orchRunPipelineBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:10px 20px; background:var(--pa-accent); border:0; color:#fff; border-radius:8px; font-weight:600; cursor:pointer;">
+                                <button id="orchRunPipelineBtn" class="btn btn-primary" disabled title="Unavailable: isolated execution and durable RunEngine integration are required." style="padding:10px 20px; background:var(--pa-accent); border:0; color:var(--atelier-on-accent); border-radius:8px; font-weight:600; cursor:pointer;">
                                     <i class="fa-solid fa-rocket"></i> Execution unavailable
                                 </button>
                             </div>
@@ -715,27 +727,27 @@
                         <div id="orchPipelineProgressCard" style="display:none; background:var(--pa-panel); border:1px solid var(--pa-border); border-radius:12px; padding:20px;">
                             <h4 style="margin:0 0 14px 0; font-size:14px; font-weight:700; display:flex; justify-content:space-between;">
                                 <span>Pipeline Execution Sequence</span>
-                                <span id="orchRunStatusBadge" class="badge" style="background:#10b981; color:#fff; padding:2px 8px; border-radius:6px; font-size:11px;">RUNNING</span>
+                                <span id="orchRunStatusBadge" class="badge pa-status-pill" style="background:var(--pa-success); color:var(--atelier-on-accent); padding:2px 8px; border-radius:6px; font-size:11px;">RUNNING</span>
                             </h4>
                             <div style="display:flex; flex-direction:column; gap:12px;">
                                 <div id="orchStage1Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
                                     <div>
                                         <div style="font-weight:700; font-size:13px;">Stage 1: Planning Specialist</div>
-                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: wsdw/qwen2.5-7b-instruct-uncensored (Artifact: task_plan.json)</div>
+                                        <div style="font-size:12px; color:var(--pa-text-secondary);">Model: wsdw/qwen2.5-7b-instruct-uncensored (Artifact: task_plan.json)</div>
                                     </div>
                                     <span id="orchStage1Status" style="font-size:12px; font-weight:600;">Pending</span>
                                 </div>
                                 <div id="orchStage2Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
                                     <div>
                                         <div style="font-weight:700; font-size:13px;">Stage 2: Implementation Specialist</div>
-                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: qwen/qwen2.5-coder-7b-instruct (Artifact: diff_patch.json)</div>
+                                        <div style="font-size:12px; color:var(--pa-text-secondary);">Model: qwen/qwen2.5-coder-7b-instruct (Artifact: diff_patch.json)</div>
                                     </div>
                                     <span id="orchStage2Status" style="font-size:12px; font-weight:600;">Pending</span>
                                 </div>
                                 <div id="orchStage3Card" style="padding:12px 16px; background:var(--pa-surface); border-radius:8px; border:1px solid var(--pa-border); display:flex; justify-content:space-between; align-items:center;">
                                     <div>
                                         <div style="font-weight:700; font-size:13px;">Stage 3: Output Verification Specialist</div>
-                                        <div style="font-size:11px; color:var(--pa-text-secondary);">Model: arzaan789/phi-4-mini-uncensored (Artifact: final_verification.json)</div>
+                                        <div style="font-size:12px; color:var(--pa-text-secondary);">Model: arzaan789/phi-4-mini-uncensored (Artifact: final_verification.json)</div>
                                     </div>
                                     <span id="orchStage3Status" style="font-size:12px; font-weight:600;">Pending</span>
                                 </div>
@@ -744,7 +756,7 @@
                             <!-- Artifacts Viewer -->
                             <div id="orchArtifactsOutputContainer" style="display:none; margin-top:20px;">
                                 <h4 style="margin:0 0 10px 0; font-size:14px; font-weight:700;">Emitted Collaborative Artifacts & Solution</h4>
-                                <pre id="orchArtifactsDisplay" style="background:#090a0f; border:1px solid var(--pa-border); border-radius:8px; padding:14px; font-family:var(--font-mono); font-size:12px; color:#10b981; max-height:400px; overflow-y:auto; white-space:pre-wrap;"></pre>
+                                <pre id="orchArtifactsDisplay" class="pa-code-preview" style="background:var(--atelier-code-bg, var(--pa-panel)); border:1px solid var(--pa-border); border-radius:8px; padding:14px; font-family:var(--font-mono); font-size:12px; color:var(--atelier-code-text, var(--pa-text)); max-height:400px; overflow-y:auto; white-space:pre-wrap;"></pre>
                             </div>
                         </div>
                     </div>
@@ -881,7 +893,7 @@
                                 <div class="research-empty-state">
                                     <i class="fa-solid fa-magnifying-glass-chart"></i>
                                     <h3>Deep Research</h3>
-                                    <p>Conduct comprehensive research on complex topics with AI-powered investigation, source gathering, and analysis.</p>
+                                    <p>Run multi-step research with source gathering and synthesis.</p>
                                     <div class="research-query-box">
                                         <input type="text" id="researchQueryInput" placeholder="What would you like to research?">
                                         <select id="researchDepth">
@@ -1203,7 +1215,7 @@
                                         <div class="settings-item-desc" style="margin-top: 8px;">
                                             Defines user role, preferences, communication style, and constraints.
                                         </div>
-                                        <div class="file-preview-box" id="userMdPreview" style="font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading user profile...</div>
+                                        <div class="file-preview-box pa-code-preview" id="userMdPreview" style="font-family: var(--font-mono); font-size: 0.8rem; background: var(--atelier-code-bg, var(--pa-panel)); color: var(--atelier-code-text, var(--pa-text)); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading user profile...</div>
                                     </div>
                                     <div style="display: flex; flex-direction: column; gap: 8px; margin-left: 16px;">
                                         <button class="select-btn-action" onclick="openDocumentInEditor('USER.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
@@ -1218,9 +1230,9 @@
                                     <div class="settings-item-info" style="flex: 1;">
                                         <div class="settings-item-title"><i class="fa-solid fa-network-wired"></i> MEMORY.md (Environment Facts & Memory)</div>
                                         <div class="settings-item-desc" style="margin-top: 8px;">
-                                            Tracks project structures, operating system commands, paths, and configured capabilities.
+                                            Tracks project structures, workspace paths, and environment notes.
                                         </div>
-                                        <div class="file-preview-box" id="memoryMdPreview" style="font-family: monospace; font-size: 0.8rem; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading environment facts...</div>
+                                        <div class="file-preview-box pa-code-preview" id="memoryMdPreview" style="font-family: var(--font-mono); font-size: 0.8rem; background: var(--atelier-code-bg, var(--pa-panel)); color: var(--atelier-code-text, var(--pa-text)); padding: 10px; border-radius: 6px; margin-top: 8px; max-height: 120px; overflow-y: auto; border: 1px solid var(--pa-border); white-space: pre-wrap;">Loading environment facts...</div>
                                     </div>
                                     <div style="display: flex; flex-direction: column; gap: 8px; margin-left: 16px;">
                                         <button class="select-btn-action" onclick="openDocumentInEditor('MEMORY.md')" style="width: 100%; white-space: nowrap;"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
@@ -1238,15 +1250,15 @@
                                             Shows current background agent tasks executing in parallel.
                                         </div>
                                         <div style="display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap;">
-                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                            <div class="sub-agent-status-pill pa-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: var(--pa-surface); color: var(--pa-text); border: 1px solid var(--pa-border);">
                                                 <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
                                                 <span>Task Planner Agent (idle)</span>
                                             </div>
-                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                            <div class="sub-agent-status-pill pa-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: var(--pa-surface); color: var(--pa-text); border: 1px solid var(--pa-border);">
                                                 <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
                                                 <span>Self-Healing Curator (idle)</span>
                                             </div>
-                                            <div class="sub-agent-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: rgba(255,255,255,0.04); border: 1px solid var(--pa-border);">
+                                            <div class="sub-agent-status-pill pa-status-pill" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; font-size: 0.78rem; background: var(--pa-surface); color: var(--pa-text); border: 1px solid var(--pa-border);">
                                                 <span class="indicator-dot" style="background: var(--pa-accent); width: 8px; height: 8px; border-radius: 50%;"></span>
                                                 <span>Code Sandbox Agent (idle)</span>
                                             </div>
@@ -1315,7 +1327,7 @@
                                     <span class="details-model-provider" id="detailsModelProvider">NVIDIA</span>
                                 </div>
                             </div>
-                            <div style="margin-top:10px;font-size:11px;color:var(--pa-text-secondary);" id="detailsContextGaugeLabel">0 / 1,048,576 tokens (0%)</div>
+                            <div style="margin-top:10px;font-size:12px;color:var(--pa-text-secondary);" id="detailsContextGaugeLabel">0 / 1,048,576 tokens (0%)</div>
                             <div class="hermes-gauge-track"><div class="hermes-gauge-fill" id="detailsContextGaugeFill"></div></div>
                         </div>
                     </div>
@@ -1328,7 +1340,7 @@
                     <div class="details-section">
                         <div class="details-section-title">Hermes Session Todos</div>
                         <div class="details-card" id="detailsAgentTodos">
-                            <div style="font-size:11.5px;color:var(--pa-text-secondary);">No active agent todos.</div>
+                            <div style="font-size:12px;color:var(--pa-text-secondary);">No active agent todos.</div>
                         </div>
                     </div>
 
@@ -1369,7 +1381,7 @@
                                 <span class="details-stat-label">DB Size</span>
                             </div>
                         </div>
-                        <div class="details-workspace-card" style="margin-top: 10px; font-family: monospace; font-size: 0.7rem;">
+                        <div class="details-workspace-card" style="margin-top: 10px; font-family: monospace; font-size: 12px;">
                             <i class="fa-solid fa-database"></i>
                             <span id="detailsMemoryDbPath" style="word-break: break-all;">chroma_db</span>
                         </div>
@@ -1380,18 +1392,18 @@
                         <div id="detailsMemoriesList" class="details-memories-list">
                             <!-- Recent memories dynamically rendered here -->
                         </div>
-                        <button class="details-view-all-btn" onclick="switchTab('memorySkills')">
+                        <button class="details-view-all-btn" onclick="switchTab('memory-skills')">
                             Manage Memories & Skills <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
                     <div class="details-section" style="padding: 0 20px 20px 20px;">
                         <div class="details-section-title">Curated MEMORY.md / USER.md</div>
                         <div style="display:flex;gap:6px;margin-bottom:8px;">
-                            <select id="detailsCuratedMemoryTarget" style="padding:4px 6px;font-size:11.5px;">
+                            <select id="detailsCuratedMemoryTarget" style="padding:4px 6px;font-size:12px;">
                                 <option value="memory">MEMORY</option>
                                 <option value="user">USER</option>
                             </select>
-                            <input id="detailsCuratedMemoryInput" type="text" placeholder="Add curated note..." style="flex:1;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter') window.PrivateAgentHermes?.addCuratedMemoryFromInspector()">
+                            <input id="detailsCuratedMemoryInput" type="text" placeholder="Add curated note..." style="flex:1;padding:4px 8px;font-size:12px;" onkeydown="if(event.key==='Enter') window.PrivateAgentHermes?.addCuratedMemoryFromInspector()">
                             <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.addCuratedMemoryFromInspector()">Add</button>
                         </div>
                         <div id="detailsCuratedMemoryList"></div>
@@ -1406,9 +1418,9 @@
                             <button type="button" class="hermes-strip-btn" onclick="window.PrivateAgentHermes?.loadWorkspaceFiles('.')">Refresh</button>
                         </div>
                         <div id="detailsFilesList" style="max-height:200px;overflow:auto;border:1px solid var(--pa-border);border-radius:4px;padding:4px;"></div>
-                        <pre id="detailsFilePreview" style="margin-top:10px;max-height:180px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:11px;white-space:pre-wrap;">Select a file to inspect</pre>
+                        <pre id="detailsFilePreview" style="margin-top:10px;max-height:180px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:12px;white-space:pre-wrap;">Select a file to inspect</pre>
                         <div class="details-section-title" style="margin-top:12px;">Git Status</div>
-                        <pre id="detailsGitDiffBox" style="max-height:110px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:11px;white-space:pre-wrap;">Clean</pre>
+                        <pre id="detailsGitDiffBox" style="max-height:110px;overflow:auto;padding:8px;background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:4px;font-size:12px;white-space:pre-wrap;">Clean</pre>
                     </div>
                 </div>
 
@@ -1438,7 +1450,7 @@
             </div>
             <div class="modal-body" style="padding: 0; display: flex; flex-direction: row; height: calc(100% - 77px); overflow: hidden;">
                 <!-- Left Sidebar Column -->
-                <div class="settings-sidebar" style="width: 230px; border-right: 1px solid var(--pa-border); background: rgba(0, 0, 0, 0.1); display: flex; flex-direction: column; padding: 16px 8px; gap: 6px; overflow-y: auto; flex-shrink: 0;">
+                <div class="settings-sidebar" style="width: 230px; border-right: 1px solid var(--pa-border); background: var(--pa-panel); display: flex; flex-direction: column; padding: 16px 8px; gap: 6px; overflow-y: auto; flex-shrink: 0;">
                     <button class="settings-menu-item active" data-settings-tab="general" onclick="switchSettingsTab('general')" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; color: var(--pa-text-secondary); background: transparent; border: none; font-size: 0.88rem; text-align: left; cursor: pointer; transition: all 0.15s ease;">
                         <i class="fa-solid fa-palette" style="font-size: 1rem; width: 20px; text-align: center;"></i> <span>General & Theme</span>
                     </button>
@@ -1472,7 +1484,7 @@
                     <div class="settings-tab-content active" id="settings-general" style="display: flex; flex-direction: column; gap: 16px;">
                         <div class="settings-card">
                             <h3>General Configuration</h3>
-                            <p class="modal-desc" style="margin-bottom: 16px;">Configure execution mode, themes, and proxy networks.</p>
+                            <p class="modal-desc" style="margin-bottom: 16px;">Configure connection mode, themes, and HTTP proxy.</p>
                             <div class="settings-item-row" style="margin-bottom: 12px;">
                                 <div class="settings-item-info">
                                     <div class="settings-item-title">Backend Connection</div>
@@ -1499,56 +1511,88 @@
                             <h3>Quick Presets</h3>
                             <div class="preset-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; margin-bottom: 16px;">
                                 <button class="preset-btn active" data-theme="dark" onclick="applyPresetTheme('dark')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #16130F 0%, #262019 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
                                     <span style="color: var(--pa-text); font-size: 0.8rem;">Dark</span>
                                 </button>
                                 <button class="preset-btn" data-theme="light" onclick="applyPresetTheme('light')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%); width: 40px; height: 24px; border-radius: 4px; border: 1px solid #ddd;"></div>
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #F7F3EA 0%, #FFFBF2 100%); width: 40px; height: 24px; border-radius: 4px; border: 1px solid #ddd;"></div>
                                     <span style="color: var(--pa-text); font-size: 0.8rem;">Light</span>
                                 </button>
-                                <button class="preset-btn" data-theme="blue" onclick="applyPresetTheme('blue')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
-                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Ocean</span>
+                                <button class="preset-btn" data-theme="espresso" onclick="applyPresetTheme('espresso')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #171310 0%, #221B14 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Espresso</span>
                                 </button>
-                                <button class="preset-btn" data-theme="green" onclick="applyPresetTheme('green')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #0d1a0d 0%, #1a2e1a 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
-                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Forest</span>
+                                <button class="preset-btn" data-theme="bronze" onclick="applyPresetTheme('bronze')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #241A0E 0%, #332514 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Bronze</span>
                                 </button>
-                                <button class="preset-btn" data-theme="purple" onclick="applyPresetTheme('purple')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #1a0d2e 0%, #2d1b4e 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
-                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Purple</span>
+                                <button class="preset-btn" data-theme="sand" onclick="applyPresetTheme('sand')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #F3ECDC 0%, #E9D9A8 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Sand</span>
                                 </button>
-                                <button class="preset-btn" data-theme="sunset" onclick="applyPresetTheme('sunset')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                                    <div class="preset-preview" style="background: linear-gradient(135deg, #2d1b0d 0%, #4e2d1a 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
-                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Sunset</span>
+                                <button class="preset-btn" data-theme="ember" onclick="applyPresetTheme('ember')" style="background: var(--pa-surface); border: 1px solid var(--pa-border); border-radius: 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                                    <div class="preset-preview" style="background: linear-gradient(135deg, #2A170D 0%, #3E2415 100%); width: 40px; height: 24px; border-radius: 4px;"></div>
+                                    <span style="color: var(--pa-text); font-size: 0.8rem;">Ember</span>
                                 </button>
                             </div>
                             
                             <h3>Custom Colors</h3>
                             <div class="theme-colors" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;">
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Background</label>
-                                    <input type="color" id="themeBg" value="#0f0f14" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeBg" style="font-size: 0.85rem;">Background</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeBgHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#16130F</span>
+                                        <input type="color" id="themeBg" value="#16130F" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Panel</label>
-                                    <input type="color" id="themePanel" value="#16161e" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themePanel" style="font-size: 0.85rem;">Panel</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themePanelHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#1c1813</span>
+                                        <input type="color" id="themePanel" value="#1c1813" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Text</label>
-                                    <input type="color" id="themeText" value="#e8e6e3" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeText" style="font-size: 0.85rem;">Text</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeTextHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#f5efe3</span>
+                                        <input type="color" id="themeText" value="#f5efe3" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Accent</label>
-                                    <input type="color" id="themeAccent" value="#c4a0ff" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeAccent" style="font-size: 0.85rem;">Accent</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeAccentHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#bba780</span>
+                                        <input type="color" id="themeAccent" value="#bba780" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Border</label>
-                                    <input type="color" id="themeBorder" value="#30363d" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeBorder" style="font-size: 0.85rem;">Border</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeBorderHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#3d352a</span>
+                                        <input type="color" id="themeBorder" value="#3d352a" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
-                                <div class="color-row" style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 6px 12px; border-radius: 6px;">
-                                    <label style="font-size: 0.85rem;">Success</label>
-                                    <input type="color" id="themeSuccess" value="#4ade80" onchange="updateCustomTheme()">
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeSuccess" style="font-size: 0.85rem;">Success</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeSuccessHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#e3c27c</span>
+                                        <input type="color" id="themeSuccess" value="#e3c27c" onchange="updateCustomTheme()">
+                                    </div>
+                                </div>
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeWarning" style="font-size: 0.85rem;">Warning</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeWarningHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#c9973f</span>
+                                        <input type="color" id="themeWarning" value="#c9973f" onchange="updateCustomTheme()">
+                                    </div>
+                                </div>
+                                <div class="color-row pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 6px 12px; border-radius: 6px;">
+                                    <label for="themeError" style="font-size: 0.85rem;">Error</label>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="themeErrorHex" style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--pa-text-secondary);">#e08a63</span>
+                                        <input type="color" id="themeError" value="#e08a63" onchange="updateCustomTheme()">
+                                    </div>
                                 </div>
                             </div>
                             
@@ -1596,6 +1640,14 @@
                                 </div>
                                 <input type="password" id="settingKeyNvidia" class="styled-input" style="width: 250px;" placeholder="nvapi-..." autocomplete="new-password" aria-describedby="nvidiaKeyStatus">
                                 <button type="button" id="saveNvidiaKeyButton" class="select-btn-action" onclick="saveNvidiaKey()">Save NVIDIA key</button>
+                            </div>
+                            <div class="settings-item-row">
+                                <div class="settings-item-info">
+                                    <label for="settingKeyOpenCode" class="settings-item-title">OpenCode API key</label>
+                                    <div class="settings-item-desc" id="openCodeKeyStatus" role="status">Adds OpenCode models to the chat picker.</div>
+                                </div>
+                                <input type="password" id="settingKeyOpenCode" class="styled-input" placeholder="oc_sk_…" autocomplete="new-password" aria-describedby="openCodeKeyStatus">
+                                <button type="button" id="saveOpenCodeKeyButton" class="select-btn-action" onclick="saveOpenCodeKey()">Save OpenCode key</button>
                             </div>
                             <div class="settings-item-row" style="margin-bottom: 12px;">
                                 <div class="settings-item-info">
@@ -1666,8 +1718,8 @@
                                 <div class="settings-item-info">
                                     <div class="settings-item-title">Logs Folder</div>
                                     <div class="settings-item-desc">Database transactions and background traces directory path.</div>
-                                    <div style="font-family: monospace; font-size: 0.76rem; background: rgba(0,0,0,0.2); padding: 6px; border-radius: 4px; margin-top: 6px; word-break: break-all;">
-                                        C:/Users/SKV/.gemini/antigravity/brain/efd133f5-0288-4c16-9028-35aa693b82a9/.system_generated/logs
+                                    <div class="pa-code-preview" style="font-family: var(--font-mono); font-size: 0.76rem; background: var(--atelier-code-bg, var(--pa-surface)); color: var(--atelier-code-text, var(--pa-text)); border: 1px solid var(--pa-border); padding: 6px 8px; border-radius: 4px; margin-top: 6px; word-break: break-all;">
+                                        <span id="settingsLogsPath">Loading workspace logs path...</span>
                                     </div>
                                 </div>
                             </div>
@@ -1742,35 +1794,35 @@
                             <h3>Enable / Disable Tool Sets</h3>
                             <p class="modal-desc" style="margin-bottom: 16px;">Disable tool groups to prevent agent authorization prompts for unused features.</p>
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;" id="toolSetsTogglesList">
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-globe"></i> web</span>
                                     <input type="checkbox" id="toolSet_web" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-square-poll-horizontal"></i> browser</span>
                                     <input type="checkbox" id="toolSet_browser" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-terminal"></i> shell</span>
                                     <input type="checkbox" id="toolSet_shell" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-regular fa-file-code"></i> code</span>
                                     <input type="checkbox" id="toolSet_code" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-regular fa-folder-open"></i> file</span>
                                     <input type="checkbox" id="toolSet_file" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-eye"></i> vision</span>
                                     <input type="checkbox" id="toolSet_vision" checked onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-volume-high"></i> tts</span>
                                     <input type="checkbox" id="toolSet_tts" onchange="saveToolsets()">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-atom"></i> science plugins</span>
                                     <input type="checkbox" id="toolSet_science" checked onchange="saveToolsets()">
                                 </label>
@@ -1791,7 +1843,7 @@
                         <div class="settings-card">
                             <h3>Scheduled Cron Tasks</h3>
                             <p class="modal-desc" style="margin-bottom: 16px;">Automate background jobs and dispatch results to platform channels.</p>
-                            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
+                            <div class="pa-panel-card" style="background: var(--pa-surface); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
                                 <h4 style="margin-bottom: 8px; font-size: 0.85rem;">Active Jobs</h4>
                                 <div id="cronJobsList" style="display: flex; flex-direction: column; gap: 8px;">
                                     <div style="font-size: 0.82rem; color: var(--pa-text-secondary); text-align: center; padding: 12px;">No active cron schedules. Create one below.</div>
@@ -1867,34 +1919,34 @@
                             <h3>Messaging Gateways</h3>
                             <p class="modal-desc" style="margin-bottom: 16px;">Integrate your agent presence into 16+ external platforms.</p>
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px;">
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-brands fa-telegram"></i> Telegram</span>
                                     <input type="checkbox" id="gateway_telegram" onchange="toggleGatewayRow('telegram')">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-brands fa-discord"></i> Discord</span>
                                     <input type="checkbox" id="gateway_discord" onchange="toggleGatewayRow('discord')">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-brands fa-slack"></i> Slack</span>
                                     <input type="checkbox" id="gateway_slack" onchange="toggleGatewayRow('slack')">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-brands fa-whatsapp"></i> WhatsApp</span>
                                     <input type="checkbox" id="gateway_whatsapp" onchange="toggleGatewayRow('whatsapp')">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-envelope"></i> Email</span>
                                     <input type="checkbox" id="gateway_email" onchange="toggleGatewayRow('email')">
                                 </label>
-                                <label style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
+                                <label class="pa-panel-card" style="display: flex; align-items: center; justify-content: space-between; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 8px 12px; border-radius: 6px; cursor: pointer;">
                                     <span><i class="fa-solid fa-house"></i> Home Assistant</span>
                                     <input type="checkbox" id="gateway_hass" onchange="toggleGatewayRow('hass')">
                                 </label>
                             </div>
                             
                             <!-- Telegram credentials form card -->
-                            <div class="gateway-config-card" id="gatewayConfig_telegram" style="display: none; background: rgba(0,0,0,0.2); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px;">
+                            <div class="gateway-config-card pa-panel-card" id="gatewayConfig_telegram" style="display: none; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px;">
                                 <h4 style="margin-bottom: 8px;"><i class="fa-brands fa-telegram"></i> Telegram Gateway Credentials</h4>
                                 <div style="display: flex; flex-direction: column; gap: 8px;">
                                     <input type="text" id="tgBotToken" class="styled-input" placeholder="Bot Token (e.g. 123456789:ABC...)" onchange="saveGatewayCredentials('telegram')">
@@ -1903,7 +1955,7 @@
                             </div>
                             
                             <!-- Discord credentials form card -->
-                            <div class="gateway-config-card" id="gatewayConfig_discord" style="display: none; background: rgba(0,0,0,0.2); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px; margin-top: 10px;">
+                            <div class="gateway-config-card pa-panel-card" id="gatewayConfig_discord" style="display: none; background: var(--pa-surface); border: 1px solid var(--pa-border); padding: 12px; border-radius: 8px; margin-top: 10px;">
                                 <h4 style="margin-bottom: 8px;"><i class="fa-brands fa-discord"></i> Discord Gateway Credentials</h4>
                                 <div style="display: flex; flex-direction: column; gap: 8px;">
                                     <input type="text" id="discordWebhook" class="styled-input" placeholder="Webhook URL" onchange="saveGatewayCredentials('discord')">
@@ -1918,7 +1970,7 @@
                         <div class="settings-card">
                             <h3>Model Context Protocol (MCP)</h3>
                             <p class="modal-desc" style="margin-bottom: 16px;">Register an explicitly selected loopback HTTP MCP server. Each tool call requires exact approval. No server processes are launched; approved tools retain the server's existing host and network authority.</p>
-                            <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
+                            <div class="pa-panel-card" style="background: var(--pa-surface); padding: 12px; border-radius: 8px; border: 1px solid var(--pa-border); margin-bottom: 16px;">
                                 <h4 style="margin-bottom: 8px; font-size: 0.85rem;">Active Servers</h4>
                                 <div id="mcpServersList" style="display: flex; flex-direction: column; gap: 8px;">
                                     <!-- Render list items dynamically -->
@@ -2010,7 +2062,7 @@
             </section>
         </aside><main id="runDetail"></main></div>
     </section>
-    <script src="app.js"></script>
+    <script src="app.js?v=28"></script>
     <script src="artifact-state.js"></script>
     <script src="activity-state.js"></script>
     <script src="source-review.js"></script>
@@ -2036,9 +2088,9 @@
         </div>
     </div>
 
-    <script src="shell.js"></script>
-    <script src="hermes.js"></script>
-    <script src="maus.js"></script>
+    <script src="shell.js?v=22"></script>
+    <script src="hermes.js?v=27"></script>
+    <script src="maus.js?v=23"></script>
     <script src="rea.js"></script>
     <!-- Service Worker Registration for PWA -->
     <script>
@@ -2106,15 +2158,15 @@
                 <div class="prompt-templates-list">
                     <div class="prompt-template-card" onclick="selectPromptTemplate('code')">
                         <div class="template-title"><i class="fa-solid fa-code"></i> Write Code</div>
-                        <div class="template-description">Write clean, optimized, and commented code for a specific feature.</div>
+                        <div class="template-description">Write modular, documented code for a specific feature.</div>
                     </div>
                     <div class="prompt-template-card" onclick="selectPromptTemplate('debug')">
                         <div class="template-title"><i class="fa-solid fa-bug-slash"></i> Debug & Fix</div>
-                        <div class="template-description">Analyze an error trace or bug description and propose a complete fix.</div>
+                        <div class="template-description">Analyze an error trace or bug report and propose a fix.</div>
                     </div>
                     <div class="prompt-template-card" onclick="selectPromptTemplate('refactor')">
                         <div class="template-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Refactor</div>
-                        <div class="template-description">Improve readability, structure, and design patterns of existing code.</div>
+                        <div class="template-description">Improve readability and structure of existing code.</div>
                     </div>
                     <div class="prompt-template-card" onclick="selectPromptTemplate('explain')">
                         <div class="template-title"><i class="fa-solid fa-graduation-cap"></i> Explain Concept</div>

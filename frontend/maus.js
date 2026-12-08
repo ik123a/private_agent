@@ -25,6 +25,8 @@
 
     const $ = (sel) => document.querySelector(sel);
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safeColor = (v) => (/^#[0-9a-f]{3,8}$/i.test(String(v || '').trim()) ? String(v).trim() : '');
+    let overlayReturnFocus = null;
 
     async function api(url, opts = {}) {
         const res = await fetch(url, {
@@ -262,9 +264,13 @@
             const isActive = state.activeTarget?.type === 'bot' && state.activeTarget?.id === bot.id;
             row.className = 'maus-contact-row' + (isActive ? ' active' : '');
             row.dataset.mausBot = bot.id;
-            const dotColor = bot.status === 'waiting_approval' ? '#f59e0b' : (bot.status === 'working' ? '#10b981' : '#64748b');
+            const dotColor = bot.status === 'waiting_approval' ? 'var(--pa-warning)' : (bot.status === 'working' ? 'var(--pa-success)' : 'var(--pa-text-secondary)');
+            const botTint = safeColor(bot.color);
+            const avatarStyle = botTint
+                ? `background:color-mix(in srgb, ${esc(botTint)} 18%, var(--pa-surface));color:var(--pa-text);border:1px solid color-mix(in srgb, ${esc(botTint)} 45%, var(--pa-border));`
+                : 'background:var(--pa-accent-subtle);color:var(--pa-accent);border:1px solid var(--pa-border);';
             row.innerHTML = `
-                <div class="maus-avatar" style="background:${esc(bot.color)}24;color:${esc(bot.color)};border:1px solid ${esc(bot.color)}44;">
+                <div class="maus-avatar" style="${avatarStyle}">
                     ${esc(bot.avatar_initials)}
                     <span class="maus-avatar-dot" style="background:${dotColor};"></span>
                 </div>
@@ -319,7 +325,7 @@
             row.dataset.mausChannel = ch.id;
             const rule = ch.responder_rule || ch.responder_mode;
             row.innerHTML = `
-                <div class="maus-avatar" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);border-radius:8px;">#</div>
+                <div class="maus-avatar maus-channel-avatar" style="background:var(--pa-accent-subtle);color:var(--pa-accent);border:1px solid color-mix(in srgb, var(--pa-accent) 40%, var(--pa-border));border-radius:8px;">#</div>
                 <div class="maus-contact-meta">
                     <div class="maus-contact-name"><span>${esc(ch.name)}</span></div>
                     <div class="maus-contact-sub">${esc(ch.department)} · ${esc(rule)}</div>
@@ -345,6 +351,11 @@
         });
     }
 
+    function botModelOptions(bot) {
+        const models = (window.availableModels || []).filter(model => !model.chat_only);
+        return Array.from(new Set([bot.model_id, ...models.map(m => m.id || m)].filter(Boolean)));
+    }
+
     function renderTargetBar() {
         const bar = $('#mausTargetBar');
         if (!bar) return;
@@ -353,21 +364,18 @@
             return;
         }
         bar.hidden = false;
-        const modelOptions = (window.availableModels && window.availableModels.length ? window.availableModels : [
-            { id: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
-            { id: 'nvidia/nvidia/nemotron-3-ultra-550b-a55b' },
-            { id: 'nvidia/moonshotai/kimi-k3.1-pro' },
-            { id: 'ollama/llama3.2' },
-        ]).map((m) => m.id || m);
-
         if (state.activeTarget.type === 'bot') {
             const bot = state.bots.find((b) => b.id === state.activeTarget.id);
             if (!bot) { bar.hidden = true; return; }
-            const mergedOptions = Array.from(new Set([bot.model_id, 'ollama/qwen2.5:3b', 'ollama/llama3.2', ...modelOptions].filter(Boolean)));
+            const mergedOptions = botModelOptions(bot);
             const optsHtml = mergedOptions.map((mid) => `<option value="${esc(mid)}"${mid === bot.model_id ? ' selected' : ''}>${esc(mid)}</option>`).join('');
+            const targetTint = safeColor(bot.color);
+            const targetAvatarStyle = targetTint
+                ? `background:color-mix(in srgb, ${esc(targetTint)} 18%, var(--pa-surface));color:var(--pa-text);border:1px solid color-mix(in srgb, ${esc(targetTint)} 45%, var(--pa-border));`
+                : 'background:var(--pa-accent-subtle);color:var(--pa-accent);border:1px solid var(--pa-border);';
             bar.innerHTML = `
                 <div class="maus-target-bar-left">
-                    <div class="maus-avatar" style="background:${esc(bot.color)}24;color:${esc(bot.color)};border:1px solid ${esc(bot.color)}44;">${esc(bot.avatar_initials)}</div>
+                    <div class="maus-avatar" style="${targetAvatarStyle}">${esc(bot.avatar_initials)}</div>
                     <div>
                         <div style="font-weight:600;color:var(--pa-text);">${esc(bot.name)} <span style="font-weight:400;opacity:0.65;">@${esc(bot.slug)}</span></div>
                         <div style="font-size:11px;color:var(--pa-text-secondary);">${esc(bot.tagline || bot.computer_mode)}</div>
@@ -394,7 +402,7 @@
             if (!ch) { bar.hidden = true; return; }
             bar.innerHTML = `
                 <div class="maus-target-bar-left">
-                    <div class="maus-avatar" style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);border-radius:8px;">#</div>
+                    <div class="maus-avatar maus-channel-avatar" style="background:var(--pa-accent-subtle);color:var(--pa-accent);border:1px solid color-mix(in srgb, var(--pa-accent) 40%, var(--pa-border));border-radius:8px;">#</div>
                     <div>
                         <div style="font-weight:600;color:var(--pa-text);">${esc(ch.name)} <span class="maus-chip" style="margin-left:6px;">${esc(ch.department)}</span></div>
                         <div style="font-size:11px;color:var(--pa-text-secondary);">${esc(ch.instructions || 'Team channel — use @slug or Auto routing')}</div>
@@ -483,9 +491,11 @@
         if (msg.card_type) {
             const el = window.appendMessage(buildCardHtml(msg), 'agent', true, msg.model_id || null);
             const hdrName = el?.querySelector('.message-sender-name');
+            const senderTint = safeColor(msg.sender_color);
             if (hdrName) {
                 hdrName.textContent = msg.sender_name || 'Bot';
-                hdrName.style.color = msg.sender_color || '#818cf8';
+                hdrName.classList.add('maus-sender-name');
+                hdrName.style.color = senderTint ? `color-mix(in srgb, ${senderTint} 45%, var(--pa-text))` : 'var(--pa-accent)';
             }
             return;
         }
@@ -493,7 +503,9 @@
             window.appendMessage(msg.content, 'user', false, null, null);
             return;
         }
-        let bodyContent = msg.content || '';
+        let bodyContent = (msg.content || '').replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)/gi, '').trim();
+        const approach = msg.card_payload?.approach;
+        const approachHtml = typeof approach === 'string' && approach ? window.chatApproachMarkup?.(approach) || '' : '';
         let whoHtml = '';
         const whoIdx = bodyContent.indexOf('### Who did what');
         if (whoIdx >= 0) {
@@ -505,19 +517,22 @@
         }
         const rendered = window.marked ? window.marked.parse(bodyContent) : `<pre>${esc(bodyContent)}</pre>`;
         const safe = window.DOMPurify ? window.DOMPurify.sanitize(rendered) : rendered;
-        const el = window.appendMessage(`<div class="final-response">${safe}${whoHtml}</div>`, 'agent', true, msg.model_id || null);
+        const el = window.appendMessage(`${approachHtml}<div class="final-response">${safe}${whoHtml}</div>`, 'agent', true, msg.model_id || null);
         const hdrName = el?.querySelector('.message-sender-name');
         const avatar = el?.querySelector('.avatar');
+        const senderTint = safeColor(msg.sender_color);
         if (hdrName) {
             hdrName.textContent = `${msg.sender_name || 'Bot'} (${(msg.model_id || '').split('/').pop() || 'NIM'})`;
-            hdrName.style.color = msg.sender_color || '#818cf8';
+            hdrName.classList.add('maus-sender-name');
+            hdrName.style.color = senderTint ? `color-mix(in srgb, ${senderTint} 45%, var(--pa-text))` : 'var(--pa-accent)';
         }
         if (avatar) {
             const initials = (msg.sender_name || 'MB').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase();
             avatar.textContent = initials || 'MB';
-            avatar.style.background = `${msg.sender_color || '#818cf8'}22`;
-            avatar.style.color = msg.sender_color || '#818cf8';
-            avatar.style.borderColor = `${msg.sender_color || '#818cf8'}44`;
+            avatar.classList.add('maus-sender-avatar');
+            avatar.style.background = senderTint ? `color-mix(in srgb, ${senderTint} 18%, var(--pa-surface))` : 'var(--pa-accent-subtle)';
+            avatar.style.color = 'var(--pa-text)';
+            avatar.style.borderColor = senderTint ? `color-mix(in srgb, ${senderTint} 45%, var(--pa-border))` : 'var(--pa-border)';
             avatar.style.fontWeight = '700';
             avatar.style.fontSize = '12px';
         }
@@ -565,13 +580,19 @@
             input.style.height = 'auto';
         }
         window.appendMessage?.(text, 'user', false, null, null);
-        const loading = window.appendMessage?.('Durable bot run in progress...', 'agent', false, null);
+        const loading = window.appendMessage?.('Request in progress.', 'agent', false, null);
+        const status = loading?.querySelector('.message-wrapper');
+        if (status) {
+            status.textContent = 'Thinking…';
+            status.classList.add('chat-progress-status');
+            status.setAttribute('role', 'status');
+        }
         try {
             if (state.activeTarget.type === 'channel') {
                 const chId = state.activeTarget.id;
                 const postRes = await api(`/api/channels/${encodeURIComponent(chId)}/messages`, {
                     method: 'POST',
-                    body: JSON.stringify({ body_md: text, wait: false }),
+                    body: JSON.stringify({ body_md: text, wait: false, include_approach: true }),
                 });
                 const seenIds = new Set();
                 const attemptBuf = {};
@@ -614,6 +635,7 @@
                     target_type: state.activeTarget.type,
                     target_id: state.activeTarget.id,
                     message: text,
+                    include_approach: true,
                 }),
             });
             loading?.remove();
@@ -654,16 +676,7 @@
             comp = cRes;
             allConnectors = connRes.connectors || [];
         } catch { /* ignore */ }
-        const modelOptions = Array.from(new Set([
-            bot.model_id,
-            'ollama/qwen2.5:3b',
-            'ollama/llama3.2',
-            ...((window.availableModels && window.availableModels.length ? window.availableModels : [
-                { id: 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b' },
-                { id: 'nvidia/nvidia/nemotron-3-ultra-550b-a55b' },
-                { id: 'nvidia/moonshotai/kimi-k3.1-pro' },
-            ]).map((m) => m.id || m)),
-        ].filter(Boolean)));
+        const modelOptions = botModelOptions(bot);
         const botSelect = state.bots.map((b) => `<option value="${esc(b.id)}"${b.id === bot.id ? ' selected' : ''}>${esc(b.name)} (@${esc(b.slug)})</option>`).join('');
         const modelSelect = modelOptions.map((mid) => `<option value="${esc(mid)}"${mid === bot.model_id ? ' selected' : ''}>${esc(mid)}</option>`).join('');
         const filesHtml = (comp.entries || []).slice(0, 14).map((e) => `<div style="font-size:11px;font-family:monospace;">${e.is_dir ? '[dir]' : 'file'} ${esc(e.name)}</div>`).join('') || '<div style="font-size:11px;opacity:0.65;">Empty workspace</div>';
@@ -771,18 +784,26 @@
     }
 
     async function openOverlay(tab = 'triggers', extra = {}) {
+        if (!state.overlayOpen && document.activeElement && !$('#mausOverlay')?.contains(document.activeElement)) {
+            overlayReturnFocus = document.activeElement;
+        }
         state.overlayTab = tab;
         state.overlayOpen = true;
         const wrap = $('#mausOverlay');
         if (!wrap) return;
         wrap.hidden = false;
-        renderOverlay(extra);
+        await renderOverlay(extra);
+        $('#mausOverlayClose')?.focus();
     }
 
     function closeOverlay() {
         state.overlayOpen = false;
         const wrap = $('#mausOverlay');
         if (wrap) wrap.hidden = true;
+        if (overlayReturnFocus?.isConnected) {
+            overlayReturnFocus.focus();
+        }
+        overlayReturnFocus = null;
     }
 
     async function renderOverlay(extra = {}) {
@@ -1078,6 +1099,12 @@
         $('#mausOverlayClose')?.addEventListener('click', closeOverlay);
         $('#mausOverlay')?.addEventListener('click', (e) => {
             if (e.target === $('#mausOverlay')) closeOverlay();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && state.overlayOpen) {
+                e.preventDefault();
+                closeOverlay();
+            }
         });
     }
 

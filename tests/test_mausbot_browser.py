@@ -69,10 +69,14 @@ class MausBotBrowserTests(unittest.TestCase):
                     page = browser.new_page(service_workers="block", viewport={"width": 1440, "height": 900})
                     errors = []
                     page.on("pageerror", lambda err: errors.append(str(err)))
+                    page.route("**/api/models", lambda route: route.fulfill(json={"models": [
+                        {"id": "ollama/llama3.2", "name": "Llama test model", "provider": "ollama"},
+                    ]}))
 
                     page.goto(url, wait_until="domcontentloaded")
                     page.evaluate("() => window.privateAgentReady")
                     page.wait_for_function("() => Boolean(window.PrivateAgentMaus)")
+                    page.locator("#shellTeams > summary").click()
                     page.wait_for_function("() => document.getElementById('mausRosterList').innerText.includes('Chief of Staff')")
 
                     # 1. Open bot thread from sidebar roster -> #mausTargetBar becomes visible

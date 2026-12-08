@@ -105,9 +105,9 @@ def main():
                     page.screenshot(path=str(screenshots/'step-e-failure.png'),full_page=True)
                     print('Shell diagnostic:',page.evaluate('({active:[...document.querySelectorAll(".workspace-view.active")].map(n=>n.id),focus:document.activeElement?.id,commands:document.getElementById("shellCommandDialog")?.textContent})'),errors,flush=True)
                     raise
-                normalized=page.evaluate('normalizeChatResponse({draft:"UNAUTHORIZED_DRAFT",final_response:"<think>UNAUTHORIZED_THINK</think>Visible answer"})')
-                assert normalized['draftText']=='', 'Legacy drafts must not be exposed as reasoning'
-                assert normalized['finalText']=='Visible answer'
+                markup=page.evaluate('chatResponseMarkup({draft:"UNAUTHORIZED_DRAFT",final_response:"<think>UNAUTHORIZED_THINK</think>Visible answer"})')
+                assert 'UNAUTHORIZED_' not in markup, 'Legacy drafts must not be exposed as reasoning'
+                assert 'Visible answer' in markup
                 page.evaluate('window.__activityCopied=""; navigator.clipboard.writeText=async text=>{window.__activityCopied=text;}')
                 cap={'provider':'ollama','model_id':'activity-fixture','streaming':'supported','native_tool_calling':'supported',
                     'provider_reasoning':'supported','reasoning_display_allowed':True,'evidence_source':'Synthetic test only',
@@ -331,7 +331,7 @@ def main():
                 assert page.locator('#chatActivityHost .activity-panel').get_attribute('data-mode')=='standard'
                 assert page.locator('#messages .activity-panel').count()==0
                 assert chat.get_attribute('data-state')=='COMPLETED'
-                assert chat.locator('.activity-status').evaluate('(n)=>getComputedStyle(n).color')=='rgb(130, 188, 155)'
+                assert chat.locator('.activity-status').evaluate('(n)=>getComputedStyle(n).color')=='rgb(227, 194, 124)'
                 def check_contrast():
                     ratios=page.locator('#chatActivityHost .activity-panel').evaluate('''n=>{
                         const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);

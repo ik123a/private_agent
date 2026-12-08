@@ -67,6 +67,18 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         return ModelCapabilities(provider='nvidia', model_id='family/model', native_tool_calling=native,
             evidence_source='Explicit test configuration', verification_status='configured')
 
+    async def test_durable_nvidia_bot_keeps_task_specific_system_instructions(self):
+        self.responses = [reply('{"final":"### Approach\\nAdd the known amounts.\\n\\nThe total is 38."}')]
+        store = RunStore(self.root / 'runs.sqlite3')
+        engine = RunEngine(store, self.tools, ExecutionModel(self.registry, {'nvidia': self.adapter}))
+        run = store.create('Add the counts', 'nvidia/family/model', routing_policy='nvidia_only',
+                           _system_prompt='You are Codex Builder. Include an Approach heading.')
+        await engine.start(run['id'])
+        await engine.wait(run['id'])
+        self.assertEqual(store.get(run['id'])['state'], 'COMPLETED')
+        messages = json.loads(self.requests[0].content)['messages']
+        self.assertIn('You are Codex Builder. Include an Approach heading.', messages[0]['content'])
+
     async def test_native_reasoning_is_not_an_argument_and_id_is_preserved(self):
         self.responses = [reply(calls=[native_call()], reasoning='Do not inject this into arguments')]
         turn = await self.adapter.complete(AdapterRequest(model_id='family/model', messages=[{'role':'user','content':'inspect'}],

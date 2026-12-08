@@ -1,46 +1,83 @@
-/* Shared Obsidian Atelier design vocabulary for the browser workspace. */
+/* Shared Dual-Theme Atelier Design Vocabulary — warm monochrome (single champagne/bronze hue at every lightness). */
 :root {
-    --atelier-app:#121619;
-    --atelier-sidebar:#181E21;
-    --atelier-elevated:#232B2E;
-    --atelier-border:#384347;
-    --atelier-text:#F2EEE6;
-    --atelier-secondary:#AAB4B3;
-    --atelier-accent:#BBA780;
-    --atelier-accent-hover:#D4BE93;
-    --atelier-technical:#818B9C;
-    --atelier-success:#82BC9B;
-    --atelier-warning:#D7B477;
-    --atelier-error:#E69191;
-    --atelier-info:#A1B0C5;
-    --atelier-on-accent:#121619;
-    --atelier-overlay:rgb(0 0 0 / 55%);
-    --atelier-font:var(--font-sans,system-ui,sans-serif);
-    --atelier-mono:var(--font-mono,Consolas,monospace);
-    --atelier-space-1:4px;
-    --atelier-space-2:8px;
-    --atelier-space-3:12px;
-    --atelier-space-4:16px;
-    --atelier-space-6:24px;
-    --atelier-radius:4px;
-    --atelier-shadow:none;
-    --atelier-motion:140ms;
-    --atelier-focus:2px solid var(--atelier-accent);
+    --atelier-app: #16130F;
+    --atelier-sidebar: #1C1813;
+    --atelier-elevated: #262019;
+    --atelier-border: #3D352A;
+    --atelier-border-strong: #6E6250;
+    --atelier-text: #F5EFE3;
+    --atelier-secondary: #B4AA99;
+    --atelier-accent: #BBA780;
+    --atelier-accent-hover: #D6C08F;
+    --atelier-on-accent: #16130F;
+    --atelier-technical: #9A8F7C;
+    --atelier-success: #E3C27C;
+    --atelier-warning: #C9973F;
+    --atelier-error: #E08A63;
+    --atelier-info: #A68F66;
+    --atelier-overlay: rgb(0 0 0 / 55%);
+
+    /* Derived surface & interaction tokens */
+    --atelier-code-bg: #1A1611;
+    --atelier-code-text: #F5EFE3;
+    --atelier-muted-surface: #211B14;
+    --atelier-hover: rgb(245 239 227 / 6%);
+    --atelier-shadow-sm: 0 2px 8px rgb(0 0 0 / 28%);
+    --atelier-shadow-md: 0 12px 32px rgb(0 0 0 / 42%);
+
+    /* Sticky notes (Dark: warm-tinted card surfaces with light ink >= 4.5:1) */
+    --atelier-note-text: #F5EFE3;
+    --atelier-note-secondary: #D8CDB8;
+    --atelier-note-yellow: color-mix(in srgb, #F0D489 20%, var(--atelier-elevated));
+    --atelier-note-pink: color-mix(in srgb, #E5A98C 20%, var(--atelier-elevated));
+    --atelier-note-blue: color-mix(in srgb, #E8D5A8 20%, var(--atelier-elevated));
+    --atelier-note-green: color-mix(in srgb, #CBB26A 20%, var(--atelier-elevated));
+
+    --atelier-font: var(--font-sans, "Segoe UI", system-ui, sans-serif);
+    --atelier-mono: var(--font-mono, "Cascadia Code", Consolas, monospace);
+    --atelier-space-1: 4px;
+    --atelier-space-2: 8px;
+    --atelier-space-3: 12px;
+    --atelier-space-4: 16px;
+    --atelier-space-6: 24px;
+    --atelier-radius: 4px;
+    --atelier-shadow: none;
+    --atelier-motion: 150ms;
+    --atelier-ease: cubic-bezier(.2, .8, .2, 1);
+    --atelier-focus: 2px solid var(--atelier-accent);
 }
+
 :root[data-theme="light"] {
-    --atelier-app:#F7F5F0;
-    --atelier-sidebar:#EFEEE7;
-    --atelier-elevated:#FFFDFA;
-    --atelier-border:#D6D6CB;
-    --atelier-text:#25302F;
-    --atelier-secondary:#52605E;
-    --atelier-accent:#806638;
-    --atelier-accent-hover:#695228;
-    --atelier-technical:#596579;
-    --atelier-success:#266143;
-    --atelier-warning:#805719;
-    --atelier-error:#9C3535;
-    --atelier-info:#435D7B;
-    --atelier-on-accent:#FFFDFA;
-    --atelier-overlay:rgb(40 41 45 / 25%);
+    --atelier-app: #F7F3EA;
+    --atelier-sidebar: #EFEBDF;
+    --atelier-elevated: #FFFBF2;
+    --atelier-border: #DCD2BE;
+    --atelier-border-strong: #A08C6E;
+    --atelier-text: #2A2318;
+    --atelier-secondary: #6F6352;
+    --atelier-accent: #806638;
+    --atelier-accent-hover: #695228;
+    --atelier-on-accent: #FFFBF2;
+    --atelier-technical: #7A6C55;
+    --atelier-success: #7A5F1E;
+    --atelier-warning: #9A6A1B;
+    --atelier-error: #B0522B;
+    --atelier-info: #7A6A45;
+    --atelier-overlay: rgb(42 35 24 / 28%);
+
+    /* Derived surface & interaction tokens */
+    --atelier-code-bg: #EFE9DB;
+    --atelier-code-text: #2A2318;
+    --atelier-muted-surface: #EAE3D3;
+    --atelier-hover: rgb(42 35 24 / 6%);
+    --atelier-shadow-sm: 0 2px 8px rgb(58 48 32 / 8%);
+    --atelier-shadow-md: 0 12px 30px rgb(58 48 32 / 14%);
+
+    /* Sticky notes (Light: warm pastel fills with dark ink >= 4.5:1) */
+    --atelier-note-text: #2A2318;
+    --atelier-note-secondary: #574C3A;
+    --atelier-note-yellow: #F7E8BC;
+    --atelier-note-pink: #F3D9C8;
+    --atelier-note-blue: #EFE3C4;
+    --atelier-note-green: #E9D9A8;
 }

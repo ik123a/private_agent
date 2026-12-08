@@ -5,7 +5,7 @@ import re
 
 MASK = '[REDACTED]'
 SENSITIVE = re.compile(r'(?i)(password|secret|api[_-]?key|authorization|access[_-]?token|settingKey|backendToken)')
-PATTERN = re.compile(r'(?i)(?:bearer\s+[^\s,;"\']+|(?:nvapi-|sk-)[\w-]+|(?:password|api[_-]?key|access[_-]?token)\s*[:=]\s*["\']?[^\s,;"\']+)')
+PATTERN = re.compile(r'(?i)(?:bearer\s+[^\s,;"\']+|(?:nvapi-|sk-|oc_sk_|kgat_)[\w-]+|(?:password|api[_-]?key|access[_-]?token)\s*[:=]\s*["\']?[^\s,;"\']+)')
 
 
 class RedactionPolicy:
@@ -88,6 +88,6 @@ class StreamRedactor:
 def load_redaction_policy():
     from backend.core.credentials import load_settings, SECRET_FIELDS
     settings=load_settings()
-    names=('NVIDIA_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','CUSTOM_API_KEY','PRIVATE_AGENT_API_TOKEN')
+    names=('NVIDIA_API_KEY','OPENAI_API_KEY','ANTHROPIC_API_KEY','CUSTOM_API_KEY','OPENCODE_API_KEY','PRIVATE_AGENT_API_TOKEN')
     return RedactionPolicy(tuple(v for v in [*(os.getenv(n) for n in names),
         *(settings.get(n) for n in SECRET_FIELDS)] if isinstance(v,str) and v))

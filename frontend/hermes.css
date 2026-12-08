@@ -37,8 +37,8 @@ body.atelier .hermes-pill-accent {
 
 body.atelier .hermes-ctx-badge {
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    padding: 1px 6px;
+    font-size: 11.5px;
+    padding: 2px 7px;
     border-radius: 3px;
     background: var(--pa-accent-subtle);
     color: var(--pa-accent);
@@ -59,8 +59,7 @@ body.atelier .hermes-composer-strip {
     gap: 10px;
     padding: 7px 12px;
     margin-bottom: 8px;
-    border: 1px solid var(--pa-border);
-    border-left: 3px solid var(--pa-accent);
+    border: 1px solid color-mix(in srgb, var(--pa-accent) 45%, var(--pa-border));
     border-radius: 6px;
     background: var(--pa-panel);
     font-size: 12px;
@@ -163,8 +162,8 @@ body.atelier .hermes-slash-desc {
 }
 
 body.atelier .hermes-slash-cat {
-    font-size: 10px;
-    padding: 1px 6px;
+    font-size: 11px;
+    padding: 2px 7px;
     border-radius: 3px;
     border: 1px solid var(--pa-border);
     color: var(--pa-text-secondary);
@@ -356,8 +355,8 @@ body.atelier .hermes-gauge-fill.is-high {
 }
 
 body.atelier .hermes-badge-sm {
-    font-size: 10.5px;
-    padding: 1px 6px;
+    font-size: 11px;
+    padding: 2px 7px;
     border-radius: 3px;
     border: 1px solid var(--pa-border);
     color: var(--pa-text-secondary);

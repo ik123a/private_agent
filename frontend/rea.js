@@ -125,10 +125,14 @@
 
         host.querySelectorAll('[data-rea-case]').forEach((el) => {
             el.onclick = async () => {
-                state.activeCaseId = el.dataset.reaCase;
-                const res = await api(`/api/rea/cases/${encodeURIComponent(state.activeCaseId)}`);
-                state.activeCase = res.case;
-                renderPanel();
+                try {
+                    state.activeCaseId = el.dataset.reaCase;
+                    const res = await api(`/api/rea/cases/${encodeURIComponent(state.activeCaseId)}`);
+                    state.activeCase = res.case;
+                    renderPanel();
+                } catch (err) {
+                    window.showToast?.(err.message);
+                }
             };
         });
         $('#reaCreateCaseBtn').onclick = async () => {

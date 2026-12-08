@@ -1,112 +1,138 @@
 import React from 'react';
 import {
-  Activity,
+  AlertTriangle,
   CheckCircle2,
-  CircleDashed,
-  Cpu,
-  Globe,
+  Clock,
+  Loader2,
   PauseCircle,
-  ShieldAlert,
   ShieldCheck,
+  Wifi,
+  WifiOff,
   XCircle,
 } from 'lucide-react';
-import type { ModelStatus, RunStatus, ToolStepStatus } from '../types/workspace';
 
-export type StatusKind =
-  | RunStatus
-  | ToolStepStatus
-  | ModelStatus
-  | 'air_gapped'
-  | 'hybrid';
+export type PillTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
 interface StatusMeta {
   label: string;
-  tone: 'info' | 'warning' | 'success' | 'danger' | 'neutral';
+  tone: PillTone;
   icon: React.ReactNode;
-}
-
-const STATUS_MAP: Record<StatusKind, StatusMeta> = {
-  running: {
-    label: 'Running',
-    tone: 'info',
-    icon: <Activity size={13} aria-hidden="true" />,
-  },
-  awaiting_approval: {
-    label: 'Awaiting Approval',
-    tone: 'warning',
-    icon: <ShieldAlert size={13} aria-hidden="true" />,
-  },
-  completed: {
-    label: 'Completed',
-    tone: 'success',
-    icon: <CheckCircle2 size={13} aria-hidden="true" />,
-  },
-  failed: {
-    label: 'Failed',
-    tone: 'danger',
-    icon: <XCircle size={13} aria-hidden="true" />,
-  },
-  paused: {
-    label: 'Paused',
-    tone: 'neutral',
-    icon: <PauseCircle size={13} aria-hidden="true" />,
-  },
-  pending: {
-    label: 'Pending',
-    tone: 'neutral',
-    icon: <CircleDashed size={13} aria-hidden="true" />,
-  },
-  denied: {
-    label: 'Denied',
-    tone: 'danger',
-    icon: <XCircle size={13} aria-hidden="true" />,
-  },
-  loaded: {
-    label: 'Loaded',
-    tone: 'success',
-    icon: <Cpu size={13} aria-hidden="true" />,
-  },
-  standby: {
-    label: 'Standby',
-    tone: 'warning',
-    icon: <PauseCircle size={13} aria-hidden="true" />,
-  },
-  available: {
-    label: 'Available',
-    tone: 'neutral',
-    icon: <CircleDashed size={13} aria-hidden="true" />,
-  },
-  air_gapped: {
-    label: 'Air-Gapped',
-    tone: 'success',
-    icon: <ShieldCheck size={13} aria-hidden="true" />,
-  },
-  hybrid: {
-    label: 'Hybrid Grounding',
-    tone: 'info',
-    icon: <Globe size={13} aria-hidden="true" />,
-  },
-};
-
-export interface StatusPillProps {
-  status: StatusKind;
-  labelOverride?: string;
-  className?: string;
 }
 
 export function StatusPill({
   status,
   labelOverride,
-  className = '',
-}: StatusPillProps) {
-  const meta = STATUS_MAP[status];
+}: {
+  status: string;
+  labelOverride?: string;
+}) {
+  const key = status.toLowerCase();
+  let meta: StatusMeta;
+
+  switch (key) {
+    case 'connected':
+    case 'local_only':
+      meta = {
+        label: key === 'local_only' ? 'Local Only' : 'Connected',
+        tone: 'success',
+        icon:
+          key === 'local_only' ? (
+            <ShieldCheck size={12} aria-hidden="true" />
+          ) : (
+            <Wifi size={12} aria-hidden="true" />
+          ),
+      };
+      break;
+    case 'offline':
+    case 'unavailable':
+      meta = {
+        label: 'Backend Offline',
+        tone: 'warning',
+        icon: <WifiOff size={12} aria-hidden="true" />,
+      };
+      break;
+    case 'checking':
+    case 'connecting':
+    case 'reconnecting':
+      meta = {
+        label: key === 'reconnecting' ? 'Reconnecting' : 'Connecting',
+        tone: 'info',
+        icon: <Loader2 size={12} className="spin-icon" aria-hidden="true" />,
+      };
+      break;
+    case 'running':
+    case 'queued':
+    case 'planning':
+    case 'verifying':
+    case 'recovering':
+      meta = {
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        tone: 'info',
+        icon: <Loader2 size={12} className="spin-icon" aria-hidden="true" />,
+      };
+      break;
+    case 'waiting_for_approval':
+    case 'awaiting_approval':
+    case 'waiting_for_external_resource':
+      meta = {
+        label:
+          key === 'waiting_for_external_resource'
+            ? 'Waiting Provider'
+            : 'Awaiting Approval',
+        tone: 'warning',
+        icon: <Clock size={12} aria-hidden="true" />,
+      };
+      break;
+    case 'completed':
+    case 'verified':
+    case 'approved':
+      meta = {
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        tone: 'success',
+        icon: <CheckCircle2 size={12} aria-hidden="true" />,
+      };
+      break;
+    case 'failed':
+    case 'denied':
+    case 'rejected':
+    case 'blocked':
+      meta = {
+        label: key.charAt(0).toUpperCase() + key.slice(1),
+        tone: 'danger',
+        icon: <XCircle size={12} aria-hidden="true" />,
+      };
+      break;
+    case 'paused':
+    case 'cancelled':
+      meta = {
+        label: key === 'cancelled' ? 'Interrupted' : 'Paused',
+        tone: 'neutral',
+        icon: <PauseCircle size={12} aria-hidden="true" />,
+      };
+      break;
+    case 'balanced':
+    case 'nvidia_only':
+    case 'selected_model':
+    case 'custom_chain':
+      meta = {
+        label: key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        tone: 'info',
+        icon: <AlertTriangle size={12} aria-hidden="true" />,
+      };
+      break;
+    default:
+      meta = {
+        label: status.replace(/_/g, ' '),
+        tone: 'neutral',
+        icon: null,
+      };
+      break;
+  }
+
   return (
-    <span
-      className={`status-pill status-pill--${meta.tone} ${className}`.trim()}
-      data-status={status}
-    >
-      <span className="status-pill__icon">{meta.icon}</span>
-      <span className="status-pill__label">{labelOverride ?? meta.label}</span>
+    <span className={`status-pill status-pill--${meta.tone}`}>
+      {meta.icon ? <span className="status-pill__icon">{meta.icon}</span> : null}
+      <span>{labelOverride ?? meta.label}</span>
     </span>
   );
 }

@@ -5,8 +5,28 @@ def check_shell(page, screenshots):
     before=screenshots/'step-e-before.png'
     if not before.exists():
         page.screenshot(path=str(before),full_page=True)
-    assert page.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor')=='rgb(18, 22, 25)'
+    assert page.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor')=='rgb(22, 19, 15)'
     assert page.locator('#shellCommandButton').is_visible()
+    more = page.locator('#shellMoreNav')
+    assert not more.evaluate('n=>n.open')
+    assert not page.locator('#shellResearchButton').is_visible()
+    page.locator('#creativeToolsBtn').focus()
+    page.keyboard.press('Enter')
+    assert page.locator('#creativeToolsBtn').get_attribute('aria-expanded') == 'true'
+    # Opening moves focus to the first menu item (currently #multiModelToggle).
+    assert page.locator('#creativeDropdown .creative-menu-item').first.evaluate('n=>document.activeElement===n')
+    page.locator('#webSearchToggle').focus()
+    page.keyboard.press('Space')
+    assert page.locator('#webSearchToggle').get_attribute('aria-pressed') == 'true'
+    assert page.locator('#composerToolCount').inner_text() == '1'
+    page.keyboard.press('Space')
+    assert not page.locator('#composerToolCount').is_visible()
+    page.keyboard.press('Escape')
+    assert not page.locator('#creativeDropdown').is_visible()
+    assert page.locator('#creativeToolsBtn').get_attribute('aria-expanded') == 'false'
+    assert page.locator('#creativeToolsBtn').evaluate('n=>document.activeElement===n')
+    more.locator('summary').click()
+    assert page.locator('#shellResearchButton').is_visible()
     automatic=[]
     page.on('request',lambda request:automatic.append(request.url) if request.url.endswith('/api/chat') else None)
     page.evaluate('window.onerror("Synthetic diagnostic");window.dispatchEvent(new PromiseRejectionEvent("unhandledrejection",{promise:Promise.resolve(),reason:"Synthetic rejection"}))')
@@ -56,6 +76,22 @@ def check_shell(page, screenshots):
             assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+.5,bounds
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(theme,width)
             page.screenshot(path=str(screenshots/f'step-e-chat-{theme}-{width}.png'),full_page=True)
+            if width == 390:
+                page.locator('#sidebarCollapseBtn').click()
+                assert page.locator('#sidebarBackdrop').is_visible()
+                assert page.locator('.main-content').evaluate('n=>n.inert')
+                assert page.locator('#chatHistorySection').is_visible()
+                teams = page.locator('#shellTeams')
+                teams.locator('summary').click()
+                assert page.locator('#mausRosterSection').is_visible()
+                teams.locator('summary').click()
+                page.keyboard.press('Escape')
+                assert not page.locator('#sidebarBackdrop').is_visible()
+                assert not page.locator('.main-content').evaluate('n=>n.inert')
+                page.locator('#creativeToolsBtn').click()
+                menu = page.locator('#creativeDropdown').bounding_box()
+                assert menu['x'] >= 0 and menu['x'] + menu['width'] <= width + .5, menu
+                page.keyboard.press('Escape')
             for route,view in [('media-studio','mediaStudioView'),('compare','compareView'),('documents','documentsView'),('notes-tasks','notesTasksView'),('memory-skills','memorySkillsView')]:
                 page.evaluate('(r)=>switchTab(r)',route)
                 assert page.locator('#'+view).is_visible(),route
@@ -84,6 +120,9 @@ def check_shell(page, screenshots):
     page.evaluate('applyPresetTheme("dark");switchTab("chat")')
     page.locator('#shellModelsButton').click()
     page.locator('#modelSearchInput').wait_for(state='visible')
+    page.locator('#modelRefresh').click()
+    assert page.locator('#modelSearchInput').is_visible()
+    assert not page.locator('#settingsModal').is_visible()
     page.locator('#modelSearchInput').fill('activity-fixture')
     page.locator('.model-item-row').filter(has_text='activity-fixture').first.click()
     assert 'activity-fixture' in page.evaluate('window.selectedModelId')

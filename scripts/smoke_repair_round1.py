@@ -97,6 +97,7 @@ def main():
                     route.fulfill(json={'task_id':'fixture','status':'running'})
                 context.route('**/api/research/start',research_start)
                 context.route('**/api/research/status/fixture',lambda r:r.fulfill(json={'id':'fixture','query':'Synthetic research','status':'completed','report':report,'progress':['Fixture completed']}))
+                page.locator('#shellMoreNav > summary').click()
                 page.locator('#shellResearchButton').click()
                 page.locator('button[onclick="startNewResearch()"]').click()
                 expect(page.locator('#researchStartPanel')).to_be_visible()

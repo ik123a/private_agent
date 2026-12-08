@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from backend.core import paths as core_paths
+from backend.core.credentials import load_settings
+from backend.core.provider_policy import DEFAULT_NVIDIA_CHAT_MODEL
 
 try:
     import yaml  # type: ignore
@@ -23,6 +25,7 @@ except ImportError:  # pragma: no cover - lightweight YAML fallback used if PyYA
 
 DEFAULT_LOCAL_BOT_MODEL = "ollama/qwen2.5:3b"
 DEFAULT_DECISION_MODEL = "ollama/qwen2.5:3b"
+BUILTIN_BOT_IDS = frozenset({"chief", "coder", "researcher"})
 CHANNEL_KINDS = {"dm", "group"}
 RESPONDER_RULES = {"lead", "mentions_only", "auto"}
 COMPUTER_MODES = {"host_workspace", "isolated_sandbox", "browser_viewport", "none", "local", "docker", "ssh", "cloud"}
@@ -535,7 +538,7 @@ class MausBotStore:
                 conn.execute("INSERT OR IGNORE INTO channel_members(channel_id, bot_id) VALUES (?, ?)", (ch[0], bid))
 
     @staticmethod
-    def _bot_row(row: sqlite3.Row) -> dict[str, Any]:
+    def _bot_row(row: sqlite3.Row, workspace_routing: str | None) -> dict[str, Any]:
         def _json_list(val: Any) -> list[str]:
             try:
                 loaded = json.loads(val or "[]")
@@ -543,6 +546,13 @@ class MausBotStore:
             except (ValueError, TypeError):
                 return []
 
+        model_id = row["model_id"]
+        provider = row["provider"] or _infer_provider(model_id)
+        routing_policy = row["routing_policy"] or "local_only"
+        if (workspace_routing == "nvidia_only" and row["id"] in BUILTIN_BOT_IDS
+                and provider == "ollama" and model_id == DEFAULT_LOCAL_BOT_MODEL
+                and routing_policy == "local_only"):
+            provider, model_id, routing_policy = "nvidia", DEFAULT_NVIDIA_CHAT_MODEL, "nvidia_only"
         return {
             "id": row["id"],
             "slug": row["slug"],
@@ -552,9 +562,9 @@ class MausBotStore:
             "tagline": row["tagline"],
             "color": row["color"],
             "avatar_initials": row["avatar_initials"],
-            "provider": row["provider"] or _infer_provider(row["model_id"]),
-            "model_id": row["model_id"],
-            "routing_policy": row["routing_policy"] or "local_only",
+            "provider": provider,
+            "model_id": model_id,
+            "routing_policy": routing_policy,
             "instructions": row["instructions"],
             "persona_md": row["persona_md"] or row["instructions"],
             "working_folder": row["working_folder"] or "",
@@ -642,13 +652,14 @@ class MausBotStore:
 
     # --- Bots API ---
     def list_bots(self, include_hidden: bool = False) -> list[dict[str, Any]]:
+        workspace_routing = load_settings().get("settingRoutingPolicy")
         with closing(self._connect()) as conn:
             sql = "SELECT * FROM bots"
             if not include_hidden:
                 sql += " WHERE hidden = 0"
             sql += " ORDER BY pinned DESC, created_at ASC"
             rows = conn.execute(sql).fetchall()
-            return [self._bot_row(r) for r in rows]
+            return [self._bot_row(r, workspace_routing) for r in rows]
 
     def get_bot(self, bot_id_or_slug: str) -> dict[str, Any] | None:
         key = (bot_id_or_slug or "").strip().lstrip("@").lower()
@@ -657,7 +668,7 @@ class MausBotStore:
                 "SELECT * FROM bots WHERE lower(id) = ? OR lower(slug) = ? OR lower(handle) = ?",
                 (key, key, key),
             ).fetchone()
-            return self._bot_row(row) if row else None
+            return self._bot_row(row, load_settings().get("settingRoutingPolicy")) if row else None
 
     def create_bot(
         self,
@@ -697,7 +708,10 @@ class MausBotStore:
         if chosen_voice not in VOICE_PROVIDERS:
             chosen_voice = "browser"
 
-        chosen_model = (model_id or DEFAULT_LOCAL_BOT_MODEL).strip()
+        if not model_id:
+            model_id = (DEFAULT_NVIDIA_CHAT_MODEL if load_settings().get("settingRoutingPolicy") == "nvidia_only"
+                        else DEFAULT_LOCAL_BOT_MODEL)
+        chosen_model = model_id.strip()
         chosen_provider = (provider or _infer_provider(chosen_model)).strip().lower()
         chosen_policy = (routing_policy or "local_only").strip()
         if chosen_provider != "ollama" and chosen_policy == "local_only":
@@ -820,6 +834,12 @@ class MausBotStore:
                 updates[k] = v
         if "model_id" in updates and "provider" not in updates:
             updates["provider"] = _infer_provider(str(updates["model_id"]))
+        if "model_id" in updates and "routing_policy" not in updates:
+            provider = updates["provider"]
+            if provider == "nvidia" and existing["routing_policy"] in {"local_only", "nvidia_only"}:
+                updates["routing_policy"] = "nvidia_only"
+            elif provider != "nvidia" and existing["routing_policy"] == "nvidia_only":
+                updates["routing_policy"] = "local_only" if provider == "ollama" else "selected_model"
         if "name" in updates and str(updates["name"]).strip():
             updates["name"] = str(updates["name"]).strip()
             updates["avatar_initials"] = _initials(updates["name"])

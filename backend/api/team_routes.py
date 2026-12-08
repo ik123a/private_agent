@@ -104,6 +104,7 @@ class ChannelMessagePost(BaseModel):
     body_md: str = Field(min_length=1, max_length=20000)
     attachments: list[dict[str, Any]] = Field(default_factory=list, max_length=10)
     allow_workspace_content: bool = False
+    include_approach: bool = False
     wait: bool = True
     max_model_calls: int = Field(default=6, ge=1, le=50)
     max_seconds: int = Field(default=120, ge=5, le=1800)
@@ -159,7 +160,7 @@ def _record_model_switch_lines(old_bot: dict[str, Any], updated_bot: dict[str, A
     )
 
 
-def _build_bot_system_prompt(bot: dict[str, Any], channel: dict[str, Any]) -> str:
+def _build_bot_system_prompt(bot: dict[str, Any], channel: dict[str, Any], include_approach: bool = False) -> str:
     parts = [
         f"You are {bot['name']} (@{bot['handle']}).",
         bot.get("persona_md") or bot.get("instructions") or "",
@@ -168,6 +169,10 @@ def _build_bot_system_prompt(bot: dict[str, Any], channel: dict[str, Any]) -> st
     ]
     if bot.get("memory_notes"):
         parts.append(f"Bot Notes:\n{bot['memory_notes']}")
+    if include_approach:
+        parts.append("For a task with a useful method or explanation, begin the final answer text with the Markdown "
+                     "heading '### Approach' and one or two sentences about the method, assumptions, or evidence. "
+                     "Then give the answer. Omit private reasoning and credentials.")
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
 
@@ -213,8 +218,9 @@ async def _execute_durable_channel_turn(
 ) -> tuple[list[dict[str, Any]], list[str], str, list[dict[str, Any]]]:
     cfg = load_settings()
     decision_model = str(cfg.get("settingDecisionModel") or DEFAULT_DECISION_MODEL)
-    # Only invoke live decision model if router isn't strictly mocked or model is ollama/configured
-    caller = _decision_model_caller if cfg.get("settingUseDecisionModel", True) else None
+    nvidia_only = cfg.get("settingRoutingPolicy") == "nvidia_only"
+    caller = (_decision_model_caller if cfg.get("settingUseDecisionModel", True)
+              and (not nvidia_only or decision_model.startswith("nvidia/")) else None)
     responders, route_reason = await maus_store.decide_channel_responder_async(
         channel["id"],
         req.body_md,
@@ -232,6 +238,9 @@ async def _execute_durable_channel_turn(
         and len(members) >= 2
         and (chief["id"] == "chief" or channel.get("responder_rule") == "lead")
     )
+    selected_bots = [*responders, *members] if should_delegate else responders
+    if nvidia_only and any(not bot['model_id'].startswith('nvidia/') for bot in selected_bots):
+        raise HTTPException(400, 'Choose NVIDIA models for the responding bots while NVIDIA-only routing is enabled.')
 
     if should_delegate:
         teammates = [m for m in members if m["id"] != chief["id"]]
@@ -247,7 +256,7 @@ async def _execute_durable_channel_turn(
             routing_policy=chief["routing_policy"],
             allow_workspace_content=req.allow_workspace_content,
             conversation_id=channel["id"],
-            _system_prompt=_build_bot_system_prompt(chief, channel),
+            _system_prompt=_build_bot_system_prompt(chief, channel, req.include_approach),
         )
         run_store.update(parent_run["id"], state="PAUSED", event="run_paused")
 
@@ -265,7 +274,7 @@ async def _execute_durable_channel_turn(
                 max_seconds=child_budget_secs,
                 _model=mate["model_id"],
                 _routing_policy=mate["routing_policy"],
-                _system_prompt=_build_bot_system_prompt(mate, channel),
+                _system_prompt=_build_bot_system_prompt(mate, channel, req.include_approach),
             )
             children.append(child)
 
@@ -310,7 +319,7 @@ async def _execute_durable_channel_turn(
             routing_policy=bot["routing_policy"],
             allow_workspace_content=req.allow_workspace_content,
             conversation_id=channel["id"],
-            _system_prompt=_build_bot_system_prompt(bot, channel),
+            _system_prompt=_build_bot_system_prompt(bot, channel, req.include_approach),
         )
         created_runs.append((bot, r))
 

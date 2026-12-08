@@ -1,15 +1,16 @@
 // Private Agent Service Worker
 // PWA offline support, caching, and push notifications
 
-const CACHE_NAME = 'private-agent-workspace-v13';
+const CACHE_NAME = 'private-agent-workspace-v23';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
-  '/app.js',
-  '/manifest.json', '/security.js', '/workspace.js', '/workspace.css',
-  '/activity-state.js', '/activity.js', '/activity.css', '/atelier-tokens.css',
-  '/atelier.css', '/shell.js',
+  '/app.js?v=28',
+  '/manifest.json', '/security.js?v=23', '/workspace.js', '/workspace.css', '/hermes.js?v=27', '/hermes.css',
+  '/maus.css', '/rea.css', '/rea.js',
+  '/activity-state.js', '/activity.js', '/activity.css', '/atelier-tokens.css?v=3',
+  '/atelier.css?v=38', '/shell.js?v=22', '/maus.js?v=23',
   '/artifact-state.js', '/source-review.js', '/artifact-approval.js',
   '/artifact-panel.js', '/artifact-editor.js', '/artifact.css',
   '/artifact-integration.js', '/artifact-chat.js',

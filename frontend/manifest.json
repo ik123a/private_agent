@@ -4,18 +4,18 @@
   "description": "A private, self-hosted AI workspace with agent capabilities",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#161b22",
+  "background_color": "#16130F",
+  "theme_color": "#16130F",
   "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23161b22' width='192' height='192' rx='24'/><path d='M96 40L96 120L56 120Z' fill='%2358a6ff'/><path d='M96 56L96 120L128 120Z' fill='%2358a6ff' opacity='0.6'/><path d='M40 136Q64 120 96 136Q128 152 152 136' stroke='%2358a6ff' stroke-width='12' fill='none' stroke-linecap='round'/></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23EED9A4'/><stop offset='.52' stop-color='%23BBA780'/><stop offset='1' stop-color='%238A6D3B'/></linearGradient></defs><rect width='192' height='192' fill='url(%23g)'/><path d='M96 38 138 55.2V96c0 28-19.2 45.6-42 56.8C73.8 141.6 54 124 54 96V55.2Z' fill='%23171310' opacity='.94'/><path d='M96 94 96 67.2M96 94 119.6 107.6M96 94 72.4 107.6' stroke='%23F5E7C6' stroke-width='6.8' stroke-linecap='round'/><circle cx='96' cy='94' r='12.4' fill='%23F5E7C6'/><circle cx='96' cy='67.2' r='7.2' fill='%23F5E7C6'/><circle cx='119.6' cy='107.6' r='7.2' fill='%23F5E7C6'/><circle cx='72.4' cy='107.6' r='7.2' fill='%23F5E7C6'/></svg>",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%23161b22' width='512' height='512' rx='64'/><path d='M256 96L256 320L144 320Z' fill='%2358a6ff'/><path d='M256 152L256 320L344 320Z' fill='%2358a6ff' opacity='0.6'/><path d='M96 360Q176 320 256 360Q336 400 416 360' stroke='%2358a6ff' stroke-width='28' fill='none' stroke-linecap='round'/></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23EED9A4'/><stop offset='.52' stop-color='%23BBA780'/><stop offset='1' stop-color='%238A6D3B'/></linearGradient></defs><rect width='192' height='192' fill='url(%23g)'/><path d='M96 38 138 55.2V96c0 28-19.2 45.6-42 56.8C73.8 141.6 54 124 54 96V55.2Z' fill='%23171310' opacity='.94'/><path d='M96 94 96 67.2M96 94 119.6 107.6M96 94 72.4 107.6' stroke='%23F5E7C6' stroke-width='6.8' stroke-linecap='round'/><circle cx='96' cy='94' r='12.4' fill='%23F5E7C6'/><circle cx='96' cy='67.2' r='7.2' fill='%23F5E7C6'/><circle cx='119.6' cy='107.6' r='7.2' fill='%23F5E7C6'/><circle cx='72.4' cy='107.6' r='7.2' fill='%23F5E7C6'/></svg>",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

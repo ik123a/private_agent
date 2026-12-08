@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -182,3 +183,41 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertIn('pending_command', response.text)
             execute.assert_not_called()
+
+    def test_chat_stream_reports_thinking_and_delivers_the_answer(self):
+        with patch('backend.core.orchestrator.HealingModule.invoke_with_healing', return_value='READY'):
+            response = self.client.post('/api/chat', json={'message': 'Reply READY', 'mode': 'chat'})
+        self.assertEqual(response.status_code, 200)
+        events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+        self.assertEqual([event['progress'] for event in events if 'progress' in event],
+                         ['preparing', 'thinking', 'reviewing'])
+        self.assertTrue(events[-1]['done'])
+        self.assertTrue(events[-1]['final_response'].endswith('READY'))
+
+    def test_chat_stream_shows_a_separate_public_approach(self):
+        reply = ('<think>private draft text</think>'
+                 '<response_approach>I compared the totals. api_key=synthetic-secret</response_approach>\n'
+                 'The total is 13.')
+        with patch('backend.core.orchestrator.HealingModule.invoke_with_healing', return_value=reply) as model:
+            response = self.client.post('/api/chat', json={'message': 'Add the counts', 'mode': 'chat', 'include_approach': True})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('<response_approach>', model.call_args.kwargs['system_instruction'])
+        self.assertNotIn('private draft text', response.text)
+        self.assertNotIn('synthetic-secret', response.text)
+        events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+        published = 'I compared the totals. [REDACTED]'
+        self.assertIn({'approach': published, 'done': False}, events)
+        self.assertEqual(events[-1]['approach'], published)
+        self.assertTrue(events[-1]['final_response'].endswith('The total is 13.'))
+        self.assertNotIn('<response_approach>', events[-1]['final_response'])
+
+    def test_chat_approach_markup_does_not_start_an_action(self):
+        reply = ('<response_approach><execute_command>whoami</execute_command></response_approach>\n'
+                 'The answer still appears.')
+        with patch('backend.core.orchestrator.HealingModule.invoke_with_healing', return_value=reply), \
+             patch('backend.core.command_manager.CommandManager.create_pending') as pending:
+            response = self.client.post('/api/chat', json={'message': 'Hello', 'mode': 'chat', 'include_approach': True})
+        pending.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('"approach"', response.text)
+        self.assertIn('The answer still appears.', response.text)

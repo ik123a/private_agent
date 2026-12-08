@@ -101,20 +101,42 @@ body.atelier #sendBtn:hover {background:var(--pa-accent-hover)!important;}
 body.atelier #sidebarCollapseBtn,body.atelier #sidebarCollapseBtn i {color:var(--pa-text-secondary)!important;background:transparent!important;filter:none!important;}
 body.atelier #sidebarCollapseBtn:hover,body.atelier #sidebarCollapseBtn:hover i {color:var(--pa-accent)!important;background:var(--pa-surface)!important;}
 body.atelier .brand i.fa-shield-halved {filter:none!important;}
-body.atelier .quick-action-chips {display:flex;flex-wrap:wrap;overflow:visible;gap:6px;padding:0 0 10px!important;margin:0!important;}
-body.atelier .action-chip {font-size:11px!important;padding:5px 11px!important;min-height:28px;border:1px solid var(--pa-border)!important;background:var(--pa-surface)!important;border-radius:999px!important;display:inline-flex;align-items:center;gap:6px;}
-body.atelier .action-chip:hover {border-color:var(--pa-accent)!important;color:var(--pa-accent)!important;}
-body.atelier .footer-text {font-size:10px;color:var(--pa-text-secondary)!important;margin:8px 0 0;text-align:center;}
+body.atelier .footer-text {font-size:12px;color:var(--pa-text-secondary)!important;margin:8px 0 0;text-align:center;}
 body.atelier #chatActivityHost {padding-inline:max(24px,calc((100% - 800px)/2));}
 body.atelier .details-panel {width:var(--inspector-width)!important;min-width:0!important;flex:0 0 var(--inspector-width);position:relative;background:var(--atelier-sidebar)!important;border-left:1px solid var(--pa-border)!important;transition:none;overflow:auto;}
 body.atelier .details-panel.collapsed {width:0!important;flex-basis:0!important;min-width:0!important;border:0!important;padding:0!important;overflow:hidden!important;visibility:hidden;}
 body.atelier :is(.details-header,.details-tabs,.details-content,.details-tab-content,.details-card,.details-section,.details-info-card) {background:transparent!important;border-radius:0!important;}
-body.atelier .details-card {border:0!important;border-bottom:1px solid var(--pa-border)!important;padding:14px 0!important;}
-body.atelier .details-section-title {color:var(--pa-text-secondary)!important;text-transform:none!important;font-size:11px!important;}
+body.atelier .details-card {border:0!important;border-bottom:1px solid var(--pa-border)!important;padding:14px 12px!important;}
+body.atelier .details-section-title {color:var(--pa-text-secondary)!important;text-transform:none!important;font-size:12px!important;}
 body.atelier .shell-resize {position:absolute;inset:0 auto 0 0;width:5px;cursor:col-resize;z-index:3;touch-action:none;}
 body.atelier .shell-resize:hover,body.atelier .shell-resize:focus-visible {background:var(--pa-accent);}
 body.atelier :is(.model-dropdown-popup,.creative-dropdown-menu,.dropdown-menu,.subagent-drawer) {background:var(--pa-panel)!important;color:var(--pa-text)!important;border:1px solid var(--pa-border)!important;border-radius:6px!important;backdrop-filter:none!important;max-width:calc(100vw - 80px);}
-body.atelier .model-dropdown-popup {width:480px;left:20px;right:auto;max-height:65dvh;overflow:auto;}
+body.atelier #chatView > .top-nav:has(#modelDropdown:not([hidden])) {z-index:30;}
+body.atelier .chat-context-panel {
+    inset: 72px 12px auto;
+    width: min(460px, calc(100% - 24px));
+    max-height: calc(100dvh - 96px);
+    margin: 0 auto;
+    overflow: auto;
+    padding: 16px;
+    background: var(--pa-panel);
+    color: var(--pa-text);
+    border: 1px solid var(--pa-border);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 25%);
+}
+body.atelier .chat-context-panel h2 {font-size:16px;margin:0 0 12px;}
+body.atelier .chat-context-panel p {color:var(--pa-text-secondary);margin:0 0 12px;}
+body.atelier .chat-context-panel p strong {color:var(--pa-text);font-variant-numeric:tabular-nums;}
+body.atelier .chat-context-panel details {border-top:1px solid var(--pa-border);padding:8px 0;}
+body.atelier .chat-context-panel summary {cursor:pointer;}
+body.atelier .chat-context-text {white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;}
+body.atelier .chat-context-consent {display:flex;gap:8px;align-items:baseline;margin-top:12px;}
+body.atelier #chatModelSuggestion {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+body.atelier #chatCompressButton {margin-top:12px;}
+body.atelier .model-dropdown-popup {width:480px;left:20px;right:auto;max-width:calc(100% - 40px);max-height:65dvh;overflow:hidden;}
+body.atelier .dropdown-list-container {min-height:0;overscroll-behavior:contain;}
+body.atelier .dropdown-search-row input {min-width:0;}
 body.atelier .model-item-row {gap:8px;min-width:0;padding:10px 12px;}
 body.atelier .model-item-left {min-width:0;flex:1;flex-wrap:wrap;}
 body.atelier .model-name {overflow-wrap:anywhere;white-space:normal;}
@@ -122,8 +144,9 @@ body.atelier :is(.model-provider,.folder-count,.section-title) {color:var(--pa-t
 body.atelier .model-status-badge {display:none;}
 body.atelier :is(.model-item-row.selected,.creative-menu-item:hover,.model-item-row:hover) {background:var(--pa-accent-subtle)!important;}
 body.atelier :is(.selection-dot.active,.status-dot.idle) {background:var(--pa-success)!important;}
-body.atelier :is(.tab,.brain-tab,.details-tab-btn,.settings-menu-item,.media-mode-btn,.aspect-chip,.composer-ar-chip) {color:var(--pa-text-secondary)!important;background:transparent!important;border-radius:4px!important;font-size:12px!important;transform:none!important;}
-body.atelier :is(.tab.active,.brain-tab.active,.details-tab-btn.active,.settings-menu-item.active) {color:var(--pa-accent)!important;background:var(--pa-accent-subtle)!important;border-color:var(--pa-accent)!important;}
+body.atelier :is(.tab,.doc-tab,.report-tab,.brain-tab,.details-tab-btn,.settings-menu-item,.media-mode-btn,.aspect-chip,.composer-ar-chip) {color:var(--pa-text-secondary)!important;background:transparent!important;border-radius:4px!important;font-size:12px!important;transform:none!important;}
+body.atelier .doc-tab {border-color:var(--pa-border)!important;border-bottom:0!important;border-radius:6px 6px 0 0!important;}
+body.atelier :is(.tab.active,.doc-tab.active,.report-tab.active,.brain-tab.active,.details-tab-btn.active,.settings-menu-item.active) {color:var(--pa-accent)!important;background:var(--pa-accent-subtle)!important;border-color:var(--pa-accent)!important;}
 body.atelier :is(.view-split,.research-workspace,.editor-split,.notes-tasks-container,.brain-window,.brain-window-body,.compare-container,.media-studio-container) {min-width:0;background:var(--pa-bg)!important;}
 body.atelier :is(.view-list-pane,.research-sidebar,.ai-assist-sidebar) {background:var(--pa-panel)!important;min-width:0;border-color:var(--pa-border)!important;}
 body.atelier :is(.view-detail-pane,.editor-pane,.research-main,.brain-tab-panel) {min-width:0;background:var(--pa-bg)!important;}
@@ -238,7 +261,6 @@ body.atelier :is(.brand,.top-nav,.quick-action-chips,.media-mode-toggle,.aspect-
     body.atelier :is(.subagent-monitor-btn,.details-panel-toggle-btn) span {display:none;}
     body.atelier .chat-scroll-area {padding:20px 14px!important;gap:20px!important;}
     body.atelier .input-container {padding:6px 10px 10px!important;}
-    body.atelier .quick-action-chips {display:none;}
     body.atelier .toolbar-left {flex-basis:auto;flex:1 1 auto;gap:1px!important;}
     body.atelier .toolbar-left .tool-btn {padding:5px 6px!important;min-height:28px;}
     body.atelier .toolbar-right {gap:6px;}
@@ -257,7 +279,7 @@ body.atelier :is(.brand,.top-nav,.quick-action-chips,.media-mode-toggle,.aspect-
     body.atelier .brain-tabs {overflow:auto;flex-wrap:nowrap;}
     body.atelier .brain-tab {white-space:nowrap;}
     body.atelier .brain-header {flex-wrap:wrap;}
-    body.atelier .model-dropdown-popup {left:8px;max-width:calc(100vw - 72px);}
+    body.atelier .model-dropdown-popup {left:8px;max-width:calc(100% - 16px);}
     body.atelier .model-provider {display:none;}
     body.atelier .shell-resize {display:none;}
 }
@@ -271,18 +293,25 @@ body.atelier :is(.brand,.top-nav,.quick-action-chips,.media-mode-toggle,.aspect-
     body.atelier #userInput {background:transparent!important;}
     body.atelier :is(.brand i,.top-nav i) {color:var(--pa-accent)!important;filter:none!important;}
     body.atelier :is(.media-mode-toggle,.mode-pill-selector) {background:var(--pa-panel)!important;border-radius:4px!important;}
-    @media(max-width:600px) {body.atelier .quick-action-chips {display:none!important;}}
 }
 
 /* The catalogue includes specialized models alongside selectable chat models. */
 body.atelier :is(.model-folder-row, .model-item-row) {
     width: 100%;
     text-align: start;
+    background: transparent;
+    border: 1px solid transparent;
+}
+
+body.atelier .model-item-row,
+body.atelier .model-item-row:hover {
+    color: var(--pa-text) !important;
 }
 
 body.atelier .model-item-row:disabled {
     cursor: default;
-    color: var(--pa-text-secondary);
+    color: var(--pa-text-secondary) !important;
+    opacity: 1;
 }
 
 body.atelier .model-item-row:disabled:hover {
@@ -396,10 +425,6 @@ body.atelier .run-layout > * {
 
     body.atelier #chatView .input-container {
         padding: 6px var(--conversation-inset) max(10px, env(safe-area-inset-bottom)) !important;
-    }
-
-    body.atelier #chatView :is(#hermesCommandCenterBtn, #hermesKanbanBtn) {
-        display: none;
     }
 
     body.atelier #chatView .input-toolbar {
@@ -522,12 +547,6 @@ body.atelier .update-toast button {
     color: var(--atelier-on-accent);
 }
 
-@media (max-width: 1080px) {
-    body.atelier #chatView :is(#hermesCommandCenterBtn, #hermesKanbanBtn) {
-        display: none;
-    }
-}
-
 @media (max-width: 600px) {
     body.atelier .workspace-welcome h1 {
         font-size: 25px;
@@ -536,4 +555,1186 @@ body.atelier .update-toast button {
     body.atelier .sidebar .sidebar-footer {
         justify-content: center;
     }
+}
+
+/* The chat surface prioritizes the active conversation and its composer. */
+body.atelier .sidebar .new-chat-btn {
+    margin-block: 0 6px;
+    border: 1px solid var(--pa-border) !important;
+    background: var(--pa-surface) !important;
+    justify-content: flex-start;
+}
+body.atelier .sidebar .new-chat-btn:hover {
+    border-color: var(--pa-accent) !important;
+}
+.shell-nav-disclosure summary::-webkit-details-marker { display: none; }
+.shell-nav-disclosure summary::marker { content: ""; }
+body.atelier .shell-nav-chevron {
+    margin-inline-start: auto;
+    font-size: 10px !important;
+}
+.shell-nav-disclosure[open] .shell-nav-chevron { transform: rotate(180deg); }
+.shell-secondary-nav {
+    display: grid;
+    gap: 2px;
+    margin-block: 2px 4px;
+    margin-inline-start: 10px;
+}
+body.atelier .sidebar.collapsed .shell-secondary-nav { margin-inline-start: 0; }
+body.atelier .sidebar.collapsed :is(.shell-nav-chevron, .new-chat-btn span, .shell-teams) { display: none; }
+body.atelier .sidebar.collapsed .new-chat-btn { justify-content: center; padding-inline: 0 !important; }
+.shell-teams { margin-block: 4px; }
+body.atelier #shellTeams .maus-roster-section { max-height: min(330px, 40dvh); border: 0; }
+body.atelier .sidebar { transition: width var(--atelier-motion), min-width var(--atelier-motion) !important; }
+body.atelier #chatView:has(#messages .message:only-child .workspace-welcome):not(:has(#chatActivityHost:not(:empty))) #messages {
+    flex: 0 1 auto;
+    margin-block-start: auto;
+    padding-block: 12px 0 !important;
+}
+body.atelier #chatView:has(#messages .message:only-child .workspace-welcome):not(:has(#chatActivityHost:not(:empty))) .input-container {
+    margin-block-end: auto;
+    background: var(--pa-bg) !important;
+}
+
+body.atelier #creativeToolsBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+body.atelier #creativeToolsBtn[aria-expanded="true"] { color: var(--pa-accent) !important; }
+body.atelier #composerToolCount {
+    min-width: 17px;
+    padding-inline: 4px;
+    border-radius: 4px;
+    background: var(--pa-accent-subtle);
+    color: var(--pa-accent);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+body.atelier #creativeDropdown {
+    position: fixed;
+    width: min(244px, calc(100vw - 16px));
+    overflow-y: auto;
+    background: var(--pa-panel) !important;
+    border: 1px solid var(--pa-border) !important;
+    padding: 6px;
+    animation: none;
+}
+body.atelier #creativeDropdown .creative-menu-item {
+    width: 100%;
+    min-height: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--pa-text);
+    text-align: start;
+}
+body.atelier #creativeDropdown .creative-menu-item:hover {
+    background: var(--pa-surface);
+}
+body.atelier #creativeDropdown .creative-menu-item[aria-pressed="true"] {
+    background: var(--pa-accent-subtle) !important;
+    color: var(--pa-accent) !important;
+}
+body.atelier #creativeDropdown .creative-menu-item[aria-pressed="true"]::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-inline-start: auto;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+}
+body.atelier #creativeDropdown .creative-menu-item i { width: 16px; text-align: center; flex: none; }
+#sidebarBackdrop { display: none; }
+
+@media (max-width: 600px) {
+    body.atelier #chatView .top-nav,
+    body.atelier #chatView .top-nav > .hermes-top-cluster {
+        flex-wrap: nowrap !important;
+        gap: 4px;
+    }
+    body.atelier #chatView .hermes-top-cluster { flex: 1 1 auto; }
+    body.atelier #chatView .active-model-indicator {
+        min-width: 0;
+        margin-inline-end: auto;
+    }
+    body.atelier #chatView #headerModelName {
+        min-width: 0;
+        max-width: none;
+    }
+    body.atelier #chatView :is(#hermesCtxBadge,#hermesPersonalityLabel,#hermesContextMeterText) {
+        display: none;
+    }
+    body.atelier #chatView :is(#hermesPersonalityBtn,#hermesContextMeterBtn,#subagentDrawerToggle,#shellInspectorToggle) {
+        flex: 0 0 30px;
+        padding-inline: 0 !important;
+        justify-content: center;
+    }
+    body.atelier #chatView .toolbar-left { flex-wrap: nowrap !important; flex: 0 0 auto; }
+    body.atelier #chatView .toolbar-left .shell-icon { padding-inline: 6px !important; }
+    body.atelier #chatView #creativeToolsBtn { gap: 4px; padding-inline: 5px !important; }
+    body.atelier .sidebar:not(.collapsed) {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 250 !important;
+        width: min(270px, calc(100vw - 48px)) !important;
+        min-width: 0 !important;
+        padding: 14px 12px !important;
+    }
+    body.atelier .sidebar:not(.collapsed) .brand { flex-direction: row; }
+    body.atelier .sidebar:not(.collapsed) :is(.brand>div span,.nav-item span,.sidebar-footer span) { display: inline !important; }
+    body.atelier .sidebar:not(.collapsed) .chat-history-container { display: block !important; }
+    body.atelier .sidebar:not(.collapsed) :is(.nav-item,.sidebar-footer) { justify-content: flex-start; }
+    body.atelier .sidebar:not(.collapsed) + #sidebarBackdrop {
+        display: block;
+        position: fixed;
+        z-index: 249;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: rgb(0 0 0 / 45%);
+    }
+}
+
+/* ==========================================================================
+   7. DECLUTTER POLISH
+   Calm, consistent finishing layer: themed thin scrollbars, quieter
+   message chrome, readable (sans) approach summaries, tighter history
+   rows, and one radius scale. Token colours are unchanged, so theme
+   contrast invariants (body bg, accent defaults, >=4.5:1 text) hold.
+   ========================================================================== */
+
+/* --- Scrollbars: thin + themed everywhere (was bright native bars) --- */
+body.atelier :is(.sidebar, .chat-history, .chat-scroll-area, .details-panel, .agent-workspace, textarea, pre) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--atelier-border-strong) transparent;
+}
+body.atelier *::-webkit-scrollbar { width: 8px; height: 8px; }
+body.atelier *::-webkit-scrollbar-track { background: transparent; }
+body.atelier *::-webkit-scrollbar-thumb {
+    background: var(--atelier-border-strong);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+body.atelier *::-webkit-scrollbar-thumb:hover { background: var(--pa-accent); background-clip: padding-box; }
+
+/* --- Sidebar history: denser, scannable rows --- */
+body.atelier .history-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 !important;
+    min-height: 34px;
+    padding: 7px 10px !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
+}
+body.atelier .history-item .history-item-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.atelier .history-item .delete-chat-btn { flex: none; }
+body.atelier .history-item:focus-within .delete-chat-btn { opacity: 0.7; }
+
+/* --- Messages: flat user bubble, quiet actions, sans approach --- */
+body.atelier #chatView .message.user-message .chat-bubble {
+    box-shadow: none !important;
+    filter: none !important;
+    border-radius: 10px 10px 4px 10px !important;
+    padding: 11px 16px !important;
+    max-width: 85% !important;
+}
+body.atelier .message-actions button {
+    min-width: 28px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.55;
+    transition: opacity var(--atelier-motion), color var(--atelier-motion), background var(--atelier-motion);
+}
+body.atelier .message-actions button:hover,
+body.atelier .message-actions button:focus-visible,
+body.atelier .message:focus-within .message-actions button { opacity: 1; }
+body.atelier .thought-process.chat-approach {
+    background: var(--pa-surface) !important;
+    border: 1px solid var(--pa-border) !important;
+    border-radius: 8px !important;
+    padding: 10px 14px !important;
+}
+body.atelier .thought-process.chat-approach summary {
+    color: var(--pa-text-secondary) !important;
+    font-size: 13px;
+    font-weight: 600;
+}
+body.atelier .thought-process.chat-approach .thought-content {
+    font-family: var(--font-sans) !important;
+    font-size: 13.5px !important;
+    line-height: 1.65 !important;
+    color: var(--pa-text-secondary) !important;
+    border-top-color: var(--pa-border) !important;
+}
+
+/* --- Composer + header pills: one radius scale, quieter dividers --- */
+body.atelier .input-box { border-radius: 12px !important; }
+body.atelier .input-toolbar {
+    border-top-color: color-mix(in srgb, var(--pa-border) 55%, transparent) !important;
+}
+body.atelier #sendBtn { border-radius: 8px !important; }
+body.atelier .footer-text { font-size: 12px !important; }
+body.atelier .folder-tag { padding: 5px 10px !important; font-size: 12px !important; }
+body.atelier #detailsContextGaugeLabel,
+body.atelier #detailsAgentTodos > div,
+body.atelier #orchPipelineProgressCard div[style*="font-size:11px"] { font-size: 12px !important; }
+body.atelier #orchCatalogSection > div:has(> table) { padding: 8px 12px !important; }
+body.atelier :is(#hermesPersonalityBtn, #hermesContextMeterBtn) {
+    border: 1px solid var(--pa-border) !important;
+    background: transparent !important;
+    border-radius: 999px !important;
+}
+body.atelier :is(.primary-btn, .btn-primary) { border-radius: 6px !important; }
+
+/* --- Agent Workspace: less dead vertical space, matching radii --- */
+body.atelier .agent-workspace :is(input, textarea, select) { border-radius: 6px !important; }
+body.atelier .agent-workspace button { border-radius: 6px !important; }
+body.atelier .agent-workspace #runGoal { height: 72px; min-height: 72px !important; }
+body.atelier .run-layout { gap: 28px; }
+body.atelier .agent-workspace .run-submit { border-radius: 8px !important; }
+
+@media (max-width: 600px) {
+    body.atelier #chatView .message.user-message .chat-bubble { max-width: 92% !important; }
+    body.atelier .history-item { min-height: 40px; }
+    body.atelier .message-actions button { min-width: 32px; min-height: 32px; }
+    body.atelier .agent-workspace #runGoal { height: 64px; min-height: 64px !important; }
+}
+
+/* ==========================================================================
+   8. GLASS — frosted surfaces, liquid motion
+   Translucent panels over a soft ambient gradient field, specular hairline
+   borders, deep soft shadows, and spring-eased entrances. Colours are
+   derived from the existing tokens (no token values change), primary
+   buttons keep a solid accent background-color (sheen is a background-
+   image on top) so contrast invariants hold, and every transition lists
+   explicit compositor-safe properties.
+   ========================================================================== */
+
+body.atelier {
+    --pa-glass-bg: color-mix(in srgb, var(--atelier-elevated) 76%, transparent);
+    --pa-glass-border: color-mix(in srgb, var(--pa-text) 11%, transparent);
+    --pa-glass-shadow: 0 24px 60px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.07);
+    --pa-ease-liquid: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-theme="light"] body.atelier {
+    --pa-glass-shadow: 0 24px 60px rgb(37 48 47 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.7);
+    --pa-glass-border: color-mix(in srgb, var(--pa-text) 13%, transparent);
+}
+
+/* --- Ambient gradient field behind the glass --- */
+body.atelier::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(color-mix(in srgb, var(--pa-text) 5%, transparent) 1px, transparent 1.3px),
+        radial-gradient(720px circle at 88% -10%, color-mix(in srgb, var(--atelier-accent) 24%, transparent), transparent 62%),
+        radial-gradient(560px circle at -12% 22%, color-mix(in srgb, #A68A56 17%, transparent), transparent 60%),
+        radial-gradient(640px circle at -8% 108%, color-mix(in srgb, var(--atelier-success) 15%, transparent), transparent 60%),
+        radial-gradient(900px circle at 55% 118%, color-mix(in srgb, #A68A56 10%, transparent), transparent 65%);
+    background-size: 22px 22px, auto, auto, auto, auto;
+}
+body.atelier .app-container { position: relative; z-index: 1; }
+body.atelier .main-content { background: transparent !important; }
+
+/* --- Sidebar + top bar become frosted rails --- */
+body.atelier .sidebar {
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-right: 1px solid var(--pa-glass-border) !important;
+    box-shadow: 18px 0 44px rgb(0 0 0 / 0.18) !important;
+}
+html[data-theme="light"] body.atelier .sidebar { box-shadow: 18px 0 44px rgb(37 48 47 / 0.10) !important; }
+body.atelier .brand i.fa-shield-halved,
+body.atelier .brand > div > i {
+    background: linear-gradient(135deg, var(--pa-accent-hover), var(--pa-accent));
+    color: var(--atelier-on-accent) !important;
+    border-radius: 10px;
+    padding: 7px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+html[data-theme="light"] body.atelier .brand i.fa-shield-halved,
+html[data-theme="light"] body.atelier .brand > div > i {
+    box-shadow: 0 4px 12px rgb(42 35 24 / 0.10);
+}
+body.atelier :is(.nav-item, .sidebar-footer) {
+    border-radius: 10px !important;
+    transition: background-color 0.22s var(--pa-ease-liquid), color 0.22s var(--pa-ease-liquid), transform 0.22s var(--pa-ease-liquid);
+}
+body.atelier :is(.nav-item, .sidebar-footer):hover { transform: translateX(2px); }
+body.atelier :is(.nav-item.active, .history-item.active) {
+    background: linear-gradient(90deg, var(--pa-accent-subtle), transparent 78%) !important;
+}
+body.atelier .sidebar .new-chat-btn {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--pa-accent) 22%, transparent), color-mix(in srgb, var(--pa-text) 5%, transparent)) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
+    transition: transform 0.22s var(--pa-ease-liquid), border-color 0.22s var(--pa-ease-liquid), box-shadow 0.25s var(--pa-ease-liquid);
+}
+html[data-theme="light"] body.atelier .sidebar .new-chat-btn { box-shadow: 0 10px 24px rgb(37 48 47 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.7) !important; }
+body.atelier .sidebar .new-chat-btn:hover { transform: translateY(-1px); border-color: var(--pa-accent) !important; }
+
+body.atelier .top-nav {
+    background: color-mix(in srgb, var(--atelier-app) 72%, transparent) !important;
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border-bottom: 1px solid var(--pa-glass-border) !important;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.14) !important;
+}
+html[data-theme="light"] body.atelier .top-nav { box-shadow: 0 10px 30px rgb(37 48 47 / 0.08) !important; }
+body.atelier :is(.hermes-pill, .subagent-monitor-btn, .details-panel-toggle-btn) {
+    background: color-mix(in srgb, var(--pa-text) 5%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 999px !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background-color 0.22s var(--pa-ease-liquid), border-color 0.22s var(--pa-ease-liquid), transform 0.22s var(--pa-ease-liquid);
+}
+body.atelier :is(.hermes-pill, .subagent-monitor-btn, .details-panel-toggle-btn):hover {
+    background: color-mix(in srgb, var(--pa-text) 9%, transparent) !important;
+    border-color: var(--pa-accent) !important;
+    transform: translateY(-1px);
+}
+body.atelier .active-model-indicator {
+    background: color-mix(in srgb, var(--pa-text) 6%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* --- Inspector + floating layers go glass --- */
+body.atelier .details-panel {
+    background: color-mix(in srgb, var(--atelier-elevated) 82%, transparent) !important;
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border-left: 1px solid var(--pa-glass-border) !important;
+    box-shadow: -18px 0 44px rgb(0 0 0 / 0.16) !important;
+}
+body.atelier :is(.model-dropdown-popup, .creative-dropdown-menu, .dropdown-menu) {
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--pa-glass-shadow) !important;
+    animation: pa-pop-in 0.24s var(--pa-ease-liquid) both;
+}
+body.atelier .modal-content {
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(24px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 18px !important;
+    box-shadow: var(--pa-glass-shadow) !important;
+    animation: pa-pop-in 0.3s var(--pa-ease-liquid) both;
+}
+@keyframes pa-pop-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.975); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes pa-drawer-in {
+    from { opacity: 0; transform: translateX(36px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes pa-msg-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes pa-view-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* --- Messages + views: liquid entrances --- */
+body.atelier .message { animation: pa-msg-in 0.34s var(--pa-ease-liquid) both; }
+body.atelier .workspace-view { animation: pa-view-in 0.26s var(--pa-ease-liquid) both; }
+body.atelier #chatView .message.user-message .chat-bubble {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--pa-accent) 16%, var(--pa-surface)), var(--pa-surface)) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 16px 16px 6px 16px !important;
+    box-shadow: 0 12px 28px rgb(0 0 0 / 0.20), inset 0 1px 0 rgb(255 255 255 / 0.05) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+html[data-theme="light"] body.atelier #chatView .message.user-message .chat-bubble { box-shadow: 0 12px 28px rgb(37 48 47 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.7) !important; }
+body.atelier .thought-process.chat-approach {
+    background: color-mix(in srgb, var(--pa-text) 4%, transparent) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+/* --- Composer: floating frosted pill --- */
+body.atelier .input-box {
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 20px 48px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.07) !important;
+    transition: border-color 0.25s var(--pa-ease-liquid), box-shadow 0.25s var(--pa-ease-liquid);
+}
+html[data-theme="light"] body.atelier .input-box { box-shadow: 0 20px 48px rgb(37 48 47 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.7) !important; }
+body.atelier .input-box:focus-within {
+    border-color: color-mix(in srgb, var(--pa-accent) 65%, transparent) !important;
+    box-shadow: 0 20px 48px rgb(0 0 0 / 0.34), 0 0 0 4px var(--pa-accent-subtle) !important;
+}
+html[data-theme="light"] body.atelier .input-box:focus-within { box-shadow: 0 20px 48px rgb(37 48 47 / 0.14), 0 0 0 4px var(--pa-accent-subtle) !important; }
+
+/* --- Primary actions: solid accent colour (audit-safe) --- */
+body.atelier :is(.btn-primary, .primary-btn) {
+    background-color: var(--pa-accent) !important;
+    background-image: none !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2) !important;
+    transition: transform 0.18s var(--pa-ease-liquid), background-color 0.25s var(--pa-ease-liquid), box-shadow 0.25s var(--pa-ease-liquid) !important;
+}
+html[data-theme="light"] body.atelier :is(.btn-primary, .primary-btn) {
+    box-shadow: 0 4px 12px rgb(42 35 24 / 0.10) !important;
+}
+body.atelier :is(.btn-primary, .primary-btn):hover { transform: translateY(-1px); }
+body.atelier :is(.btn-primary, .primary-btn):active { transform: scale(0.97); }
+body.atelier #sendBtn {
+    background-color: var(--pa-accent) !important;
+    background-image: none !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2) !important;
+    transition: transform 0.18s var(--pa-ease-liquid), background-color 0.25s var(--pa-ease-liquid), box-shadow 0.25s var(--pa-ease-liquid) !important;
+}
+html[data-theme="light"] body.atelier #sendBtn {
+    box-shadow: 0 4px 12px rgb(42 35 24 / 0.10) !important;
+}
+body.atelier #sendBtn:hover { transform: translateY(-1px) scale(1.05); }
+body.atelier #sendBtn:active { transform: scale(0.94); }
+
+/* --- Cards: gentle lift --- */
+body.atelier :is(.brain-skill-card, .session-card, .subagent-card) {
+    transition: transform 0.25s var(--pa-ease-liquid), box-shadow 0.25s var(--pa-ease-liquid), background-color 0.25s var(--pa-ease-liquid);
+}
+body.atelier :is(.brain-skill-card, .session-card, .subagent-card):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgb(0 0 0 / 0.22) !important;
+}
+html[data-theme="light"] body.atelier :is(.brain-skill-card, .session-card, .subagent-card):hover { box-shadow: 0 14px 32px rgb(37 48 47 / 0.12) !important; }
+
+/* --- Subagent drawer: floating frosted panel --- */
+body.atelier #subagentDrawer {
+    top: 12px !important;
+    right: 12px !important;
+    bottom: 12px !important;
+    width: min(424px, calc(100vw - 24px)) !important;
+    height: auto !important;
+    border-radius: 20px !important;
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(24px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: var(--pa-glass-shadow) !important;
+    overflow: hidden;
+    animation: pa-drawer-in 0.38s var(--pa-ease-liquid) both;
+}
+body.atelier #subagentDrawer .drawer-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px;
+    padding: 18px 20px 14px !important;
+    border-bottom: 1px solid var(--pa-glass-border) !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pa-accent) 12%, transparent), transparent) !important;
+}
+body.atelier #subagentDrawer .drawer-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+body.atelier #subagentDrawer .drawer-icon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--pa-accent-hover), var(--pa-accent));
+    color: var(--atelier-on-accent);
+    font-size: 17px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+html[data-theme="light"] body.atelier #subagentDrawer .drawer-icon {
+    box-shadow: 0 4px 12px rgb(42 35 24 / 0.10);
+}
+body.atelier #subagentDrawer .drawer-title-texts { min-width: 0; }
+body.atelier #subagentDrawer .drawer-title-text {
+    margin: 0;
+    font-size: 16px !important;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--pa-text) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+body.atelier #subagentDrawer .drawer-subtitle {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--pa-text-secondary);
+}
+body.atelier #subagentDrawer .drawer-close {
+    flex: none;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px;
+    display: grid !important;
+    place-items: center;
+    border-radius: 50% !important;
+    background: color-mix(in srgb, var(--pa-text) 6%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    color: var(--pa-text-secondary) !important;
+    transition: transform 0.32s var(--pa-ease-liquid), background-color 0.25s var(--pa-ease-liquid), color 0.25s var(--pa-ease-liquid), border-color 0.25s var(--pa-ease-liquid) !important;
+}
+body.atelier #subagentDrawer .drawer-close:hover {
+    transform: rotate(90deg);
+    background: var(--pa-accent-subtle) !important;
+    color: var(--pa-accent) !important;
+    border-color: var(--pa-accent) !important;
+}
+body.atelier #subagentDrawer .drawer-content {
+    padding: 18px 20px 22px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    min-height: 0;
+}
+body.atelier #subagentDrawer .drawer-content > * { margin: 0 !important; }
+body.atelier #subagentDrawer .drawer-section-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px;
+}
+body.atelier #subagentDrawer .drawer-section-head > span,
+body.atelier #subagentDrawer .drawer-section-title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--pa-text);
+}
+body.atelier #subagentDrawer .drawer-delegate-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    white-space: nowrap;
+}
+body.atelier #subagentDelegationPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+    background: color-mix(in srgb, var(--pa-text) 4%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+html[data-theme="light"] body.atelier #subagentDelegationPanel { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7); }
+body.atelier #subagentDrawer .drawer-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px !important;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pa-text-secondary) !important;
+    margin: 0 !important;
+}
+body.atelier #subagentDrawer .drawer-hint {
+    font-size: 12px !important;
+    line-height: 1.5;
+    color: var(--pa-text-secondary);
+    margin: 0 !important;
+}
+body.atelier #subagentDrawer :is(input, textarea, select) {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 13px !important;
+    padding: 10px 12px !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb, var(--pa-text) 5%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+    transition: border-color 0.22s var(--pa-ease-liquid), box-shadow 0.22s var(--pa-ease-liquid), background-color 0.22s var(--pa-ease-liquid);
+}
+body.atelier #subagentDrawer :is(input, textarea, select):focus {
+    border-color: var(--pa-accent) !important;
+    box-shadow: 0 0 0 4px var(--pa-accent-subtle) !important;
+    outline: none;
+}
+body.atelier #subagentDrawer textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
+body.atelier #subagentDrawer .drawer-field-row {
+    display: flex !important;
+    gap: 12px;
+    margin: 0 !important;
+}
+body.atelier #subagentDrawer .drawer-field-row .drawer-label { flex: 1; }
+body.atelier #subagentDrawer #subagentDelegateBtn {
+    width: 100%;
+    padding: 11px !important;
+    font-size: 13px !important;
+    font-weight: 600;
+}
+body.atelier #subagentDrawer .drawer-status {
+    font-size: 12px !important;
+    line-height: 1.5;
+    color: var(--pa-text-secondary);
+    min-height: 1em;
+    margin: 0 !important;
+}
+body.atelier #subagentsListContainer { display: flex; flex-direction: column; gap: 10px; }
+body.atelier #subagentsListContainer .drawer-subhead {
+    font-size: 11px !important;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pa-text-secondary) !important;
+    margin: 6px 0 0 !important;
+}
+body.atelier #subagentsListContainer .drawer-empty {
+    font-size: 12.5px !important;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--pa-text-secondary) !important;
+    border: 1px dashed color-mix(in srgb, var(--pa-text) 30%, transparent);
+    border-radius: 14px;
+    padding: 20px 16px;
+    background: color-mix(in srgb, var(--pa-text) 6%, transparent);
+    margin: 0 !important;
+}
+body.atelier #subagentsListContainer .subagent-card {
+    background: color-mix(in srgb, var(--pa-text) 5%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    margin: 0 !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+body.atelier #subagentsListContainer .subagent-card[data-history-only="1"] { opacity: 0.78; }
+body.atelier #subagentsListContainer .subagent-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+body.atelier #subagentsListContainer .subagent-role {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--pa-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.atelier #subagentsListContainer .subagent-card-meta { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+body.atelier #subagentsListContainer .subagent-prompt {
+    font-size: 12.5px !important;
+    line-height: 1.55;
+    color: var(--pa-text) !important;
+    opacity: 0.85;
+    margin: 0 0 6px !important;
+}
+body.atelier #subagentsListContainer .subagent-meta {
+    font-size: 11.5px !important;
+    line-height: 1.5;
+    color: var(--pa-text-secondary) !important;
+    margin: 2px 0 0 !important;
+    overflow-wrap: anywhere;
+}
+body.atelier #subagentsListContainer .subagent-result {
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--pa-text) !important;
+    margin: 6px 0 0 !important;
+}
+body.atelier #subagentsListContainer .subagent-badge { font-size: 11.5px !important; border-radius: 999px; padding: 3px 9px; }
+body.atelier #subagentsListContainer .subagent-cancel {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px;
+    display: grid !important;
+    place-items: center;
+    border-radius: 50% !important;
+    background: color-mix(in srgb, var(--pa-text) 6%, transparent) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    color: var(--pa-text-secondary) !important;
+    font-size: 11px !important;
+    transition: transform 0.22s var(--pa-ease-liquid), color 0.22s var(--pa-ease-liquid), background-color 0.22s var(--pa-ease-liquid) !important;
+}
+body.atelier #subagentsListContainer .subagent-cancel:hover {
+    color: var(--pa-error) !important;
+    transform: scale(1.08);
+}
+
+/* --- Transparency safety: fall back to opaque surfaces --- */
+@media (prefers-reduced-transparency: reduce) {
+    body.atelier::before { display: none; }
+    body.atelier :is(.sidebar, .details-panel, .input-box, .modal-content, #subagentDrawer) {
+        background: var(--atelier-elevated) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+    body.atelier .main-content { background: var(--atelier-app) !important; }
+}
+
+@media (max-width: 600px) {
+    body.atelier #subagentDrawer {
+        top: 8px !important;
+        right: 8px !important;
+        bottom: 8px !important;
+        width: calc(100vw - 16px) !important;
+        border-radius: 18px !important;
+    }
+    body.atelier #subagentDrawer .drawer-header { padding: 16px 16px 12px !important; }
+    body.atelier #subagentDrawer .drawer-content { padding: 14px 16px 18px !important; }
+    body.atelier #subagentDrawer .drawer-title-text { font-size: 15px !important; }
+}
+
+/* ==========================================================================
+   9. PALETTE — gold + violet/sky aurora, no emerald greens
+   Success/info states read as sky via the --atelier-success token; the
+   remaining hard-coded emerald leftovers in legacy sheets are remapped
+   to the champagne accent here.
+   ========================================================================== */
+body.atelier { --accent-color: var(--pa-accent); }
+body.atelier .menu-item-badge {
+    background: var(--pa-accent-subtle) !important;
+    color: var(--pa-accent) !important;
+}
+body.atelier .gemini-creative-btn {
+    background: color-mix(in srgb, var(--pa-accent) 12%, transparent) !important;
+    border-color: color-mix(in srgb, var(--pa-accent) 38%, transparent) !important;
+    color: var(--pa-accent) !important;
+}
+body.atelier .tool-btn.icon-toggle.active {
+    background: var(--pa-accent-subtle) !important;
+    color: var(--pa-accent) !important;
+    border-color: color-mix(in srgb, var(--pa-accent) 40%, transparent) !important;
+}
+body.atelier .image-icon {
+    background: var(--pa-accent-subtle) !important;
+    color: var(--pa-accent) !important;
+}
+body.atelier .revealed-banner p { color: var(--pa-success) !important; }
+body.atelier .nav-item.active { border: 0 !important; }
+/* Provider logos rendered in the champagne accent instead of brand greens */
+body.atelier img.model-brand-logo {
+    filter: grayscale(1) sepia(0.45) saturate(2.4) hue-rotate(4deg) brightness(1.06);
+}
+
+/* ==========================================================================
+   10. LOGO SYSTEM + PATTERNS
+   Custom SVG mark (gradient shield with agent-node core) for brand,
+   welcome, and drawer; provider marks tinted to the accent; subtle
+   dot/blueprint patterns woven into the glass surfaces.
+   ========================================================================== */
+body.atelier .brand-logo {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
+}
+html[data-theme="light"] body.atelier .brand-logo { filter: drop-shadow(0 8px 16px rgb(37 48 47 / 0.18)); }
+body.atelier .sidebar.collapsed .brand-logo { width: 30px; height: 30px; }
+body.atelier .brand > div > span {
+    font-weight: 650;
+    color: var(--pa-text);
+}
+body.atelier .workspace-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+body.atelier .welcome-logo {
+    width: 58px;
+    height: 58px;
+    display: block;
+    margin: 0 auto 16px;
+    filter: drop-shadow(0 16px 32px rgb(0 0 0 / 0.32));
+}
+html[data-theme="light"] body.atelier .welcome-logo { filter: drop-shadow(0 16px 32px rgb(37 48 47 / 0.16)); }
+body.atelier .workspace-welcome h1 { position: relative; }
+body.atelier .workspace-welcome h1::after {
+    content: "";
+    display: block;
+    width: 64px;
+    height: 3px;
+    margin: 16px auto 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pa-accent-hover), #A68A56);
+}
+body.atelier #subagentDrawer .drawer-icon-svg {
+    width: 22px;
+    height: 22px;
+    color: var(--atelier-on-accent);
+}
+
+/* Dot weave on empty states */
+body.atelier #subagentsListContainer .drawer-empty {
+    background-image: radial-gradient(color-mix(in srgb, var(--pa-text) 9%, transparent) 1px, transparent 1.3px);
+    background-size: 14px 14px;
+}
+
+/* Gradient scrollbar thumbs */
+body.atelier *::-webkit-scrollbar-thumb {
+    background-image: linear-gradient(180deg, var(--pa-accent), #A68A56);
+    background-clip: border-box;
+    border: none;
+}
+
+/* ==========================================================================
+   11. MONOCHROME — one warm hue at every lightness (champagne/bronze).
+   Fallback provider initials and note-picker dots join the same hue;
+   success/info/warning/error are shades of the accent, never new hues.
+   ========================================================================== */
+body.atelier .model-fallback-logo {
+    background: linear-gradient(135deg, var(--pa-accent-hover), var(--pa-accent)) !important;
+    color: var(--atelier-on-accent) !important;
+    border-radius: 7px !important;
+    font-weight: 700;
+}
+body.atelier .color-dot.yellow { background-color: #F0D489 !important; }
+body.atelier .color-dot.pink { background-color: #E5A98C !important; }
+body.atelier .color-dot.blue { background-color: #E8D5A8 !important; }
+body.atelier .color-dot.green { background-color: #CBB26A !important; }
+body.atelier .task-priority-badge.low {
+    background: color-mix(in srgb, var(--pa-text) 10%, transparent) !important;
+    color: var(--pa-text-secondary) !important;
+}
+body.atelier .task-priority-badge.medium {
+    background: color-mix(in srgb, var(--pa-accent) 20%, transparent) !important;
+    color: var(--pa-accent-hover) !important;
+}
+body.atelier .task-priority-badge.high {
+    background: color-mix(in srgb, var(--pa-error) 20%, transparent) !important;
+    color: var(--pa-error) !important;
+}
+
+/* ==========================================================================
+   12. INTELLIGENCE CHROME — suggestion chip, typing dots, context meter
+   ========================================================================== */
+body.atelier .composer-suggestion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: 0 12px 28px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.05) !important;
+    animation: pa-msg-in 0.3s var(--pa-ease-liquid) both;
+}
+html[data-theme="light"] body.atelier .composer-suggestion { box-shadow: 0 12px 28px rgb(58 48 32 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.7) !important; }
+body.atelier .composer-suggestion[hidden] { display: none !important; }
+body.atelier .composer-suggestion > i { color: var(--pa-accent); flex: none; }
+body.atelier #composerSuggestionText {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--pa-text-secondary);
+}
+body.atelier #composerSuggestionDismiss {
+    flex: none;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px;
+    display: grid !important;
+    place-items: center;
+    border-radius: 50% !important;
+    font-size: 11px !important;
+}
+
+body.atelier .typing-dots { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+body.atelier .typing-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pa-accent);
+    opacity: 0.7;
+}
+body.atelier .typing-dots i:nth-child(2) { opacity: 0.85; }
+body.atelier .typing-dots i:nth-child(3) { opacity: 1; }
+
+body.atelier #hermesContextMeterText .ctx-pct { font-weight: 700; color: var(--pa-text); }
+body.atelier #hermesContextMeterText.is-warm .ctx-pct { color: var(--pa-warning); }
+body.atelier #hermesContextMeterText.is-high .ctx-pct { color: var(--pa-error); }
+
+/* ==========================================================================
+   13. MESSAGE IDENTITY + LIVE THINKING
+   Provider logo chip beside the model name, and a Hermes-style live
+   activity panel (stage checklist + streaming thinking) that replaces
+   the loading bubble while a run is in flight.
+   ========================================================================== */
+body.atelier .message { gap: 12px !important; }
+body.atelier .message .avatar.agent-avatar {
+    display: grid !important;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-top: 2px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+body.atelier .message .avatar.agent-avatar img.model-brand-logo { width: 20px; height: 20px; }
+body.atelier .message .avatar.agent-avatar i { font-size: 14px; }
+body.atelier .message.user-message .avatar { display: none !important; }
+
+body.atelier .live-activity {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--pa-glass-border) !important;
+    background: color-mix(in srgb, var(--pa-text) 4%, transparent) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+html[data-theme="light"] body.atelier .live-activity { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7); }
+body.atelier .live-stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+body.atelier .live-stages li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--pa-text-secondary);
+}
+body.atelier .live-stages li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--pa-text) 25%, transparent);
+}
+body.atelier .live-stages li.is-done::before { background: var(--pa-accent); }
+body.atelier .live-stages li.is-current { color: var(--pa-text); font-weight: 600; }
+body.atelier .live-stages li.is-current::before {
+    background: var(--pa-accent);
+}
+body.atelier .live-stages li.is-route {
+    color: var(--pa-accent-hover);
+    font-style: italic;
+}
+body.atelier .live-stages li.is-route::before { background: var(--pa-accent-hover); }
+body.atelier .live-thinking {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--pa-glass-border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--pa-text-secondary);
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+body.atelier .live-thinking[hidden] { display: none !important; }
+
+/* ==========================================================================
+   14. CONTEXT PANEL — visible breakdown, usage bar, no clipping
+   ========================================================================== */
+body.atelier .chat-context-panel {
+    width: min(460px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 18px 20px !important;
+    border-radius: 16px !important;
+    background: var(--pa-glass-bg) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    border: 1px solid var(--pa-glass-border) !important;
+    box-shadow: var(--pa-glass-shadow) !important;
+}
+body.atelier #chatContextContent p { margin: 0 0 8px; }
+body.atelier .ctx-usage-line { font-size: 15px; }
+body.atelier .ctx-usage-sub { color: var(--pa-text-secondary); font-size: 12px; }
+body.atelier .ctx-meter-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pa-text) 10%, transparent);
+    overflow: hidden;
+    margin: 10px 0 14px;
+}
+body.atelier .ctx-meter-bar i {
+    display: block;
+    height: 100%;
+    width: var(--ctx-pct, 0%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pa-accent-hover), var(--pa-accent));
+    transition: width 0.4s var(--pa-ease-liquid);
+}
+body.atelier .ctx-section {
+    border-top: 1px solid var(--pa-glass-border);
+    padding: 10px 0;
+}
+body.atelier .ctx-section summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pa-text);
+}
+body.atelier .ctx-section summary::-webkit-details-marker { display: none; }
+body.atelier .ctx-section-tokens {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--pa-text-secondary);
+    white-space: nowrap;
+}
+body.atelier .chat-context-text {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--pa-text-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 220px;
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--pa-text) 4%, transparent);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+body.atelier .ctx-breakdown { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+body.atelier .ctx-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--pa-text-secondary);
+}
+body.atelier .chat-context-consent {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    margin-top: 12px;
+}
+body.atelier .chat-context-consent input { flex: none; margin-top: 2px; }
+
+/* ==========================================================================
+   15. CONTEXT LIMIT ALERTS — leveled bar + full-paragraph reading room
+   ========================================================================== */
+body.atelier .ctx-meter-bar.is-warm i {
+    background: linear-gradient(90deg, var(--pa-warning), var(--pa-accent-hover));
+}
+body.atelier .ctx-meter-bar.is-high i {
+    background: linear-gradient(90deg, var(--pa-error), var(--pa-warning));
+}
+body.atelier .ctx-alert {
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--pa-glass-border);
+    background: color-mix(in srgb, var(--pa-warning) 12%, transparent);
+    color: var(--pa-text);
+}
+body.atelier .ctx-alert.is-high {
+    background: color-mix(in srgb, var(--pa-error) 14%, transparent);
+}
+body.atelier .chat-context-text { max-height: 320px; }
+
+/* ==========================================================================
+   16. CONTEXT EXPORT — copy/download actions in the context panel
+   ========================================================================== */
+body.atelier .ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 14px; }
+body.atelier .ctx-section-tokens { margin-left: auto; }
+body.atelier .ctx-copy {
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pa-text) 6%, transparent);
+    border: 1px solid var(--pa-glass-border);
+    color: var(--pa-text-secondary);
+    cursor: pointer;
+    transition: color 0.22s var(--pa-ease-liquid), border-color 0.22s var(--pa-ease-liquid), background-color 0.22s var(--pa-ease-liquid);
+}
+body.atelier .ctx-copy:hover {
+    color: var(--pa-accent);
+    border-color: var(--pa-accent);
+    background: var(--pa-accent-subtle);
+}
+
+/* ==========================================================================
+   17. CONVERSATIONS HEADER — Clear all (two-step confirm)
+   ========================================================================== */
+body.atelier .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+body.atelier .history-clear-btn {
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--pa-glass-border);
+    color: var(--pa-text-secondary);
+    cursor: pointer;
+    transition: color 0.22s var(--pa-ease-liquid), border-color 0.22s var(--pa-ease-liquid), background-color 0.22s var(--pa-ease-liquid);
+}
+body.atelier .history-clear-btn:hover {
+    color: var(--pa-error);
+    border-color: color-mix(in srgb, var(--pa-error) 55%, transparent);
+    background: color-mix(in srgb, var(--pa-error) 12%, transparent);
+}
+body.atelier .history-clear-btn.is-armed {
+    color: var(--atelier-on-accent) !important;
+    background: var(--pa-error) !important;
+    border-color: transparent !important;
 }

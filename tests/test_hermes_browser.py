@@ -91,14 +91,15 @@ class HermesBrowserTests(unittest.TestCase):
                     page.wait_for_function("() => document.getElementById('messages').innerText.includes('1,048,576')")
 
                     # 4. Open Command Center overlay
-                    page.locator("#hermesCommandCenterBtn").click()
+                    page.locator("#shellMoreNav > summary").click()
+                    page.locator("#shellCommandCenterButton").click()
                     page.locator("#hermesOverlay").wait_for(state="visible")
                     assert "Command Center" in page.locator("#hermesOverlay").inner_text()
                     page.locator("#hermesOverlayClose").click()
                     page.locator("#hermesOverlay").wait_for(state="hidden")
 
                     # 5. Open Kanban & Cron overlay and create a card
-                    page.locator("#hermesKanbanBtn").click()
+                    page.locator("#shellKanbanButton").click()
                     page.locator("#kbNewTitle").fill("Verify browser kanban")
                     page.locator("#kbAddBtn").click()
                     page.wait_for_function("() => Boolean(document.getElementById('kbGrid')?.innerText.includes('Verify browser kanban'))")
@@ -111,7 +112,7 @@ class HermesBrowserTests(unittest.TestCase):
                     page.wait_for_function("() => document.getElementById('detailsFilesList').innerText.includes('hello_hermes.txt')")
 
                     # 7. Phase 2: One-sentence Automation + 7-day calendar strip
-                    page.locator("#hermesKanbanBtn").click()
+                    page.locator("#shellKanbanButton").click()
                     page.locator(".hermes-overlay-tab[data-otab='cron']").click()
                     page.locator("#autoSentenceInput").fill("Every Monday at 9 AM summarize weekend errors")
                     page.locator("#autoPreviewBtn").click()
@@ -122,7 +123,7 @@ class HermesBrowserTests(unittest.TestCase):
                     page.locator("#hermesOverlayClose").click()
 
                     # 8. Phase 2: Memory & SOUL.md editor + AGENTS.md detection + Import tab
-                    page.locator("button[onclick*='openSkillsOverlay']").click()
+                    page.locator("#shellSkillsHubButton").click()
                     page.locator(".hermes-overlay-tab[data-otab='soul']").click()
                     page.wait_for_function("() => document.getElementById('hermesOverlayBody').innerText.includes('AGENTS.md')")
                     page.locator(".hermes-overlay-tab[data-otab='import']").click()

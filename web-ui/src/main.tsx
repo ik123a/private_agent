@@ -12,18 +12,18 @@ import './styles/tokens.css';
 import './styles/glass.css';
 import './styles/global.css';
 import './components/components.css';
-import './views/views.css';
+import './styles/codex.css';
 
 import App from './App';
-import { StudioProvider } from './state/useStudioStore';
+import { HarnessProvider } from './state/useHarnessStore';
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
   createRoot(rootEl).render(
     <StrictMode>
-      <StudioProvider>
+      <HarnessProvider>
         <App />
-      </StudioProvider>
+      </HarnessProvider>
     </StrictMode>,
   );
 }

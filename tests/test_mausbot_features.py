@@ -208,3 +208,29 @@ class MausBotApiTests(unittest.TestCase):
         slash = self.client.post("/api/hermes/slash", json={"command": "/bots"})
         self.assertEqual(slash.status_code, 200)
         self.assertTrue(slash.json()["handled"])
+
+    def test_builtin_bot_uses_nvidia_default_and_keeps_public_approach(self):
+        from backend.core.provider_policy import DEFAULT_NVIDIA_CHAT_MODEL
+
+        settings = {"settingRoutingPolicy": "nvidia_only"}
+        fake_orch = unittest.mock.MagicMock()
+        fake_orch.process_message = AsyncMock(return_value={
+            "final_response": "<think>private draft</think>\nThe total is 43.",
+            "approach": "Multiply the number of boxes by their size, then add the loose apples.",
+        })
+        with patch('backend.core.maus_bot.load_settings', return_value=settings), \
+             patch('backend.api.maus_routes.load_settings', return_value=settings), \
+             patch('backend.api.maus_routes._get_orchestrator', return_value=fake_orch):
+            bot = self.client.get('/api/bots/coder').json()['bot']
+            self.assertEqual((bot['model_id'], bot['routing_policy']), (DEFAULT_NVIDIA_CHAT_MODEL, 'nvidia_only'))
+            result = self.client.post('/api/maus/send', json={
+                'target_id': 'coder', 'message': 'Add these counts', 'include_approach': True,
+            })
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(fake_orch.process_message.await_args.args[1], DEFAULT_NVIDIA_CHAT_MODEL)
+            self.assertTrue(fake_orch.process_message.await_args.kwargs['include_approach'])
+            saved = self.client.get('/api/maus/threads/bot:coder').json()['messages'][-1]
+            self.assertEqual(saved['content'], 'The total is 43.')
+            self.assertIn('Multiply', saved['card_payload']['approach'])
+            settings['settingRoutingPolicy'] = 'local_only'
+            self.assertEqual(self.client.get('/api/bots/coder').json()['bot']['model_id'], 'ollama/qwen2.5:3b')

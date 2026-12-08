@@ -1,5 +1,6 @@
 import os
 import httpx
+from backend.core import opencode
 import math
 import ipaddress
 from urllib.parse import urlsplit
@@ -185,8 +186,18 @@ class ModelRouter:
                 ]
             models.extend(nvidia_models)
 
+        opencode_status = 'disabled'
+        if external_allowed and (key := opencode.api_key(config)):
+            try:
+                models.extend(await opencode.model_catalog(key))
+                opencode_status = 'live'
+            except httpx.HTTPStatusError as error:
+                opencode_status = 'denied' if error.response.status_code in (401, 403) else 'unavailable'
+            except (httpx.HTTPError, ValueError):
+                opencode_status = 'unavailable'
+
         if config.get('settingRoutingPolicy') == 'nvidia_only':
-            return {'models': models, 'nvidia_catalog_status': nvidia_status}
+            return {'models': models, 'nvidia_catalog_status': nvidia_status, 'opencode_catalog_status': opencode_status}
 
         # 2. OpenAI Models
         if openai_key or config.get("settingBaseOpenai"):
@@ -232,7 +243,7 @@ class ModelRouter:
             models.append({"id": "custom/default-custom-model", "name": "Custom OpenAI-Compatible", "provider": "custom", "type": "custom", "cost": "unknown", "context": "128k"})
 
         return {'models': models if external_allowed else [model for model in models if model['id'].startswith('ollama/')],
-                'nvidia_catalog_status': nvidia_status}
+                'nvidia_catalog_status': nvidia_status, 'opencode_catalog_status': opencode_status}
 
     async def call_model(
         self,
@@ -244,6 +255,7 @@ class ModelRouter:
         temperature: float = 0.2,
         routing_policy: Optional[str] = None,
         response_schema: Optional[dict] = None,
+        reasoning_budget: Optional[int] = None,
     ) -> str:
         """
         Unified model dispatcher with multimodal support and provider parsing.
@@ -273,6 +285,11 @@ class ModelRouter:
             valid_url = parsed.scheme in ("http", "https") and bool(host) and not parsed.username and not parsed.password
             if not valid_url or not ((provider == "ollama" and (loopback or trusted)) or (provider == "custom" and trusted)):
                 raise PermissionError("Routing policy denied provider request")
+        if model_id.startswith('opencode/'):
+            return await opencode.complete(
+                opencode.api_key(config), model_id.removeprefix('opencode/'), prompt,
+                system_instruction=system_instruction, images=images, max_tokens=max_tokens, temperature=temperature,
+            )
         if model_id.startswith("nvidia/"):
             api_model_name = model_id[7:]
             return await self._call_nvidia(
@@ -281,7 +298,8 @@ class ModelRouter:
                 images=images,
                 system_instruction=system_instruction,
                 max_tokens=max_tokens,
-                temperature=temperature
+                temperature=temperature,
+                **({'reasoning_budget': reasoning_budget} if reasoning_budget is not None else {}),
             )
         elif model_id.startswith("openai/"):
             api_model_name = model_id[7:]
@@ -332,7 +350,8 @@ class ModelRouter:
         images: Optional[List[str]] = None,
         system_instruction: Optional[str] = None,
         max_tokens: int = 4096,
-        temperature: float = 0.2
+        temperature: float = 0.2,
+        reasoning_budget: Optional[int] = None,
     ) -> str:
         config = self._get_config()
         nvidia_key = os.getenv('NVIDIA_API_KEY') or config.get('settingKeyNvidia')
@@ -383,6 +402,11 @@ class ModelRouter:
             "temperature": temperature,
             "max_tokens": max_tokens
         }
+        if reasoning_budget is not None and api_model == 'nvidia/nemotron-3.5-lightning-30b-a3b':
+            if reasoning_budget == 0:
+                payload['chat_template_kwargs'] = {'enable_thinking': False}
+            else:
+                payload['reasoning_budget'] = reasoning_budget
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload, timeout=60.0)

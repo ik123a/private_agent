@@ -1,11 +1,13 @@
-"""Gate 2 Challenger Regression Suite for Private Agent Studio (web-ui/).
+r"""Adversarial Challenger Regression Suite for Private Agent Codex Harness.
 
-Covers adversarial concurrency, PII redaction across all surfaces/exports,
-safe Markdown / XSS & unbroken-token overflow boundaries, and adversarial
-localStorage + keyboard/focus restoration invariants.
+Covers:
+1. Offline backend resilience (zero uncaught JS/page errors when backend is offline).
+2. XSS & 140-character unbroken token overflow checks in chat composer & stream.
+3. Corrupt localStorage fallback recovery.
+4. Trace JSON export PII redaction & Blob URL cleanup.
 
 Run from repository root:
-    .\\.venv\\Scripts\\python.exe web-ui\\tests\\test_challenger.py
+    .\.venv\Scripts\python.exe web-ui\tests\test_challenger.py
 """
 from __future__ import annotations
 
@@ -15,16 +17,17 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-STORAGE_KEY = "private-agent-studio:v1"
+STORAGE_KEY = "private-agent-codex:v2"
 
 
 def allocate_free_port() -> int:
@@ -40,12 +43,12 @@ def resolve_npm() -> str:
     return npm_cmd
 
 
-def wait_for_server(url: str, proc: subprocess.Popen[str], timeout_s: float = 20.0) -> None:
+def wait_for_url(url: str, proc: subprocess.Popen[str], timeout_s: float = 20.0) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             out = proc.stdout.read() if proc.stdout else ""
-            raise RuntimeError(f"Preview exited prematurely ({proc.returncode}): {out}")
+            raise RuntimeError(f"Server exited prematurely ({proc.returncode}): {out}")
         try:
             with urllib.request.urlopen(url, timeout=1.5) as resp:
                 if resp.status == 200:
@@ -56,7 +59,7 @@ def wait_for_server(url: str, proc: subprocess.Popen[str], timeout_s: float = 20
     raise RuntimeError(f"Timed out waiting for {url}")
 
 
-def terminate_process_tree(proc: subprocess.Popen[str]) -> None:
+def terminate_tree(proc: subprocess.Popen[str]) -> None:
     if proc.poll() is None:
         if os.name == "nt":
             subprocess.run(
@@ -90,180 +93,113 @@ def launch_browser(p: Any) -> Browser:
     raise RuntimeError("No Chromium browser available")
 
 
-def assert_no_overflow(page: Page, label: str) -> None:
-    m = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
-    assert m["sw"] <= m["iw"], f"[{label}] Horizontal overflow: scrollWidth={m['sw']} > innerWidth={m['iw']}"
-
-
-def check_streaming_and_markdown_intraword(page: Page, url: str) -> None:
-    page.goto(url, wait_until="networkidle")
-    ta = page.locator("textarea.ws-composer__textarea")
-    ta.fill("RACE_PROMPT_ONE verify sandbox")
-    page.locator("button.ws-composer__send-btn").click()
-    page.wait_for_timeout(60)
-    stop_btn = page.get_by_role("button", name=re.compile(r"^stop$", re.I))
-    if stop_btn.is_visible():
-        stop_btn.click()
-
-    ta.fill("RACE_PROMPT_TWO unique_token_alpha")
-    page.locator("button.ws-composer__send-btn").click()
-    page.wait_for_timeout(50)
-
-    sessions = page.locator(".ws-session-item")
-    sessions.nth(1).click()
-    page.wait_for_timeout(120)
-    assert "RACE_PROMPT_TWO" not in page.locator(".ws-stream").inner_text(), "Token leaked to Session 2"
-
-    deadline = time.monotonic() + 8.0
-    while time.monotonic() < deadline:
-        if page.get_by_role("button", name=re.compile(r"^stop$", re.I)).count() == 0:
-            break
-        page.wait_for_timeout(100)
-
-    sessions.nth(0).click()
-    page.wait_for_timeout(120)
-    s1_text = page.locator(".ws-stream").inner_text()
-    assert "RACE_PROMPT_TWO" in s1_text and "unique_token_alpha" in s1_text, (
-        f"Intraword underscores stripped or stream lost in Session 1: {s1_text!r}"
-    )
-
-
-def check_pii_redaction_everywhere(page: Page, url: str) -> None:
-    page.goto(url, wait_until="networkidle")
-    pii_email = "jane.doe@secret-corp.io"
-    pii_key = "sk-live-1234567890abcdef"
-    pii_bearer = "tok_abcdef123456"
-
-    # Submit prompt containing PII on a brand-new session so sessionTitle also derives from prompt
-    page.get_by_role("button", name=re.compile(r"New Session", re.I)).first.click()
-    page.wait_for_timeout(80)
-    page.locator("textarea.ws-composer__textarea").fill(
-        f"Audit user {pii_email} with key {pii_key} and Bearer {pii_bearer}"
-    )
-    page.locator("button.ws-composer__send-btn").click()
-    deadline = time.monotonic() + 8.0
-    while time.monotonic() < deadline:
-        if page.get_by_role("button", name=re.compile(r"^stop$", re.I)).count() == 0:
-            break
-        page.wait_for_timeout(100)
-
-    # Check Workspace trace card
-    trace_card = page.locator(".trace-card").last
-    trace_card.locator(".trace-card__toggle").click()
-    page.wait_for_timeout(80)
-    ws_trace_text = trace_card.inner_text()
-    for secret in (pii_email, pii_key, pii_bearer, "sk-l"):
-        assert secret not in ws_trace_text, f"PII/prefix {secret!r} leaked in Workspace trace card"
-
-    # Check Runs ledger, Inspector, and Export Trace JSON
-    page.locator(".nav-item", has_text="Runs").click()
-    page.wait_for_timeout(120)
-    row_text = page.locator(".runs-row").first.inner_text()
-    for secret in (pii_email, pii_key, pii_bearer):
-        assert secret not in row_text, f"PII {secret!r} leaked in Runs ledger row"
-
-    page.locator(".runs-row").first.get_by_role("button", name="Inspect").click()
-    page.wait_for_timeout(120)
-    drawer = page.locator(".inspector-drawer")
-    drawer_text = drawer.inner_text()
-    for secret in (pii_email, pii_key, pii_bearer):
-        assert secret not in drawer_text, f"PII {secret!r} leaked in Run Inspector"
-
-    with page.expect_download(timeout=5000) as dl_info:
-        drawer.get_by_role("button", name=re.compile(r"Export Trace JSON", re.I)).click()
-    dl = dl_info.value
-    with tempfile.TemporaryDirectory() as td:
-        p_out = Path(td) / dl.suggested_filename
-        dl.save_as(str(p_out))
-        exported = p_out.read_text(encoding="utf-8")
-        for secret in (pii_email, pii_key, pii_bearer):
-            assert secret not in exported, f"PII {secret!r} leaked in Export Trace JSON"
-
-
-def check_xss_and_overflow_boundaries(browser: Browser, url: str) -> None:
-    for vp_name, vp in [("1440x900", {"width": 1440, "height": 900}), ("390x844", {"width": 390, "height": 844})]:
-        ctx = browser.new_context(viewport=vp)
-        page = ctx.new_page()
-        page.goto(url, wait_until="networkidle")
-
-        if vp["width"] < 1024:
-            page.get_by_role("button", name="Open navigation").click()
-            page.wait_for_timeout(100)
-            page.locator(".mobile-drawer .nav-item", has_text="Knowledge Vault").click()
-        else:
-            page.locator(".nav-item", has_text="Knowledge Vault").click()
-        page.wait_for_timeout(120)
-
-        page.get_by_role("button", name=re.compile(r"New Entry", re.I)).click()
-        dialog = page.locator('[role="dialog"]').last
-        dialog.locator("input").nth(0).fill('<script>window.__xss=1</script><img src=x onerror="window.__xss=2"> ' + ("A" * 120))
-        dialog.locator("input").nth(1).fill("Summary " + ("S" * 120))
-        dialog.locator("textarea").fill(
-            '# <script>window.__xss=3</script>\n\n'
-            + ("T" * 120)
-            + '\n\n```ts\nconst longToken = "' + ("X" * 120) + '";\n```\n'
-        )
-        dialog.get_by_role("button", name=re.compile(r"Save Entry", re.I)).click()
-        page.wait_for_timeout(150)
-
-        assert page.evaluate("() => window.__xss") is None, "XSS executed!"
-        assert_no_overflow(page, f"Vault-detail-{vp_name}")
-
-        if vp["width"] < 1024:
-            page.get_by_role("button", name=re.compile(r"Back to Vault", re.I)).click()
-            page.wait_for_timeout(100)
-            assert_no_overflow(page, f"Vault-list-{vp_name}")
-
-        if vp["width"] < 1024:
-            page.get_by_role("button", name="Open navigation").click()
-            page.wait_for_timeout(100)
-            page.locator(".mobile-drawer .nav-item", has_text="Workspace").click()
-        else:
-            page.locator(".nav-item", has_text="Workspace").click()
-        page.wait_for_timeout(120)
-
-        page.locator('input[aria-label="Custom attachment filename"]').fill("ATTACH_" + ("Z" * 100) + ".log")
-        page.locator('button[aria-label="Add attachment chip"]').click()
-        page.locator("textarea.ws-composer__textarea").fill(("W" * 160) + " !@#$%^&*()_+<>?")
-        page.locator("button.ws-composer__send-btn").click()
-        deadline = time.monotonic() + 8.0
-        while time.monotonic() < deadline:
-            if page.get_by_role("button", name=re.compile(r"^stop$", re.I)).count() == 0:
-                break
-            page.wait_for_timeout(100)
-        assert_no_overflow(page, f"Workspace-long-attachment-{vp_name}")
-        ctx.close()
-
-
 def main() -> int:
-    port = allocate_free_port()
-    url = f"http://127.0.0.1:{port}"
-    proc = subprocess.Popen(
-        [resolve_npm(), "--prefix", "web-ui", "run", "preview", "--", "--host", "127.0.0.1", "--port", str(port), "--strictPort"],
-        cwd=str(REPO_ROOT),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-    try:
-        wait_for_server(url, proc)
-        with sync_playwright() as p:
-            browser = launch_browser(p)
+    backend_port = allocate_free_port()
+    frontend_port = allocate_free_port()
+    backend_url = f"http://127.0.0.1:{backend_port}"
+    frontend_url = f"http://127.0.0.1:{frontend_port}/"
 
-            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-            page = ctx.new_page()
-            check_streaming_and_markdown_intraword(page, url)
-            ctx.close()
+    with tempfile.TemporaryDirectory() as tmp_data_dir:
+        backend_proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "backend.api.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(backend_port),
+            ],
+            cwd=str(REPO_ROOT),
+            env={**os.environ, "PRIVATE_AGENT_DATA_DIR": tmp_data_dir},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+        )
+        frontend_proc = subprocess.Popen(
+            [
+                resolve_npm(),
+                "--prefix",
+                "web-ui",
+                "run",
+                "preview",
+                "--",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(frontend_port),
+                "--strictPort",
+            ],
+            cwd=str(REPO_ROOT),
+            env={**os.environ, "PRIVATE_AGENT_BACKEND_URL": backend_url},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0,
+        )
 
-            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
-            page = ctx.new_page()
-            check_pii_redaction_everywhere(page, url)
-            ctx.close()
+        try:
+            wait_for_url(f"{backend_url}/health", backend_proc)
+            wait_for_url(frontend_url, frontend_proc)
 
-            check_xss_and_overflow_boundaries(browser, url)
-            browser.close()
-    finally:
-        terminate_process_tree(proc)
+            with sync_playwright() as p:
+                browser = launch_browser(p)
+                try:
+                    # 1. Corrupt localStorage recovery
+                    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+                    page = ctx.new_page()
+                    page_errors: list[str] = []
+                    page.on("pageerror", lambda err: page_errors.append(str(err)))
+                    page.goto(frontend_url, wait_until="domcontentloaded")
+                    page.locator(".codex-composer__textarea").wait_for(state="visible", timeout=10000)
+                    page.evaluate(f'() => localStorage.setItem({json.dumps(STORAGE_KEY)}, "{{bad json")')
+                    page.reload(wait_until="domcontentloaded")
+                    page.locator(".codex-composer__textarea").wait_for(state="visible", timeout=10000)
+                    page.get_by_text("Connected").first.wait_for(state="visible", timeout=15000)
+
+                    # 2. XSS & 140-char unbroken string via Terminal pending command card
+                    page.get_by_role("button", name=re.compile(r"^Terminal$", re.I)).click()
+                    xss_cmd = '<script>window.__xss=1</script><img src=x onerror="window.__xss=2"> ' + ("X" * 140)
+                    page.locator(".codex-composer__textarea").fill(xss_cmd)
+                    page.locator(".codex-composer__send").click()
+                    page.get_by_role("button", name=re.compile(r"Reject", re.I)).first.wait_for(state="visible", timeout=6000)
+                    page.get_by_role("button", name=re.compile(r"Reject", re.I)).first.click()
+                    assert page.evaluate("() => window.__xss") is None, "XSS executed!"
+
+                    for vp in [{"width": 1440, "height": 900}, {"width": 390, "height": 844}]:
+                        page.set_viewport_size(vp)
+                        page.wait_for_timeout(120)
+                        ov = page.evaluate("() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth })")
+                        assert ov["sw"] <= ov["iw"], f"Overflow on {vp}: {ov}"
+
+                    # 3. Export trace PII redaction check
+                    page.set_viewport_size({"width": 1440, "height": 900})
+                    page.locator(".codex-composer__textarea").fill(
+                        "echo secret@corp.test Bearer tok_secret99 sk-live-987654321"
+                    )
+                    page.locator(".codex-composer__send").click()
+                    page.get_by_role("button", name=re.compile(r"Reject", re.I)).first.wait_for(state="visible", timeout=6000)
+                    page.get_by_role("tab", name=re.compile(r"Trace", re.I)).click()
+                    with page.expect_download(timeout=5000) as dl_info:
+                        page.get_by_role("button", name=re.compile(r"Export JSON", re.I)).click()
+                    dl = dl_info.value
+                    with tempfile.TemporaryDirectory() as td:
+                        out = Path(td) / dl.suggested_filename
+                        dl.save_as(str(out))
+                        txt = out.read_text(encoding="utf-8")
+                        for leaked in ("secret@corp.test", "tok_secret99", "sk-live-987654321"):
+                            assert leaked not in txt, f"Sensitive value {leaked!r} leaked in export!"
+
+                    assert not page_errors, f"Uncaught page errors: {page_errors}"
+                    ctx.close()
+                finally:
+                    browser.close()
+        finally:
+            terminate_tree(frontend_proc)
+            terminate_tree(backend_proc)
+
     print("[test_challenger] ALL CHALLENGER CHECKS PASSED")
     return 0
 

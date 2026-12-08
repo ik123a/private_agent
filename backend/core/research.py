@@ -14,19 +14,30 @@ os.makedirs(REPORTS_DIR, exist_ok=True)
 # In-memory store for active research tasks
 active_tasks = {}
 
+# Depth -> (max search queries, max retained sources). Matches the UI labels:
+# Quick (2-3 sources), Standard (5-8 sources), Deep (10+ sources).
+DEPTH_LIMITS = {
+    'quick': (1, 3),
+    'standard': (2, 8),
+    'deep': (3, 15),
+}
+
 class DeepResearchManager:
     @staticmethod
-    async def start_research(query: str, model_id: str = "nvidia/llama-3.1-8b"):
+    async def start_research(query: str, model_id: str = "nvidia/llama-3.1-8b", depth: str = "standard"):
         if not isinstance(query,str) or not query.strip() or len(query)>2000:
             raise ValueError('Research query must contain 1-2000 characters.')
         if not isinstance(model_id,str) or not model_id or len(model_id)>200:
             raise ValueError('Invalid research model.')
+        if depth not in DEPTH_LIMITS:
+            raise ValueError('Invalid research depth.')
         from backend.core.research_evidence import require_web
         require_web(query)
         task_id = str(uuid.uuid4())
         active_tasks[task_id] = {
             "id": task_id,
             "query": query,
+            "depth": depth,
             "status": "running",
             "progress": ["Research initiated."],
             "current_step": "Generating search queries...",
@@ -36,7 +47,7 @@ class DeepResearchManager:
         }
         
         # Start the background research task
-        asyncio.create_task(DeepResearchManager._run_research_loop(task_id, query, model_id))
+        asyncio.create_task(DeepResearchManager._run_research_loop(task_id, query, model_id, depth))
         return task_id
 
     @staticmethod
@@ -79,7 +90,7 @@ class DeepResearchManager:
         return reports
 
     @staticmethod
-    async def _run_research_loop(task_id: str, query: str, model_id: str):
+    async def _run_research_loop(task_id: str, query: str, model_id: str, depth: str = "standard"):
         from backend.core.research_evidence import (require_web, bounded_queries,
             collect_evidence, reference_check, evidence_report)
         from backend.core.stream_redaction import load_redaction_policy
@@ -88,18 +99,19 @@ class DeepResearchManager:
             'status':'pending','semantic_claims_verified':False,'source_pages_fetched':False})
         try:
             require_web(query)
-            task['progress'].append('Generating up to three bounded search queries.')
-            prompt = ('Generate up to three search terms as a JSON list of strings. '
+            max_queries, max_sources = DEPTH_LIMITS.get(depth, DEPTH_LIMITS['standard'])
+            task['progress'].append(f'Generating up to {max_queries} bounded search queries (depth: {depth}).')
+            prompt = (f'Generate up to {max_queries} search terms as a JSON list of strings. '
                       'Do not include credentials. Research topic: '+query)
             try:
                 raw = await router.call_model(prompt, model_id=model_id)
             except Exception:
                 raw = '[]'
                 task['progress'].append('Query generation unavailable; using original query.')
-            queries = bounded_queries(raw, query)
+            queries = bounded_queries(raw, query, max_queries)
             task['search_queries'] = queries
             task['current_step'] = 'Retrieving bounded search snippets...'
-            sources, errors, attempts = await collect_evidence(queries)
+            sources, errors, attempts = await collect_evidence(queries, max_sources)
             task.update(source_evidence=sources,retrieval_errors=errors,retrieval_attempts=attempts)
             if not sources:
                 task.update(status='error',current_step='No retrievable search evidence.',

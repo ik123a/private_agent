@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.core.command_manager import CommandManager
+from backend.core.credentials import load_settings
 from backend.core.maus_bot import maus_store
 from backend.core.tool_registry import ToolRegistry
 
@@ -73,6 +75,7 @@ class MausSendRequest(BaseModel):
     model_override: str | None = Field(default=None, max_length=160)
     run_llm: bool = True
     allow_private_context: bool = False
+    include_approach: bool = False
 
 
 class ApprovalCreateRequest(BaseModel):
@@ -276,6 +279,10 @@ async def send_to_maus_target(payload: MausSendRequest):
         thread_key = f"channel:{channel_obj['id']}"
         responders, route_reason = maus_store.pick_channel_responders(channel_obj["id"], payload.message)
 
+    if (payload.run_llm and load_settings().get("settingRoutingPolicy") == "nvidia_only"
+            and any(not (payload.model_override or bot["model_id"]).startswith("nvidia/") for bot in responders)):
+        raise HTTPException(400, "Choose an NVIDIA model for this bot while NVIDIA-only routing is enabled.")
+
     user_msg = maus_store.add_message(
         thread_key,
         role="user",
@@ -331,8 +338,11 @@ async def send_to_maus_target(payload: MausSendRequest):
             auto_approve=(bot["access_mode"] == "full_access"),
             history=prior,
             allow_private_context=payload.allow_private_context,
+            include_approach=payload.include_approach,
         )
-        final_text = result.get("final_response") or ""
+        final_text = re.sub(r"<think\b[^>]*>.*?(?:</think\s*>|$)", "",
+                            result.get("final_response") or "", flags=re.I | re.S).strip()
+        approach = result.get("approach")
         msg = maus_store.add_message(
             thread_key,
             role="bot",
@@ -340,7 +350,8 @@ async def send_to_maus_target(payload: MausSendRequest):
             sender_name=bot["name"],
             sender_color=bot["color"],
             model_id=chosen_model,
-            content=final_text,
+            content=final_text or "The selected model returned no answer.",
+            card_payload={"approach": approach} if approach else None,
         )
         bot_messages.append(msg)
         pending = result.get("pending_command")

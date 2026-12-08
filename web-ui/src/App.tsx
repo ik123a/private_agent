@@ -1,26 +1,82 @@
-import { AppShell } from './components/AppShell';
-import { useStudioStore } from './state/useStudioStore';
-import { ModelsView } from './views/ModelsView';
-import { RunsView } from './views/RunsView';
-import { VaultView } from './views/VaultView';
-import { WorkspaceView } from './views/WorkspaceView';
+import React, { useState } from 'react';
+import { CommandPalette } from './components/CommandPalette';
+import { HarnessStage } from './components/HarnessStage';
+import { SettingsModal } from './components/SettingsModal';
+import { ThreadSidebar } from './components/ThreadSidebar';
+import { ToastRegion } from './components/ToastRegion';
+import { WorkbenchDrawer } from './components/WorkbenchDrawer';
+import { useHarnessStore } from './state/useHarnessStore';
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class HarnessErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'Unexpected render error.' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="modal-backdrop" role="alert">
+          <div className="glass-surface glass-3 settings-modal" style={{ padding: '24px', gap: '12px' }}>
+            <h2>Interface recovery</h2>
+            <p className="workbench-empty">{this.state.message}</p>
+            <div className="settings-form__actions">
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem('private-agent-codex:v2');
+                  } catch {
+                    // ignore
+                  }
+                  window.location.reload();
+                }}
+              >
+                Reset &amp; Reload
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
-  const { activeView } = useStudioStore();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { inspectorOpen } = useHarnessStore();
 
-  const renderView = () => {
-    switch (activeView) {
-      case 'runs':
-        return <RunsView />;
-      case 'vault':
-        return <VaultView />;
-      case 'models':
-        return <ModelsView />;
-      case 'workspace':
-      default:
-        return <WorkspaceView />;
-    }
-  };
-
-  return <AppShell>{renderView()}</AppShell>;
+  return (
+    <HarnessErrorBoundary>
+      <div
+        className={`codex-shell ${
+          inspectorOpen ? 'codex-shell--with-workbench' : ''
+        }`}
+      >
+        <ThreadSidebar
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
+        />
+        <HarnessStage onOpenMobileNav={() => setMobileNavOpen(true)} />
+        <WorkbenchDrawer />
+        <SettingsModal />
+        <CommandPalette />
+        <ToastRegion />
+      </div>
+    </HarnessErrorBoundary>
+  );
 }

@@ -1,7 +1,7 @@
 /* Same-origin bootstrap and transient credential inputs. No persisted browser keys. */
 (() => {
     const secretNames = new Set(['settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
-        'settingKeyCustom', 'settingBackendToken', 'tgBotToken', 'discordBotToken', 'discordWebhook']);
+        'settingKeyCustom', 'settingKeyOpenCode', 'settingBackendToken', 'tgBotToken', 'discordBotToken', 'discordWebhook']);
     const originalGet = Storage.prototype.getItem;
     const originalSet = Storage.prototype.setItem;
     const transient = new Map();

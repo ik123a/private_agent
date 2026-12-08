@@ -20,7 +20,11 @@ def require_web(query=None):
         raise PermissionError('Credential-bearing research query rejected.')
 
 
-def bounded_queries(raw, original):
+def bounded_queries(raw, original, max_queries=3):
+    try:
+        max_queries = max(1, min(3, int(max_queries)))
+    except (TypeError, ValueError):
+        max_queries = 3
     if not isinstance(raw,str) or len(raw)>8000:raw='[]'
     try:values=json.loads(raw.strip())
     except (ValueError,AttributeError):values=[]
@@ -30,7 +34,7 @@ def bounded_queries(raw, original):
         if not isinstance(q,str) or not q.strip():continue
         q=q.strip()[:300]
         if q not in result:result.append(q)
-        if len(result)==3:break
+        if len(result)==max_queries:break
     return result or [original[:300]]
 
 
@@ -81,11 +85,15 @@ class SearchResults(HTMLParser):
         self.capture=None;self.parts=[]
 
 
-async def collect_evidence(queries):
+async def collect_evidence(queries, max_sources=15):
+    try:
+        max_sources = max(1, min(15, int(max_sources)))
+    except (TypeError, ValueError):
+        max_sources = 15
     sources=[];errors=[];attempts=[];seen=set()
     def retain(provider,query,url,title,snippet,retrieval):
         url=public_url(url);snippet=plain(snippet,4000)
-        if not url or not snippet or len(sources)>=15:return
+        if not url or not snippet or len(sources)>=max_sources:return
         digest=hashlib.sha256(snippet.encode()).hexdigest()
         identity=hashlib.sha256((provider+'\n'+url+'\n'+digest).encode()).hexdigest()
         if identity in seen:return

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from backend.core.paths import DATA_DIR
 
 SECRET_FIELDS = {'settingKeyNvidia', 'settingKeyOpenai', 'settingKeyAnthropic',
-                 'settingKeyCustom', 'settingBackendToken', 'tgBotToken',
+                 'settingKeyCustom', 'settingKeyOpenCode', 'settingBackendToken', 'tgBotToken',
                  'discordBotToken', 'discordWebhook', 'slackSigningSecret',
                  'slackBotToken', 'composioApiKey', 'githubToken',
                  'linearToken', 'elevenlabsApiKey'}

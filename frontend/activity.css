@@ -7,7 +7,7 @@
 .activity-panel[data-state="FAILED"] .activity-status,.activity-panel[data-state="BLOCKED"] .activity-status {color:var(--atelier-error);}
 .activity-panel[data-state="PAUSED"] .activity-status,.activity-panel[data-state="WAITING_FOR_APPROVAL"] .activity-status,.activity-panel[data-state="WAITING_FOR_EXTERNAL_RESOURCE"] .activity-status {color:var(--atelier-warning);}
 .activity-panel[data-state="CANCELLED"] .activity-status {color:var(--activity-muted);}
-.activity-panel[data-active="true"] .activity-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:activity-breathe 1.4s ease-in-out infinite;}
+.activity-panel[data-active="true"] .activity-status::before {content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
 .activity-panel .activity-button {display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:6px 9px;background:transparent;border:1px solid transparent;color:var(--pa-text);border-radius:var(--atelier-radius);cursor:pointer;font:inherit;transition:background-color var(--atelier-motion) ease,border-color var(--atelier-motion) ease;}
 .activity-panel .activity-button:hover {background:var(--pa-surface);border-color:var(--pa-border-strong);}
 .activity-panel .activity-button:disabled {opacity:.45;cursor:wait;}
@@ -162,4 +162,28 @@ body.atelier #artifactSourceReview .shell-command-header button {margin-left:aut
 .activity-tool time,
 .activity-tool-status {
     font-variant-numeric: tabular-nums;
+}
+
+.chat-progress-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--atelier-secondary);
+}
+
+.chat-progress-status::before {
+    content: "";
+    flex: 0 0 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--atelier-accent);
+}
+
+.chat-response-activity .thought-content {
+    margin: 0;
+    padding-inline-start: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-progress-status::before { animation: none; }
 }

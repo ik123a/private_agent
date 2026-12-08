@@ -192,6 +192,7 @@ class Phase6ApiAndBrowserTests(unittest.TestCase):
                 page.evaluate("() => window.privateAgentReady")
                 page.wait_for_function("() => Boolean(window.PrivateAgentMaus)")
 
+                page.locator("#shellTeams > summary").click()
                 page.locator("#mausTriggersOpenBtn").click()
                 page.locator(".maus-overlay-tab[data-maus-tab='playbooks']").click()
                 page.locator("[data-install-package='engineering-sprint']").click()

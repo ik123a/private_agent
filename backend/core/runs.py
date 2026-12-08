@@ -1604,6 +1604,8 @@ class RunEngine:
                     adapter_args = dict(messages=history, tools=tools_schema,
                         allow_cross_provider_fallback=run.get('allow_cross_provider_fallback', False),
                         conversation_model=run.get('conversation_model'), conversation_mode=run.get('conversation_mode'))
+                    if run.get('system_prompt'):
+                        adapter_args['task_system_prompt'] = str(run['system_prompt'])[:8000]
                     if plan_only:
                         adapter_args['planning'] = True
                         adapter_args['selected_workspace_files'] = bool(run.get('workspace_file_snapshot'))

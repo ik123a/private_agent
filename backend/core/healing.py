@@ -3,6 +3,7 @@ import math
 from typing import List, Optional
 
 from backend.core.router import router, RateLimitError
+from backend.core.opencode import OpenCodeRequestError
 try:
     from backend.core.router import NvidiaAuthorizationError
 except ImportError:
@@ -54,6 +55,8 @@ class HealingModule:
                     if current_model == models[-1]:
                         raise
                     break
+                except OpenCodeRequestError:
+                    raise
                 except ValueError:
                     break
                 except Exception as error:

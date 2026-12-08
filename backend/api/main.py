@@ -93,6 +93,14 @@ class ChatRequest(BaseModel):
     images: Optional[List[str]] = None
     history: Optional[List[dict]] = None
     allow_private_context: bool = False
+    include_approach: bool = False
+    auto_route: bool = False
+    multi_model: bool = False
+
+
+class ChatRecommendation(BaseModel):
+    prompt: str = Field(max_length=16000)
+    images: bool = False
 
 plugin_manager = PluginManager()
 orchestrator = AgentOrchestrator()
@@ -230,7 +238,7 @@ async def save_conversations(request: Request):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/skills")
-async def get_skills():
+async def get_skills(include_drafts: bool = False):
     skills = []
     skills_dir = str(PLUGINS_DIR / 'skills')
     if os.path.exists(skills_dir):
@@ -273,8 +281,58 @@ async def get_skills():
                         "description": desc.strip(),
                         "when_to_use": when_to_use.strip(),
                         "how": how.strip(),
-                        "tags": tags
+                        "tags": tags,
+                        "status": "published"
                     })
+
+    # Skills created in the UI land in generated_skills/ as pending-review
+    # drafts (see POST /api/skills). They stay quarantined out of the
+    # default installed list; reviewers opt in with ?include_drafts=true.
+    generated_dir = str(DATA_DIR / 'generated_skills')
+    if include_drafts and os.path.exists(generated_dir):
+        seen_names = {s["name"] for s in skills}
+        for item in os.listdir(generated_dir):
+            skill_path = os.path.join(generated_dir, item, "SKILL.md")
+            if not os.path.exists(skill_path):
+                continue
+            with open(skill_path, "r", encoding="utf-8") as f:
+                content = f.read()
+            name = item
+            desc = "No description available"
+            when_to_use = ""
+            tags = []
+            how = ""
+            match = re.match(r'^---\s*\n(.*?)\n---\s*\n', content, re.DOTALL)
+            if match:
+                try:
+                    frontmatter = yaml.safe_load(match.group(1))
+                    if frontmatter and isinstance(frontmatter, dict):
+                        name = frontmatter.get("name", item)
+                        desc = frontmatter.get("description", desc)
+                        when_to_use = frontmatter.get("when_to_use", "") or ""
+                        tags_raw = frontmatter.get("tags", "")
+                        if isinstance(tags_raw, list):
+                            tags = tags_raw
+                        elif isinstance(tags_raw, str):
+                            tags = [t.strip() for t in tags_raw.split(",") if t.strip()]
+                        how = frontmatter.get("how", "") or ""
+                except Exception as e:
+                    print(f"Failed to parse YAML for generated skill {item}: {e}")
+            if not how:
+                how_match = re.search(r'## How\s*\n(.*?)(?=\n##|$)', content, re.DOTALL)
+                if how_match:
+                    how = how_match.group(1).strip()
+            if name in seen_names:
+                continue
+            seen_names.add(name)
+            skills.append({
+                "name": name,
+                "description": str(desc).strip(),
+                "when_to_use": str(when_to_use).strip(),
+                "how": str(how).strip(),
+                "tags": tags,
+                "status": "draft"
+            })
     return {"skills": skills}
 
 class SkillAddRequest(BaseModel):
@@ -331,11 +389,26 @@ tags: {tags_str}
         raise HTTPException(status_code=500, detail=f"Failed to create skill: {e}")
 
 
+@app.post("/api/chat/recommend")
+async def recommend_chat_model(request: ChatRecommendation):
+    from backend.core.chat_routing import recommend
+    model, reason = recommend(request.prompt, request.images)
+    return {'model': model, 'reason': reason}
+
+
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
     if "FRONTEND_ERROR" in request.message or "FRONTEND_REJECTION" in request.message:
         raise HTTPException(status_code=400, detail='Frontend diagnostic reports are not stored. Inspect the browser console.')
-        
+    policy = load_settings().get('settingRoutingPolicy', 'local_only')
+    opencode_chat = request.model.startswith('opencode/')
+    cloud_chat = policy != 'local_only' and request.model.startswith(('nvidia/', 'opencode/'))
+    if opencode_chat:
+        if policy == 'local_only':
+            raise HTTPException(403, 'Local-only routing blocks OpenCode.')
+        if request.deep_research or request.terminal:
+            raise HTTPException(400, 'Use OpenCode for chat. Choose NVIDIA for Deep Research or terminal workflows.')
+
     async def event_generator():
         import asyncio
         import json
@@ -345,6 +418,18 @@ async def chat(request: ChatRequest):
         
         async def on_draft_update(log_message: str):
             await queue.put({"type": "draft", "message": log_message})
+
+        async def on_progress_update(stage: str):
+            await queue.put({"type": "progress", "stage": stage})
+
+        async def on_approach_update(summary: str):
+            await queue.put({"type": "approach", "summary": summary})
+
+        async def on_context_update(context: dict):
+            await queue.put({"type": "context", "context": context})
+
+        async def on_model_route(route: dict):
+            await queue.put({"type": "route", "route": route})
             
         async def run_orchestrator():
             try:
@@ -360,7 +445,19 @@ async def chat(request: ChatRequest):
                     history=request.history,
                     allow_private_context=request.allow_private_context,
                     images=request.images,
-                    on_draft=on_draft_update
+                    on_draft=on_draft_update,
+                    on_progress=on_progress_update,
+                    include_approach=request.include_approach,
+                    on_approach=on_approach_update,
+                    on_context=on_context_update,
+                    # Fallback/orchestration may run whenever the selected
+                    # model is already a cloud NVIDIA model (same-provider
+                    # failover does not change the privacy class), or when
+                    # routing policy already permits cloud chat.
+                    auto_route=(cloud_chat or request.model.startswith('nvidia/')) and request.auto_route,
+                    multi_model=(cloud_chat or request.model.startswith('nvidia/')) and request.multi_model,
+                    on_route=on_model_route,
+                    **({'routing_policy': 'selected_model'} if opencode_chat else {}),
                 )
                 await queue.put({"type": "done", "response": response})
             except Exception as e:
@@ -376,6 +473,14 @@ async def chat(request: ChatRequest):
                     current_logs.append(item["message"])
                     data_json = json.dumps({"draft": "\n".join(current_logs), "done": False})
                     yield f"data: {data_json}\n\n"
+                elif item["type"] == "progress":
+                    yield f"data: {json.dumps({'progress': item['stage'], 'done': False})}\n\n"
+                elif item["type"] == "approach":
+                    yield f"data: {json.dumps({'approach': item['summary'], 'done': False})}\n\n"
+                elif item["type"] == "context":
+                    yield f"data: {json.dumps({'context': item['context'], 'done': False})}\n\n"
+                elif item["type"] == "route":
+                    yield f"data: {json.dumps({'route': item['route'], 'done': False})}\n\n"
                 elif item["type"] == "done":
                     response = item["response"]
                     final_payload = {
@@ -384,6 +489,10 @@ async def chat(request: ChatRequest):
                         "pending_command": response.get("pending_command", None),
                         "done": True
                     }
+                    if response.get('approach'):
+                        final_payload['approach'] = response['approach']
+                    if response.get('model'):
+                        final_payload['model'] = response['model']
                     yield f"data: {json.dumps(final_payload)}\n\n"
                 elif item["type"] == "error":
                     err_payload = {"error": item["error"], "done": True}
@@ -395,7 +504,7 @@ async def chat(request: ChatRequest):
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 @app.post("/api/commands/{command_id}/approve")
-async def approve_command(command_id: str, auto_approve: bool = False):
+async def approve_command(command_id: str, auto_approve: bool = False, include_approach: bool = False):
     try:
         # Get pending command details before popping/approving
         pending = CommandManager.get_pending(command_id)
@@ -421,7 +530,8 @@ async def approve_command(command_id: str, auto_approve: bool = False):
             
             # Call orchestrator to continue the reasoning loop with tool output
             updated_response = await orchestrator.continue_after_command(
-                command, stdout, stderr, exit_code, context, draft_logs, model_id, raw_response, auto_approve=auto_approve
+                command, stdout, stderr, exit_code, context, draft_logs, model_id, raw_response,
+                auto_approve=auto_approve, include_approach=include_approach,
             )
             
         return {
@@ -476,11 +586,12 @@ from backend.core.research import DeepResearchManager
 class ResearchRequest(BaseModel):
     query: str = Field(min_length=1,max_length=2000)
     model: str = Field(default="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",min_length=1,max_length=200)
+    depth: Optional[Literal["quick", "standard", "deep"]] = "standard"
 
 @app.post("/api/research/start")
 async def start_research(req: ResearchRequest):
     try:
-        task_id = await DeepResearchManager.start_research(req.query, req.model)
+        task_id = await DeepResearchManager.start_research(req.query, req.model, depth=req.depth or "standard")
     except PermissionError:
         raise HTTPException(403,'Web research is disabled by privacy policy.') from None
     except ValueError:
@@ -787,6 +898,10 @@ async def api_generate_image(req: ImageGenRequest):
             seed=req.seed
         )
         return result
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -810,6 +925,10 @@ async def api_generate_video(req: VideoGenRequest):
             seed=req.seed
         )
         return result
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from None
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -970,7 +1089,11 @@ if __name__ == "__main__":
     if sys.argv[1:] == ['--desktop']:
         from backend.api.windows_desktop import serve_desktop
 
-        serve_desktop(uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8002)),
+        if sys.stdout is None or sys.stderr is None:
+            desktop_log = (DATA_DIR / 'desktop.log').open('a', encoding='utf-8', buffering=1)
+            sys.stdout = sys.stderr = desktop_log
+        serve_desktop(uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8002,
+                                                   use_colors=False)),
                       run_engine.registry)
     else:
         uvicorn.run(app, host="127.0.0.1", port=8002)

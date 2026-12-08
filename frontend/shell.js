@@ -15,13 +15,15 @@
         n.textContent=String(message);n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{n.hidden=true;},3000);
     };
     const nav=$('.nav-menu');
+    const moreNav=$('#shellMoreNav');
+    const secondaryNav=$('#shellSecondaryNav');
     nav.setAttribute('aria-label','Workspace navigation');
-    const route=(label,icon,fn,id)=>{
+    const route=(label,icon,fn,id,target=secondaryNav)=>{
         const b=iconButton(icon,label,fn);b.className='nav-item';if(id)b.id=id;
-        b.append(make('span','',label));nav.append(b);return b;
+        b.append(make('span','',label));target.append(b);return b;
     };
-    const commandButton=route('Search workspace','fa-magnifying-glass',()=>openCommand(),'shellCommandButton');
-    nav.prepend(commandButton);
+    const commandButton=route('Search workspace','fa-magnifying-glass',()=>openCommand(),'shellCommandButton',nav);
+    nav.insertBefore(commandButton,moreNav);
     route('Research','fa-magnifying-glass-chart',()=>{window.switchTab('documents');$('.tab[data-tab="research"]')?.click();},'shellResearchButton');
     route('Models','fa-layer-group',e=>{window.switchTab('chat');window.toggleModelDropdown(e);$('#modelSearchInput')?.focus();},'shellModelsButton');
     route('Command Center','fa-compass',()=>window.PrivateAgentHermes?.openCommandCenter('sessions'),'shellCommandCenterButton');
@@ -35,7 +37,15 @@
     $('#detailsPanelToggle').replaceWith(inspectorToggle);
     // The inspector is real system context today; F can reuse its size contract.
     const inspector=$('#detailsPanel');
+    const syncInspectorButtons=()=>{
+        const expanded=inspector?!inspector.classList.contains('collapsed'):false;
+        document.querySelectorAll('.details-panel-toggle-btn').forEach(b=>{
+            b.classList.toggle('active',expanded);
+            b.setAttribute('aria-expanded',String(expanded));
+        });
+    };
     if(localStorage.getItem('detailsPanelCollapsed')===null)inspector.classList.add('collapsed');
+    syncInspectorButtons();
     const resize=make('div','shell-resize');resize.id='shellInspectorResize';resize.tabIndex=0;
     resize.setAttribute('role','separator');resize.setAttribute('aria-orientation','vertical');resize.setAttribute('aria-label','Resize context panel');
     resize.setAttribute('aria-valuemin','280');resize.setAttribute('aria-valuemax','560');
@@ -58,9 +68,18 @@
         resize.addEventListener('pointermove',move);resize.addEventListener('pointerup',finish);resize.addEventListener('pointercancel',finish);
     });
     const mobile=matchMedia('(max-width:600px)');
+    const sidebar=$('.sidebar');
+    const sidebarButton=$('#sidebarCollapseBtn');
+    const main=$('.main-content');
     let narrowEntered=false,sidebarBefore=false;
+    const syncSidebarControl=()=>{
+        const expanded=!sidebar.classList.contains('collapsed');
+        sidebarButton.setAttribute('aria-expanded',String(expanded));
+        sidebarButton.setAttribute('aria-label',expanded?'Collapse sidebar':'Expand sidebar');
+        sidebarButton.title=expanded?'Collapse sidebar':'Expand sidebar';
+        main.inert=expanded&&mobile.matches;
+    };
     const fit=()=>{
-        const sidebar=$('.sidebar');
         if(mobile.matches){
             if(!narrowEntered)sidebarBefore=sidebar.classList.contains('collapsed');
             narrowEntered=true;sidebar.classList.add('collapsed');inspector.classList.add('collapsed');
@@ -68,9 +87,16 @@
             const saved=localStorage.getItem('sidebarCollapsed');
             sidebar.classList.toggle('collapsed',saved===null?sidebarBefore:saved==='true');narrowEntered=false;
         }
+        syncSidebarControl();
     };
+    new MutationObserver(syncSidebarControl).observe(sidebar,{attributes:true,attributeFilter:['class']});
+    nav.addEventListener('click',event=>{
+        if(mobile.matches&&!sidebar.classList.contains('collapsed')&&event.target.closest('button')){
+            window.toggleSidebar();
+        }
+    });
     fit();mobile.addEventListener('change',fit);
-    document.addEventListener('DOMContentLoaded',()=>{if(localStorage.getItem('detailsPanelCollapsed')===null)inspector.classList.add('collapsed');fit();});
+    document.addEventListener('DOMContentLoaded',()=>{if(localStorage.getItem('detailsPanelCollapsed')===null)inspector.classList.add('collapsed');fit();syncInspectorButtons();});
     const dialog=make('dialog','shell-dialog');dialog.id='shellCommandDialog';dialog.setAttribute('aria-label','Search workspace');
     const header=make('div','shell-command-header');header.append(make('i','fa-solid fa-magnifying-glass'));
     const search=make('input');search.id='shellCommandSearch';search.type='search';
@@ -90,7 +116,7 @@
         shellKanbanButton:'kanban board schedule cron automation',
         shellSkillsHubButton:'skills hub memory soul.md',
     };
-    const commands=[...nav.querySelectorAll('.nav-item')].filter(n=>n!==commandButton).map(n=>({
+    const commands=[...nav.querySelectorAll('button.nav-item')].filter(n=>n!==commandButton).map(n=>({
         label:n.textContent.trim(), keywords:aliases[n.id], icon:n.querySelector('i')?.className,
         run:()=>n.click(),
     }));
@@ -196,6 +222,7 @@
         });
         document.querySelectorAll('button[title]:not([aria-label])').forEach(n=>n.setAttribute('aria-label',n.title));
         document.querySelectorAll('.nav-item,.sidebar-footer,.new-chat-btn,.settings-menu-item').forEach(n=>{
+            if(n.id==='themeToggleBtn'||(n.getAttribute('onclick')||'').includes('toggleTheme'))return;
             if(!n.hasAttribute('aria-label'))n.setAttribute('aria-label',n.textContent.trim());
             if(!n.title)n.title=n.getAttribute('aria-label');
         });
@@ -242,8 +269,18 @@
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCommand();return;}
         if(e.key==='Escape'){
             if(dialog.open)return;
-            if(activeModal){e.preventDefault();if(activeModal.id==='settingsModal')window.toggleSettings();else activeModal.style.display='none';return;}
-            for(const selector of ['#modelDropdown','#creativeDropdown']){const n=$(selector);if(n&&visible(n))n.style.display='none';}
+            if(activeModal){
+                e.preventDefault();
+                if(activeModal.id==='settingsModal')window.toggleSettings();
+                else if(activeModal.id==='promptModal'&&typeof window.closePromptTemplates==='function')window.closePromptTemplates();
+                else activeModal.style.display='none';
+                return;
+            }
+            const tools=$('#creativeDropdown');
+            if(visible(tools)){window.toggleCreativeDropdown();$('#creativeToolsBtn').focus();return;}
+            const models=$('#modelDropdown');
+            if(visible(models)){window.toggleModelDropdown();$('.active-model-indicator').focus();return;}
+            if(mobile.matches&&!sidebar.classList.contains('collapsed')){window.toggleSidebar();sidebarButton.focus();}
             return;
         }
         if(activeModal&&e.key==='Tab'){
@@ -259,6 +296,5 @@
     const modelTrigger=$('.active-model-indicator');modelTrigger.setAttribute('aria-label','Select model');modelTrigger.setAttribute('aria-haspopup','dialog');
     $('#modelDropdown').setAttribute('role','dialog');$('#modelDropdown').setAttribute('aria-label','Model selection');
     $('#modelSearchInput').setAttribute('aria-label','Search models');
-    $('.add-model-btn')?.addEventListener('click',()=>{window.toggleModelDropdown();window.toggleSettings();window.switchSettingsTab('models');});
     window.PrivateAgentShell={setInspectorWidth:setWidth,openCommand};
 })();

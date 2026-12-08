@@ -8,10 +8,13 @@ test('service worker activation never reloads an active workspace automatically'
   callback();assert.equal(notices,1);assert.equal(reloads,0);
 });
 test('entry document retains local security and durable workspace/artifact integration',()=>{
-  for(const asset of ['security.js','workspace.js','activity-state.js','activity.js','shell.js','artifact-chat.js','artifact-panel.js','vendor/purify.min.js','vendor/marked.umd.js','atelier.css','workspace.css','artifact.css'])assert.ok(html.includes('"'+asset+'"'),asset+' missing');
+  const assets = Array.from(html.matchAll(/(?:src|href)="([^"?]+)(?:\?v=\d+)?"/g), match => match[1]);
+  for(const asset of ['security.js','workspace.js','activity-state.js','activity.js','shell.js','artifact-chat.js','artifact-panel.js','vendor/purify.min.js','vendor/marked.umd.js','atelier.css','workspace.css','artifact.css'])assert.ok(assets.includes(asset),asset+' missing');
   for(const id of ['agentWorkspace','runForm','runModel','chatActivityHost','artifactComposer','artifactTaskMode','artifactSourceConsent','conversationArtifacts','artifactCards','artifactTrayTitle','mcpServerEndpoint'])assert.ok(html.includes('id="'+id+'"'),id+' missing');
   assert.doesNotMatch(html,/Create completely isolated workspaces/);
-  assert.ok(html.indexOf('"security.js"')<html.indexOf('"app.js'));
+  const appScript = html.match(/<script src="(app\.js\?v=\d+)"><\/script>/);
+  assert.ok(appScript && html.indexOf('"security.js"') < appScript.index);
+  assert.ok(fs.readFileSync('frontend/sw.js', 'utf8').includes("'/" + appScript[1] + "'"));
   assert.doesNotMatch(html,/(?:src|href)="https?:\/\//);
   assert.doesNotMatch(html,/FRONTEND_(?:ERROR|REJECTION):.*message|model: 'nvidia\/llama-3.1-8b'/);
 });

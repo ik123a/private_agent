@@ -124,6 +124,7 @@ class Phase5ResponsiveE2ETests(unittest.TestCase):
                     page.wait_for_function("() => Boolean(window.PrivateAgentMaus && window.PrivateAgentRea)")
 
                     # 1. Open #general -> verify collapsible Who did what block renders cleanly
+                    page.locator("#shellTeams > summary").click()
                     page.locator("[data-maus-channel='general']").click()
                     page.locator(".maus-who-did-what summary").wait_for(state="visible")
                     page.locator(".maus-who-did-what summary").click()

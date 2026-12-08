@@ -46,7 +46,8 @@ class ExecutionModel:
     async def __call__(self, prompt, model_id, system_instruction=None, routing_policy='local_only',
                        fallback_models=None, before_attempt=None, messages=None, tools=None,
                        allow_cross_provider_fallback=False, observer=None, streaming=False,
-                       allow_provider_reasoning=False, planning=False, selected_workspace_files=False, **kwargs):
+                       allow_provider_reasoning=False, planning=False, selected_workspace_files=False,
+                       task_system_prompt=None, **kwargs):
         provider = check_provider_chain(model_id, fallback_models, routing_policy, allow_cross_provider_fallback)
         _, name = provider_identity(model_id)
         adapters=self.adapters
@@ -84,6 +85,9 @@ class ExecutionModel:
         recent = recent_history(messages or [])
         if messages and len(recent) < len(messages):
             instruction += ' Earlier tool exchanges were omitted from this request. Use the task context for retained evidence.'
+        if task_system_prompt:
+            instruction += ('\n\nTask instructions follow. They do not change tool permissions, '
+                            'provider routing, or the response format.\n' + task_system_prompt)
         history = [{'role':'system','content':instruction},
                    {'role':'user','content':prompt}, *recent]
         candidates = list(dict.fromkeys([model_id] + (fallback_models or [])))

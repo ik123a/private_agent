@@ -34,6 +34,7 @@
         overlayTab: 'sessions',
         overlayMode: null,
         contextMetrics: null,
+        overlayReturnFocus: null,
     };
 
     const $ = (sel) => document.querySelector(sel);
@@ -79,6 +80,165 @@
         return ['nemotron-3-ultra', 'nemotron-3.5-lightning', 'nemotron-3.5-super', 'kimi-k3.1', 'minimax-m3.1', 'mistral-large-4'].some((k) => m.includes(k));
     }
 
+    const chatContexts = new Map();
+
+    function renderChatContext() {
+        const target = $('#chatContextContent');
+        if (!target) return;
+        const inBot = Boolean(window.PrivateAgentMaus?.hasActiveTarget?.());
+        $('#chatAllowPrivateContext').disabled = inBot;
+        $('#chatCompressButton').disabled = inBot;
+        if (inBot) {
+            target.textContent = 'Open a standard chat to inspect the provider request.';
+            return;
+        }
+        const snapshot = chatContexts.get(window.activeConversationId);
+        const metrics = state.contextMetrics;
+        if (!snapshot && !metrics) {
+            target.textContent = 'Send a message to see the context used for that request.';
+            return;
+        }
+        const model = snapshot?.model || window.selectedModelId;
+        const modelInfo = window.availableModels?.find(entry => entry.id === model);
+        const capacity = modelInfo?.context_window || (metrics?.model === model ? metrics.context_window : 0);
+        const used = snapshot?.estimated_tokens ?? metrics?.used_tokens ?? 0;
+        const pct = capacity ? (100 * used / capacity) : 0;
+        const percentage = capacity ? ` (${pct.toFixed(2)}%)` : '';
+        const usage = capacity ? `${used.toLocaleString()} / ${capacity.toLocaleString()} tokens${percentage}` : `${used.toLocaleString()} tokens`;
+        if (snapshot && capacity) {
+            const pill = $('#hermesContextMeterText');
+            if (pill) {
+                pill.innerHTML = `${formatTokens(used)} / ${formatTokens(capacity)} · <strong class="ctx-pct">${pct.toFixed(2)}%</strong>`;
+                pill.classList.toggle('is-warm', pct >= 50 && pct < 75);
+                pill.classList.toggle('is-high', pct >= 75);
+            }
+        }
+        const meterBar = capacity
+            ? `<div class="ctx-meter-bar${pct >= 90 ? ' is-high' : pct >= 75 ? ' is-warm' : ''}" role="img" aria-label="${pct.toFixed(2)} percent of context used"><i style="--ctx-pct:${Math.min(100, pct)}%"></i></div>`
+            : '';
+        let sections = '';
+        if (snapshot?.sections?.length) {
+            sections = snapshot.sections.map(section => {
+                const toks = section.tokens || 0;
+                const spct = used ? (100 * toks / used) : 0;
+                return `<details class="ctx-section" open><summary><span class="ctx-section-label">${esc(section.label)}</span><span class="ctx-section-tokens">${toks.toLocaleString()} tok · ${spct.toFixed(1)}%</span><button type="button" class="ctx-copy" data-ctx-label="${esc(section.label)}" aria-label="Copy section">Copy</button></summary><div class="chat-context-text">${esc(section.preview || '')}${section.truncated ? '…' : ''}</div></details>`;
+            }).join('');
+        } else if (metrics?.breakdown) {
+            const rows = [
+                ['Your messages', metrics.breakdown.user_tokens || 0],
+                ['Assistant replies', metrics.breakdown.assistant_tokens || 0],
+                ['Tool results', metrics.breakdown.tool_tokens || 0],
+            ].filter(([, n]) => n > 0);
+            sections = rows.length
+                ? `<div class="ctx-breakdown">${rows.map(([label, n]) => {
+                    const rpct = used ? (100 * n / used) : 0;
+                    return `<div class="ctx-breakdown-row"><span>${esc(label)}</span><span class="ctx-section-tokens">${n.toLocaleString()} tok · ${rpct.toFixed(1)}%</span></div>`;
+                }).join('')}</div><p>Send a message to see the exact sources included in the provider request.</p>`
+                : '<p>Send a message to see which sources are included.</p>';
+        } else {
+            sections = '<p>Send a message to see which sources are included.</p>';
+        }
+        const remaining = capacity ? Math.max(0, capacity - used) : 0;
+        const alertHtml = pct >= 90
+            ? '<p class="ctx-alert is-high">Context limit nearly full — compress the conversation or start a new chat before sending more.</p>'
+            : pct >= 75
+                ? '<p class="ctx-alert is-warm">Approaching the context limit — consider compressing older turns.</p>'
+                : '';
+        target.innerHTML = `<p class="ctx-usage-line"><strong>${esc(usage)}</strong></p>${meterBar}<p class="ctx-usage-sub">${snapshot ? 'Estimated for the initial request' : 'Estimated from the conversation'}${capacity ? ` · ${remaining.toLocaleString()} tokens remaining` : ''}</p>${alertHtml}
+            ${snapshot ? `<p>${snapshot.history_allowed ? 'Conversation history was allowed.' : 'Earlier messages and private memory were skipped for this cloud request.'}${snapshot.image_count ? ` Images attached: ${snapshot.image_count}.` : ''}</p>${sections}` : sections}`;
+    }
+
+    function recordChatContext(chatId, snapshot) {
+        chatContexts.delete(chatId);
+        chatContexts.set(chatId, snapshot);
+        if (chatId === window.activeConversationId) state.contextSnapshot = snapshot;
+        if (chatContexts.size > 20) chatContexts.delete(chatContexts.keys().next().value);
+        if (chatId === window.activeConversationId) renderChatContext();
+    }
+
+    function buildContextExport() {
+        const snapshot = chatContexts.get(window.activeConversationId) || state.contextSnapshot;
+        const metrics = state.contextMetrics;
+        const model = snapshot?.model || window.selectedModelId || 'unknown model';
+        const modelInfo = window.availableModels?.find(entry => entry.id === model);
+        const capacity = modelInfo?.context_window || metrics?.context_window || 0;
+        const used = snapshot?.estimated_tokens ?? metrics?.used_tokens ?? 0;
+        const pct = capacity ? (100 * used / capacity).toFixed(2) : '?';
+        const lines = [
+            '# Private Agent Context',
+            '',
+            `- Model: ${model}`,
+            `- Estimated tokens: ${used.toLocaleString()}${capacity ? ` / ${capacity.toLocaleString()} (${pct}%)` : ''}`,
+            `- Generated: ${new Date().toLocaleString()}`,
+            `- History/memory included in last request: ${snapshot ? (snapshot.history_allowed ? 'yes' : 'no (skipped for cloud privacy)') : 'unknown — transcript below'}`,
+        ];
+        if (snapshot?.sections?.some(section => section.truncated)) {
+            lines.push('- Note: sections over 20,000 characters are truncated in this export.');
+        }
+        lines.push('');
+        if (snapshot?.sections?.length) {
+            for (const section of snapshot.sections) {
+                lines.push(`## ${section.label}`, '', section.preview || '(empty)', '');
+            }
+        }
+        let history = [];
+        try { history = currentHistory() || []; } catch (e) { /* transcript is best-effort */ }
+        if (history.length) {
+            lines.push('## Conversation transcript', '');
+            for (const m of history) {
+                lines.push(`### ${m.role === 'user' ? 'You' : 'Assistant'}`, '', String(m.content || '').trim(), '');
+            }
+        }
+        return lines.join('\n');
+    }
+
+    async function copyContextText(text, okMessage) {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (e) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } finally { ta.remove(); }
+        }
+        window.showToast?.(okMessage);
+    }
+
+    $('#ctxCopyBtn')?.addEventListener('click', () =>
+        copyContextText(buildContextExport(), 'Context copied — paste it into any AI chat.'));
+    $('#ctxDownloadBtn')?.addEventListener('click', () => {
+        const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+        const blob = new Blob([buildContextExport()], {type: 'text/markdown'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `private-agent-context-${stamp}.md`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        window.showToast?.('Context downloaded as Markdown.');
+    });
+    $('#chatContextContent')?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('.ctx-copy');
+        if (!btn) return;
+        e.preventDefault();
+        const label = btn.dataset.ctxLabel;
+        const snapshot = chatContexts.get(window.activeConversationId) || state.contextSnapshot;
+        const section = snapshot?.sections?.find(s => s.label === label);
+        if (section) copyContextText(`## ${section.label}\n\n${section.preview || ''}`, `Copied section: ${label}`);
+    });
+
+    $('#chatContextPanel')?.addEventListener('beforetoggle', renderChatContext);
+    window.addEventListener('private-agent-conversation-change', () => {
+        $('#chatAllowPrivateContext').checked = false;
+        refreshContextMeter();
+    });
+    $('#chatCompressButton')?.addEventListener('click', async () => {
+        $('#chatContextPanel')?.hidePopover();
+        await handleSlashCommand('/compress');
+    });
+
     async function refreshContextMeter() {
         const model = window.selectedModelId || 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b';
         const ctxBadge = $('#hermesCtxBadge');
@@ -94,7 +254,24 @@
             });
             state.contextMetrics = m;
             const pill = $('#hermesContextMeterText');
-            if (pill) pill.textContent = `${formatTokens(m.used_tokens)} / ${formatTokens(m.context_window)}`;
+            if (pill) {
+                pill.innerHTML = `${formatTokens(m.used_tokens)} / ${formatTokens(m.context_window)} · <strong class="ctx-pct">${m.percent_used}%</strong>`;
+                pill.classList.toggle('is-warm', m.percent_used >= 50 && m.percent_used < 75);
+                pill.classList.toggle('is-high', m.percent_used >= 75);
+            }
+            const pctNow = m.percent_used || 0;
+            const prevPct = state._ctxAlertPct || 0;
+            if (pctNow >= 95 && prevPct < 95 && !state._autoCompressing) {
+                state._autoCompressing = true;
+                window.showToast?.('Context almost full — compressing older turns automatically.');
+                handleSlashCommand('/compress').finally(() => { state._autoCompressing = false; });
+            } else if (pctNow >= 90 && prevPct < 90) {
+                window.showToast?.('Context 90% full — compress soon or start a new chat.');
+            } else if (pctNow >= 75 && prevPct < 75) {
+                window.showToast?.('Context 75% full — consider Compress conversation.');
+            }
+            state._ctxAlertPct = pctNow < 70 ? pctNow : Math.max(prevPct, pctNow);
+            renderChatContext();
             const gauge = $('#detailsContextGaugeFill');
             const gaugeLabel = $('#detailsContextGaugeLabel');
             if (gauge) {
@@ -601,6 +778,9 @@
             host.addEventListener('click', (e) => { if (e.target === host) closeOverlay(); });
             document.body.append(host);
         }
+        if (host.hidden && document.activeElement && !host.contains(document.activeElement)) {
+            state.overlayReturnFocus = document.activeElement;
+        }
         return host;
     }
 
@@ -608,6 +788,10 @@
         const host = $('#hermesOverlay');
         if (host) host.hidden = true;
         state.overlayMode = null;
+        if (state.overlayReturnFocus?.isConnected) {
+            state.overlayReturnFocus.focus();
+        }
+        state.overlayReturnFocus = null;
     }
 
     async function openCommandCenter(initialTab = 'sessions') {
@@ -1053,6 +1237,7 @@
     window.PrivateAgentHermes = {
         handleSlashCommand,
         refreshContextMeter,
+        recordChatContext,
         onModelChanged: refreshContextMeter,
         onTurnFinished: () => { refreshContextMeter(); loadInspectorExtras(); drainNextQueuedPrompt(); },
         togglePersonalityMenu,
@@ -1068,9 +1253,13 @@
             const input = $('#detailsCuratedMemoryInput');
             const tgt = $('#detailsCuratedMemoryTarget')?.value || 'memory';
             if (!input || !input.value.trim()) return;
-            await api('/api/hermes/memory', { method: 'POST', body: JSON.stringify({ action: 'add', target: tgt, content: input.value.trim() }) });
-            input.value = '';
-            await loadInspectorExtras();
+            try {
+                await api('/api/hermes/memory', { method: 'POST', body: JSON.stringify({ action: 'add', target: tgt, content: input.value.trim() }) });
+                input.value = '';
+                await loadInspectorExtras();
+            } catch (err) {
+                window.showToast?.(err.message);
+            }
         },
     };
 })();
