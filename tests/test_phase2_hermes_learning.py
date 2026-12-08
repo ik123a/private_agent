@@ -172,17 +172,21 @@ class Phase2CoreLearningTests(unittest.TestCase):
                 },
                 approved=True,
             )
-            term = await execute_terminal_command("Write-Output 'ps-ok'", backend="powershell", cwd=self.ws)
-            return res, term
+            return res
 
-        exec_res, term_res = asyncio.run(run_rpc_test())
+        exec_res = asyncio.run(run_rpc_test())
         self.assertEqual(exec_res["returncode"], 0, msg=f"stderr={exec_res.get('stderr')} stdout={exec_res.get('stdout')}")
         self.assertIn("READ: True hello rpc world", exec_res["stdout"])
         self.assertIn("WRITE: False 403 Write tool 'write_file' denied over RPC", exec_res["stdout"])
         self.assertFalse((self.ws / "pwn.txt").exists())
+        terminal = execute_terminal_command("Write-Output 'ps-ok'", backend="powershell", cwd=self.ws)
+        if not any(b["id"] == "powershell" and b["available"] for b in list_terminal_backends()):
+            with self.assertRaisesRegex(RuntimeError, 'PowerShell executable not available'):
+                asyncio.run(terminal)
+            return
+        term_res = asyncio.run(terminal)
         self.assertEqual(term_res["returncode"], 0)
         self.assertIn("ps-ok", term_res["stdout"])
-        self.assertTrue(any(b["id"] == "powershell" and b["available"] for b in list_terminal_backends()))
 
     def test_cron_nl_parser_coalescing_and_dispatch(self):
         parsed = parse_nl_schedule("Every Monday at 9 AM summarize weekend errors")

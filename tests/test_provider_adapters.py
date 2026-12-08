@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 import httpx
 
-from backend.core.providers import AdapterRequest, NvidiaAdapter, ProviderProtocolError
+from backend.core.providers import AdapterRequest, NvidiaAdapter, OpenAICompatibleAdapter, ProviderProtocolError
 from backend.core.capabilities import CapabilityRegistry, ModelCapabilities
 from backend.core.execution_model import ExecutionModel, recent_history
 from backend.core.runs import RunStore, RunEngine
@@ -97,6 +97,39 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(turn.action.final, 'done')
         for name in ['tools','tool_choice','response_format','reasoning_effort','stream']:
             self.assertNotIn(name, body)
+
+    async def test_custom_run_preserves_completion_settings_through_protocol_repair(self):
+        requests = []
+        responses = iter([reply('invalid'), reply('{"final":"done"}')])
+
+        def handle(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(200, json=next(responses))
+
+        adapter = OpenAICompatibleAdapter(config_loader=lambda: {}, base_url='http://127.0.0.1:8000',
+                                          key_loader=lambda: None, transport=httpx.MockTransport(handle))
+        self.registry.put(ModelCapabilities(provider='custom', model_id='test-model',
+            structured_output='supported', evidence_source='Explicit test configuration',
+            verification_status='configured'))
+        model = ExecutionModel(self.registry, {'custom': adapter})
+        store = RunStore(self.root / 'runs.sqlite3')
+        engine = RunEngine(store, self.tools, model)
+        run = store.create('answer', 'custom/test-model', routing_policy='selected_model',
+                           reasoning_effort='high', max_output_tokens=2048, streaming=False,
+                           _system_prompt='Use the project style guide.')
+        await engine.start(run['id'])
+        await engine.wait(run['id'])
+
+        result = store.get(run['id'])
+        self.assertEqual(result['state'], 'COMPLETED', result['blocker'])
+        self.assertEqual(result['model_calls'], 2)
+        self.assertEqual(len(requests), 2)
+        for request in requests:
+            self.assertEqual(request['model'], 'test-model')
+            self.assertEqual(request['reasoning_effort'], 'high')
+            self.assertEqual(request['max_tokens'], 2048)
+            self.assertEqual(request['response_format'], {'type': 'json_object'})
+            self.assertIn('Use the project style guide.', request['messages'][0]['content'])
 
     async def test_malformed_arguments_fail_before_dispatch(self):
         call = native_call()

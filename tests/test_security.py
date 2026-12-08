@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,12 @@ class SecurityTests(unittest.TestCase):
     def test_credential_roundtrip_and_no_plaintext_on_disk(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CredentialStore(Path(tmp) / 'credentials.dat')
+            if os.name != 'nt':
+                with self.assertRaisesRegex(RuntimeError, 'Windows DPAPI'):
+                    store.set_many({'settingKeyNvidia': 'private-test-credential'})
+                self.assertFalse(store.path.exists())
+                self.assertFalse(store.path.with_suffix('.tmp').exists())
+                return
             store.set_many({'settingKeyNvidia': 'private-test-credential'})
             self.assertEqual(store.get('settingKeyNvidia'), 'private-test-credential')
             self.assertNotIn(b'private-test-credential', store.path.read_bytes())

@@ -197,10 +197,15 @@ async def save_settings(request: Request):
         if not isinstance(body, dict):
             raise HTTPException(400, 'Settings must be an object.')
         current = load_settings()
-        secrets_to_save = {key: body.get(key) or current.get(key) for key in SECRET_FIELDS
-                           if body.get(key) or current.get(key)}
-        if secrets_to_save:
-            CredentialStore().set_many(secrets_to_save)
+        supplied_secrets = {key: body[key] for key in SECRET_FIELDS
+                            if isinstance(body.get(key), str) and body[key]}
+        if supplied_secrets and os.name != 'nt':
+            raise HTTPException(501, 'Saved credentials require Windows DPAPI; configure credentials through environment variables on this OS.')
+        if os.name == 'nt':
+            secrets_to_save = {key: current[key] for key in SECRET_FIELDS if current.get(key)}
+            secrets_to_save.update(supplied_secrets)
+            if secrets_to_save:
+                CredentialStore().set_many(secrets_to_save)
         current.update({key: value for key, value in body.items() if key not in SECRET_FIELDS})
         public = {key: value for key, value in current.items() if key not in SECRET_FIELDS}
         os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
@@ -209,6 +214,8 @@ async def save_settings(request: Request):
             json.dump(public, f, indent=2)
         os.replace(temporary, SETTINGS_PATH)
         return {"status": "saved"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

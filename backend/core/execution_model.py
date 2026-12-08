@@ -6,7 +6,7 @@ from backend.core.capabilities import CapabilityRegistry
 from backend.core.paths import DATA_DIR
 from backend.core.providers import AdapterRequest, NvidiaAdapter, OpenAICompatibleAdapter, ProviderRequestError, ProviderProtocolError
 from backend.core.healing import HealingModule
-from backend.core.provider_policy import provider_identity, check_provider_chain
+from backend.core.provider_policy import provider_identity, check_provider_chain, validate_completion_options
 
 NATIVE_HISTORY_MESSAGES = 8
 NATIVE_HISTORY_BYTES = 64 * 1024
@@ -47,7 +47,9 @@ class ExecutionModel:
                        fallback_models=None, before_attempt=None, messages=None, tools=None,
                        allow_cross_provider_fallback=False, observer=None, streaming=False,
                        allow_provider_reasoning=False, planning=False, selected_workspace_files=False,
+                       reasoning_effort=None, max_output_tokens=None, task_instruction=None,
                        task_system_prompt=None, **kwargs):
+        validate_completion_options(model_id, fallback_models, routing_policy, reasoning_effort, max_output_tokens)
         provider = check_provider_chain(model_id, fallback_models, routing_policy, allow_cross_provider_fallback)
         _, name = provider_identity(model_id)
         adapters=self.adapters
@@ -82,6 +84,8 @@ class ExecutionModel:
                        'Return a final answer only when complete.')
         if planning:
             instruction += ' ' + PLAN_INSTRUCTION
+        if task_instruction:
+            instruction += '\n\n' + task_instruction
         recent = recent_history(messages or [])
         if messages and len(recent) < len(messages):
             instruction += ' Earlier tool exchanges were omitted from this request. Use the task context for retained evidence.'
@@ -108,7 +112,8 @@ class ExecutionModel:
             try:
                 options=dict(observer=observer,streaming=streaming,allow_reasoning=allow_provider_reasoning) if observer is not None else {}
                 return await adapters[provider].complete(AdapterRequest(
-                    candidate_name, history, tools or [], record), before_attempt, **options)
+                    candidate_name, history, tools or [], record,
+                    reasoning_effort=reasoning_effort, max_output_tokens=max_output_tokens), before_attempt, **options)
             except ProviderRequestError as error:
                 if getattr(error,'streaming_attempt',False): raise
                 last_status = error.status_code

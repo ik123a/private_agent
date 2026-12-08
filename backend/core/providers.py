@@ -40,6 +40,8 @@ class AdapterRequest:
     messages: list[dict]
     tools: list[dict]
     capabilities: ModelCapabilities
+    reasoning_effort: str | None = None
+    max_output_tokens: int | None = None
 
 
 @dataclass
@@ -242,9 +244,15 @@ class OpenAICompatibleAdapter:
         native = request.capabilities.supports_native_tools()
         messages = copy.deepcopy(request.messages)
         if not native:
-            contract = (
-                'Return exactly one JSON object: {"tool":"name","arguments":{...}} or {"final":"answer"}. '
-                'Only these tools exist: ' + json.dumps(request.tools))
+            if request.tools:
+                contract = (
+                    'Return exactly one JSON object: {"tool":"name","arguments":{...}} or {"final":"answer"}. '
+                    'Only these tools exist: ' + json.dumps(request.tools))
+            else:
+                contract = (
+                    'Return exactly one JSON object with a string field named "final". '
+                    'Put the entire answer, including any requested code, inside that string. '
+                    'Example: {"final":"Your answer here"}')
             if messages and messages[0].get('role') == 'system':
                 messages[0]['content'] = contract + '\n' + messages[0]['content']
             else:
@@ -252,7 +260,15 @@ class OpenAICompatibleAdapter:
         repairs = 0
         while True:
             payload = {'model':request.model_id, 'messages':messages}
-            if native:
+            if request.reasoning_effort is not None:
+                payload['reasoning_effort'] = request.reasoning_effort
+            if request.max_output_tokens is not None:
+                payload['max_tokens'] = request.max_output_tokens
+            if (self.provider == 'custom' and not native
+                    and request.capabilities.structured_output == 'supported'
+                    and request.capabilities.verification_status != 'unverified'):
+                payload['response_format'] = {'type': 'json_object'}
+            if native and request.tools:
                 payload['tools'] = [{'type':'function', 'function':{
                     'name':t['name'], 'description':t['description'], 'parameters':t['input_schema']}}
                     for t in request.tools]
@@ -316,7 +332,7 @@ class OpenAICompatibleAdapter:
                     raise ProviderProtocolError('Provider action failed validation; no tool executed.') from None
                 repairs += 1
                 # No raw malformed content/reasoning is echoed into repair prompts.
-                feedback = 'The response did not match the action schema. Return one valid JSON action or final object. This is the only repair attempt.'
+                feedback = 'The response did not match the action schema. ' + contract
                 if messages and messages[-1].get('role') == 'user':
                     messages[-1]['content'] += '\n\nValidation feedback: ' + feedback
                 else:

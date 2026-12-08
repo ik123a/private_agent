@@ -1,4 +1,21 @@
 """Deterministic task-scoped provider selection, independent of model family."""
+REASONING_EFFORTS = ('none', 'low', 'medium', 'high', 'xhigh', 'max')
+MAX_COMPLETION_TOKENS = 393216
+
+
+def validate_completion_options(model, fallbacks, policy, reasoning_effort, max_output_tokens):
+    if reasoning_effort is None and max_output_tokens is None:
+        return
+    if provider_identity(model)[0] != 'custom' or policy != 'selected_model' or fallbacks:
+        raise ValueError('Explicit completion settings require a selected custom model without fallbacks.')
+    if reasoning_effort is not None and reasoning_effort not in REASONING_EFFORTS:
+        raise ValueError('Unsupported reasoning effort.')
+    if max_output_tokens is not None and (
+        type(max_output_tokens) is not int or not 1 <= max_output_tokens <= MAX_COMPLETION_TOKENS
+    ):
+        raise ValueError('Invalid maximum output token count.')
+
+
 CLOUD_PROVIDERS = {'nvidia', 'openai', 'anthropic', 'custom'}
 DEFAULT_NVIDIA_CHAT_MODEL = 'nvidia/nvidia/nemotron-3.5-lightning-30b-a3b'
 

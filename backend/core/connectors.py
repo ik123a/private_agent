@@ -116,14 +116,14 @@ def configure_connector(connector_id: str, credential: str, *, store: Credential
 
 async def synthesize_local_sapi_wav(text: str, *, rate: int = 0) -> bytes:
     """Synthesize bounded speech locally using Windows SAPI SpeechSynthesizer (offline WAV)."""
+    clean = " ".join(str(text or "").split())[:1200]
+    if not clean:
+        raise ValueError("Text to synthesize cannot be empty.")
     if os.name != "nt":
         raise RuntimeError("Windows SAPI TTS is only supported on Windows hosts.")
     exe = shutil.which("powershell.exe") or shutil.which("powershell")
     if not exe:
         raise RuntimeError("PowerShell executable not available for SAPI synthesis.")
-    clean = " ".join(str(text or "").split())[:1200]
-    if not clean:
-        raise ValueError("Text to synthesize cannot be empty.")
 
     bounded_rate = max(-5, min(5, int(rate)))
     fd, tmp_wav = tempfile.mkstemp(prefix="pa-sapi-", suffix=".wav")
