@@ -32,7 +32,7 @@ class PackagingTests(unittest.TestCase):
     def test_resources_exclude_secrets_user_data_and_symlinks(self):
         build = load("packaging_build", ROOT / "build.py")
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             for name in ("frontend/index.html", "plugins/skills/a/SKILL.md",
                          "plugins/.env", "plugins/.env.local", "plugins/data/token.txt",
                          "plugins/skills/a/__pycache__/a.pyc", "plugins/.git/config"):
@@ -154,9 +154,16 @@ class SkillAuditTests(unittest.TestCase):
 
     def test_checked_in_inventory_matches_every_skill_and_is_repeatable(self):
         audit = self.audit()
-        report = audit.audit_skills(ROOT)
-        expected = sorted(p.relative_to(ROOT).as_posix()
-                          for p in audit.files_under(ROOT / "plugins") if p.name == "SKILL.md")
+        files = list(audit.files_under(ROOT / "plugins"))
+        if (ROOT / ".git").exists():
+            tracked = set(subprocess.check_output(
+                ["git", "ls-files", "-z", "--", "plugins"], cwd=ROOT, encoding="utf-8"
+            ).split("\0"))
+            # The checked-in report inventories the files shipped in this repository.
+            files = [path for path in files if path.relative_to(ROOT).as_posix() in tracked]
+        with patch.object(audit, "files_under", return_value=files):
+            report = audit.audit_skills(ROOT)
+        expected = sorted(p.relative_to(ROOT).as_posix() for p in files if p.name == "SKILL.md")
         self.assertEqual([s["path"] for s in report["skills"]], expected)
         saved = json.loads((ROOT / "docs/architecture/SKILLS_AUDIT.json").read_text(encoding="utf-8"))
         self.assertEqual(report, saved)
