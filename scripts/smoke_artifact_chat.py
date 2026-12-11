@@ -1,4 +1,5 @@
 """F5 actual composer/run/approval/preview, disposable local synthetic provider."""
+from browser_test_support import launch_browser
 import json
 import os
 import re
@@ -74,7 +75,7 @@ def main():
                 time.sleep(.2)
             else:raise RuntimeError('F5 local fixture startup timeout')
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce',accept_downloads=True)
                 page=context.new_page();errors=[];external=[];requests_seen=[];workers=set()
                 page.on('pageerror',lambda e:errors.append(str(e)))

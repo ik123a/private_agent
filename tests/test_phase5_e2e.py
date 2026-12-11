@@ -1,6 +1,7 @@
 """Phase 5 E2E tests: Windows SAPI local TTS, headless CLI outputs, and responsive desktop/mobile E2E UI."""
 from __future__ import annotations
 
+from scripts.browser_test_support import launch_browser
 import json
 import os
 import socket
@@ -114,7 +115,7 @@ class Phase5ResponsiveE2ETests(unittest.TestCase):
                     raise RuntimeError("Startup timeout")
 
                 with sync_playwright() as p:
-                    browser = p.chromium.launch(channel="msedge", headless=True)
+                    browser = launch_browser(p)
                     page = browser.new_page(service_workers="block", viewport={"width": 1440, "height": 900})
                     errors = []
                     page.on("pageerror", lambda err: errors.append(str(err)))

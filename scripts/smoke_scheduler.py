@@ -1,4 +1,5 @@
 """Production schedule UI, process restart and exact approvals; local fixture only."""
+from browser_test_support import launch_browser
 import json
 import os
 import sqlite3
@@ -60,7 +61,7 @@ def main():
         try:
             start()
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel='msedge',headless=True)
+                browser = launch_browser(p)
                 page = browser.new_page(service_workers='block')
                 page.set_default_timeout(15000)
                 errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))

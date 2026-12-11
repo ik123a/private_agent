@@ -21,6 +21,7 @@ Covers all 13 core behavioral acceptance criteria:
 13. No dispatch from child tool proposals (blocked before dispatch, tool_calls==0)
 14. Real browser flow against loopback server (Playwright)
 """
+from scripts.browser_test_support import launch_browser
 import asyncio
 import ipaddress
 import json
@@ -733,7 +734,7 @@ async def test_browser_flow_real_loopback(browser_runtime):
         ready = False
         while time.time() < timeout:
             try:
-                r = httpx.get(f'http://127.0.0.1:{port}/', timeout=1.0)
+                r = httpx.get(f'http://127.0.0.1:{port}/', timeout=1.0, trust_env=False)
                 if r.status_code == 200:
                     ready = True
                     break
@@ -746,10 +747,7 @@ async def test_browser_flow_real_loopback(browser_runtime):
 
     def drive_browser():
         with sync_playwright() as p:
-            try:
-                browser = p.chromium.launch(headless=True)
-            except Exception:
-                browser = p.chromium.launch(channel='msedge', headless=True)
+            browser = launch_browser(p)
 
             try:
                 context = browser.new_context(service_workers='block')

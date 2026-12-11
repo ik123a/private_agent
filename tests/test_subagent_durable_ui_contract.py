@@ -9,6 +9,7 @@ Three layers, reported separately:
 
 No production service, no provider, no installs.
 """
+from scripts.browser_test_support import launch_browser
 import functools
 import http.server
 import json
@@ -159,10 +160,7 @@ class ContractPayloadTests(unittest.TestCase):
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                try:
-                    browser = p.chromium.launch(headless=True)
-                except Exception:
-                    browser = p.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(p)
                 try:
                     context = browser.new_context(service_workers='block')
                     page = context.new_page()

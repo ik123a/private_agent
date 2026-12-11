@@ -1,6 +1,7 @@
 """Headless Edge browser verification for OpenMausBot / MausBot UI integration."""
 from __future__ import annotations
 
+from scripts.browser_test_support import launch_browser
 import os
 import socket
 import subprocess
@@ -65,7 +66,7 @@ class MausBotBrowserTests(unittest.TestCase):
                     raise RuntimeError("Server startup timeout")
 
                 with sync_playwright() as p:
-                    browser = p.chromium.launch(channel="msedge", headless=True)
+                    browser = launch_browser(p)
                     page = browser.new_page(service_workers="block", viewport={"width": 1440, "height": 900})
                     errors = []
                     page.on("pageerror", lambda err: errors.append(str(err)))

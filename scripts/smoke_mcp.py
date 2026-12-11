@@ -1,4 +1,5 @@
 """Real settings/API/durable approval/MCP HTTP smoke with disposable local servers."""
+from browser_test_support import launch_browser
 import json
 import os
 import subprocess
@@ -96,7 +97,7 @@ def main():
             else:
                 raise RuntimeError('Disposable app startup timed out')
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(p)
                 page = browser.new_page(service_workers='block')
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))

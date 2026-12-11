@@ -1,6 +1,7 @@
 """Phase 6 tests: Curated Team Packages, end-to-end security/approval invariants sweep, and UI package install."""
 from __future__ import annotations
 
+from scripts.browser_test_support import launch_browser
 import asyncio
 import json
 import os
@@ -184,7 +185,7 @@ class Phase6ApiAndBrowserTests(unittest.TestCase):
                 raise RuntimeError("Startup timeout")
 
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel="msedge", headless=True)
+                browser = launch_browser(p)
                 page = browser.new_page(service_workers="block", viewport={"width": 1440, "height": 900})
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
