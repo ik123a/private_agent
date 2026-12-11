@@ -1,4 +1,5 @@
 """Production preview end-to-end, disposable F1 database and synthetic sources."""
+from browser_test_support import launch_browser
 import json
 import os
 import shutil
@@ -166,7 +167,7 @@ def main():
                 time.sleep(.2)
             else:raise RuntimeError('Production fixture startup failed')
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},accept_downloads=True)
                 page=context.new_page();errors=[];live_workers=set()
                 def track(worker):

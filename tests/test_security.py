@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,9 +36,18 @@ class SecurityTests(unittest.TestCase):
         self.assertIn('HttpOnly', response.headers['set-cookie'])
         self.assertEqual(self.client.get('/api/private').status_code, 200)
 
+    @unittest.skipUnless(os.name == 'nt', 'native Windows DPAPI round-trip')
     def test_credential_roundtrip_and_no_plaintext_on_disk(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = CredentialStore(Path(tmp) / 'credentials.dat')
             store.set_many({'settingKeyNvidia': 'private-test-credential'})
             self.assertEqual(store.get('settingKeyNvidia'), 'private-test-credential')
             self.assertNotIn(b'private-test-credential', store.path.read_bytes())
+
+    @unittest.skipIf(os.name == 'nt', 'non-Windows credential persistence policy')
+    def test_saved_credentials_fail_closed_without_dpapi(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = CredentialStore(Path(tmp) / 'credentials.dat')
+            with self.assertRaisesRegex(RuntimeError, 'require Windows DPAPI'):
+                store.set_many({'settingKeyNvidia': 'private-test-credential'})
+            self.assertEqual(list(Path(tmp).iterdir()), [])

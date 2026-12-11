@@ -18,14 +18,33 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/runs', headers={'origin':'https://attacker.example'}).status_code, 403)
 
     def test_settings_never_returns_key_and_preserves_it_on_empty_save(self):
+        from backend.core.credentials import CredentialStore
+
+        # Exercise the real store and API with a test-only, in-memory vault.
+        records = {}
+        def protect(data, decrypt=False):
+            if decrypt:
+                return records[data]
+            handle = str(len(records)).encode()
+            records[handle] = data
+            return handle
+
         secret = 'test-private-key-for-api'
-        response = self.client.post('/api/settings', json={'settingKeyNvidia':secret})
-        self.assertEqual(response.status_code, 200)
-        public = self.client.get('/api/settings').json()
-        self.assertNotIn(secret, str(public))
-        self.assertTrue(public['configuredCredentials']['settingKeyNvidia'])
-        self.client.post('/api/settings', json={'settingKeyNvidia':''})
-        self.assertTrue(self.client.get('/api/settings').json()['configuredCredentials']['settingKeyNvidia'])
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            with patch('backend.core.credentials.DATA_DIR', folder), patch(
+                    'backend.api.main.SETTINGS_PATH', str(folder / 'settings.json')), patch(
+                    'backend.core.credentials._protect', side_effect=protect):
+                response = self.client.post('/api/settings', json={'settingKeyNvidia': secret})
+                self.assertEqual(response.status_code, 200)
+                public = self.client.get('/api/settings').json()
+                self.assertNotIn(secret, str(public))
+                self.assertTrue(public['configuredCredentials']['settingKeyNvidia'])
+                response = self.client.post('/api/settings', json={'settingKeyNvidia': ''})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(CredentialStore().get('settingKeyNvidia'), secret)
+                self.assertTrue(self.client.get('/api/settings').json()['configuredCredentials']['settingKeyNvidia'])
+                self.assertNotIn(secret, (folder / 'settings.json').read_text())
 
     def test_local_only_rejects_cloud_before_execution(self):
         response = self.client.post('/api/runs', json={'goal':'test', 'model':'nvidia/cloud'})

@@ -1,4 +1,5 @@
 """Post-audit UI regressions: real local app, disposable data, synthetic provider."""
+from browser_test_support import launch_browser
 import json
 import os
 from pathlib import Path
@@ -56,7 +57,7 @@ def main():
         process=start()
         try:
             with sync_playwright() as playwright:
-                browser=playwright.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(playwright)
                 context=browser.new_context(service_workers='block',accept_downloads=True,viewport={'width':1440,'height':1000})
                 def route(request):
                     if not request.request.url.startswith(url+'/'):

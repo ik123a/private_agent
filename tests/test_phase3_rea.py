@@ -1,6 +1,7 @@
 """Phase 3 tests: REA evidence-first static inspection, binary/package/web analyzers, approvals, API & browser UI."""
 from __future__ import annotations
 
+from scripts.browser_test_support import launch_browser
 import asyncio
 import json
 import os
@@ -249,7 +250,7 @@ class Phase3ReaApiAndBrowserTests(unittest.TestCase):
                 raise RuntimeError("Server startup timeout")
 
             with sync_playwright() as p:
-                browser = p.chromium.launch(channel="msedge", headless=True)
+                browser = launch_browser(p)
                 page = browser.new_page(service_workers="block", viewport={"width": 1440, "height": 900})
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))

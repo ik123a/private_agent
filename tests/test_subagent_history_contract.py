@@ -6,6 +6,7 @@ renderer extracted from frontend/app.js. No provider/model execution: active
 records are constructed directly, never spawned. An optional bounded browser
 smoke test runs the same backend-produced payload against the real drawer markup.
 """
+from scripts.browser_test_support import launch_browser
 import functools
 import http.server
 import json
@@ -208,10 +209,7 @@ class SubagentHistoryContractTests(unittest.TestCase):
 
         try:
             with sync_playwright() as p:
-                try:
-                    browser = p.chromium.launch(headless=True)
-                except Exception:
-                    browser = p.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(p)
                 try:
                     context = browser.new_context(service_workers='block')
                     page = context.new_page()

@@ -1,4 +1,5 @@
 """Offline browser smoke: real app/tools, explicitly simulated local provider."""
+from browser_test_support import launch_browser
 import json
 import os
 import subprocess
@@ -82,7 +83,7 @@ def main():
             screenshots = ROOT / 'docs' / 'screenshots'
             screenshots.mkdir(exist_ok=True)
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel='msedge', headless=True)
+                browser = launch_browser(playwright)
                 page = browser.new_page(viewport={'width':1440, 'height':1000})
                 errors, external = [], []
                 page.on('pageerror', lambda error: errors.append(str(error)))

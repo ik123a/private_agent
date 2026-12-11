@@ -1,4 +1,5 @@
 """Actual F1 app/RunStore/browser with local synthetic tool calls. No execution."""
+from browser_test_support import launch_browser
 import json
 import os
 import subprocess
@@ -56,7 +57,7 @@ def main():
             screenshots = Path(os.getenv('PRIVATE_AGENT_TEST_SCREENSHOTS', ROOT / 'docs/screenshots'))
             screenshots.mkdir(parents=True, exist_ok=True)
             with sync_playwright() as p:
-                browser=p.chromium.launch(channel='msedge',headless=True)
+                browser=launch_browser(p)
                 context=browser.new_context(viewport={'width':1440,'height':1000},service_workers='block',accept_downloads=True)
                 page=context.new_page();errors=[];external=[]
                 page.on('pageerror',lambda error:errors.append(str(error)))
