@@ -154,7 +154,7 @@ class Phase2CoreLearningTests(unittest.TestCase):
         res = sk_eng.apply_skill_proposal(patch_props[0]["id"], approve=True, sessions_index=idx)
         self.assertIn("Troubleshooting", res["skill"]["content"])
 
-    def test_execute_code_rpc_read_allowed_write_denied_and_terminal_backend(self):
+    def test_execute_code_rpc_read_allowed_write_denied(self):
         (self.ws / "note.txt").write_text("hello rpc world", encoding="utf-8")
         reg = ToolRegistry(self.ws, hermes_tools_enabled=True)
 
@@ -172,14 +172,23 @@ class Phase2CoreLearningTests(unittest.TestCase):
                 },
                 approved=True,
             )
-            term = await execute_terminal_command("Write-Output 'ps-ok'", backend="powershell", cwd=self.ws)
-            return res, term
+            return res
 
-        exec_res, term_res = asyncio.run(run_rpc_test())
+        exec_res = asyncio.run(run_rpc_test())
         self.assertEqual(exec_res["returncode"], 0, msg=f"stderr={exec_res.get('stderr')} stdout={exec_res.get('stdout')}")
         self.assertIn("READ: True hello rpc world", exec_res["stdout"])
         self.assertIn("WRITE: False 403 Write tool 'write_file' denied over RPC", exec_res["stdout"])
         self.assertFalse((self.ws / "pwn.txt").exists())
+
+    def test_powershell_terminal_backend(self):
+        available = any(b["id"] == "powershell" and b["available"] for b in list_terminal_backends())
+        async def run():
+            return await execute_terminal_command("Write-Output 'ps-ok'", backend="powershell", cwd=self.ws)
+        if not available:
+            with self.assertRaisesRegex(RuntimeError, "PowerShell executable not available"):
+                asyncio.run(run())
+            return
+        term_res = asyncio.run(run())
         self.assertEqual(term_res["returncode"], 0)
         self.assertIn("ps-ok", term_res["stdout"])
         self.assertTrue(any(b["id"] == "powershell" and b["available"] for b in list_terminal_backends()))

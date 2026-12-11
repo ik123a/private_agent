@@ -734,7 +734,7 @@ async def test_browser_flow_real_loopback(browser_runtime):
         ready = False
         while time.time() < timeout:
             try:
-                r = httpx.get(f'http://127.0.0.1:{port}/', timeout=1.0)
+                r = httpx.get(f'http://127.0.0.1:{port}/', timeout=1.0, trust_env=False)
                 if r.status_code == 200:
                     ready = True
                     break

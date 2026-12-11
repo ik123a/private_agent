@@ -7,6 +7,7 @@ import json
 import time
 
 import pytest
+import httpx
 from fastapi.testclient import TestClient
 
 from ads import server as ads_server
@@ -131,14 +132,21 @@ def test_panel_page_serves_without_store(api):
     assert page.headers["cache-control"] == "no-store"
 
 
-def test_client_degrades_to_grace_when_server_is_down(tmp_path, monkeypatch):
+@pytest.fixture()
+def direct_loopback_http(monkeypatch):
+    get, post = httpx.get, httpx.post
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: get(*a, trust_env=False, **kw))
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: post(*a, trust_env=False, **kw))
+
+
+def test_client_degrades_to_grace_when_server_is_down(tmp_path, direct_loopback_http):
     dead = "http://127.0.0.1:9"  # discard port: connection refused immediately
     client = client_module.AdClient(server=dead, machine=MACHINE,
                                     cache_path=tmp_path / "credit.json")
     assert client.remaining() >= client_module.GRACE_SECONDS
 
 
-def test_client_consume_offline_never_locks_out(tmp_path):
+def test_client_consume_offline_never_locks_out(tmp_path, direct_loopback_http):
     dead = "http://127.0.0.1:9"
     client = client_module.AdClient(server=dead, machine=MACHINE,
                                     cache_path=tmp_path / "credit.json")
